@@ -39,14 +39,22 @@ function node(x:number,s:number){
   return [y,tee,fair,sand,g,lake,path]
 }
 export const half=56,start=-32,end=448,cols=half*4+1,stride=7
-const data=new Float32Array(cols*((end-start)*2+1)*stride)
+let grid:Float32Array|undefined
+export function releaseBrook(){grid=undefined}
 export const index=(x:number,s:number)=>((s-start)*2*cols+(x+half)*2)*stride
-for(let s=start;s<=end;s+=.5)
-  for(let x=-half;x<=half;x+=.5) data.set(node(x,s),index(x,s))
-export const vertex=(i:number,k:number)=>data[i+k]
+function ensure(){
+  if(grid)return grid
+  const data=new Float32Array(cols*((end-start)*2+1)*stride)
+  for(let s=start;s<=end;s+=.5)
+    for(let x=-half;x<=half;x+=.5)data.set(node(x,s),index(x,s))
+  grid=data
+  return data
+}
+export const vertex=(i:number,k:number)=>ensure()[i+k]
 
 // Same diagonal and float32 vertices as the indexed mesh, including on slopes.
 export function fields(x:number,s:number){
+  const data=ensure()
   const u=(max(-half,min(half,x))+half)*2,v=(max(start,min(end,s))-start)*2
   const i=min(cols-2,Math.floor(u)),j=min((end-start)*2-1,Math.floor(v))
   const a=(j*cols+i)*stride,b=a+stride,c=a+cols*stride,d=c+stride
@@ -60,12 +68,16 @@ export const crossings=[
   {x:30,from:24,to:91,halfWidth:1.65},
   {x:-36,from:268,to:364,halfWidth:1.1}
 ].map(({x,from,to,halfWidth})=>{
-  const a=fields(x,from)(0)+.09,b=fields(x,to)(0)+.09
-  const heights=Array.from({length:(to-from)*2+1},(_,i)=>{
-    const t=i/((to-from)*2)
-    return Math.max(fields(x,from+i/2)(0)+.08,a*(1-t)+b*t+1.15*Math.sin(Math.PI*t))
-  })
+  let heights:number[]
+  function calculate(){
+    const a=fields(x,from)(0)+.09,b=fields(x,to)(0)+.09
+    heights=Array.from({length:(to-from)*2+1},(_,i)=>{
+      const t=i/((to-from)*2)
+      return Math.max(fields(x,from+i/2)(0)+.08,a*(1-t)+b*t+1.15*Math.sin(Math.PI*t))
+    })
+  }
   function height(s:number){
+    if(!heights)calculate()
     const t=(s-from)*2,i=Math.min(heights.length-2,Math.floor(t))
     return heights[i]+(heights[i+1]-heights[i])*(t-i)
   }

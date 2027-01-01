@@ -1,9 +1,13 @@
 import * as T from 'three'
-import {fields,pathX,length,crossings} from '../world/course.ts'
+import type {Layout} from '../world/generator.ts'
+import * as brook from '../world/course.ts'
 import {YARD} from '../shared/units.ts'
 import {randomSource,type Cast} from './grove.ts'
 
-export function details(scene:T.Scene,cast:Cast){
+export function details(scene:T.Scene,cast:Cast,layout?:Layout){
+  const {fields,pathX,length,crossings,end}=layout??brook
+  const links=layout?.theme==='atlantic',ridge=layout?.theme==='ridge',palm=layout?.theme==='palm'
+  const boxes=layout?.boxes??[{x:0,z:0},{x:0,z:-3}]
   const r=randomSource(938)
   const obj=new T.Object3D()
   const shapes=[new T.BoxGeometry(),new T.CylinderGeometry(.5,.5,1,16),new T.SphereGeometry(.5,12,8),new T.ConeGeometry(.71,1,4)]
@@ -17,21 +21,22 @@ export function details(scene:T.Scene,cast:Cast){
   }
   const wood=0x936343,cream=0xf9efcf,iron=0x273333
   for(const sign of [-1,1]){
-    for(const s of [0,3]){
-      const x=sign*1.62,y=fields(x,s)(0)
-      add(x,y+.09,s,.185,.18,.185,s?cream:0x184e76,2)
+    for(const [i,box] of boxes.entries()){
+      const s=-box.z,x=box.x+sign*1.62,y=fields(x,s)(0)
+      add(x,y+.09,s,.185,.18,.185,[0x184e76,cream,0xac3630][i],2)
       add(x,y+.055,s,.19,.018,.19,0xcfa459,1)
       cast(x+.06,s,.24,.16)
     }
     for(const [yards,color] of [[100,0xbd3025],[150,cream],[200,0x215782]]){
       const s=length-yards*YARD,x=sign*23,y=fields(x,s)(0)
+      if(s<5||fields(x,s)(5)<1||fields(x,s)(2)<1)continue
       add(x,y+.37,s,.117,.84,.117,cream,1)
       add(x,y+.69,s,.12,.24,.12,color,1)
       cast(x,s,.5,.2)
     }
-    for(let i=0;i<40;i++){
+    for(let i=0;i<(links||palm?0:40);i++){
       const s=3*i+4,x=sign*37,y=fields(x,s)(0)
-      if(fields(x,s)(5)<6||fields(x,s+3)(5)<6)continue
+      if(fields(x,s)(2)<5||fields(x,s)(5)<6||fields(x,s+3)(5)<6)continue
       add(x,y+.51,s,.15,1.2,.15,wood)
       const dy=fields(x,s+3)(0)-y
       for(const h of [.44,.93])add(x,y+h+dy*.5,s+1.5,Math.hypot(3,dy)+.12,.11,.068,0xb18159,0,Math.PI/2,Math.atan2(dy,3))
@@ -53,8 +58,9 @@ export function details(scene:T.Scene,cast:Cast){
       }
     }
   }
-  for(const s of [9,13,354]){
+  for(const s of [9,13,length-30]){
     const x=pathX(s),y=fields(x,s)(0)
+    if(fields(x,s)(5)<3)continue
     cast(x,s,2,1.8)
     add(x,y+.45,s,1.24,.31,2.3,0x174438)
     add(x,y+.69,s+.77,1.23,.22,.7,cream)
@@ -68,7 +74,23 @@ export function details(scene:T.Scene,cast:Cast){
     }
   }
   // Shingled pavilion with a columned veranda, dormers and a cupola.
-  const cx=22,cs=425,base=4.4
+  const cx=22,cs=length+41,base=layout?fields(cx,cs)(0)-.8:4.4
+  if(links){
+    // Striped beacon on the headland acts as a sight line along the coast.
+    const x=58,s=length+18,y=fields(56,s)(0)
+    for(let i=0;i<6;i++)add(x,y+2.25+4.5*i,s,8-i*.52,4.56,8-i*.52,i%2?0xab4232:cream,1)
+    add(x,y+27.1,s,8,.82,8,iron,1)
+    add(x,y+29.3,s,4.9,4,4.9,0xffdc8a,1)
+    add(x,y+32.1,s,6.7,2.4,6.7,iron,3,Math.PI/4)
+    for(let k=0;k<8;k++)add(x+2.46*Math.cos(k*.785),y+29.3,s+2.46*Math.sin(k*.785),.24,4,.24,iron,1)
+    for(let k=0;k<4;k++){
+      const sx=154+42*k,ss=length*.24+length*.18*k
+      add(sx,layout!.waterLevel+.28,ss,14,1.7,4,cream)
+      add(sx,layout!.waterLevel+6,ss,.24,12,.24,iron)
+      add(sx+2.2,layout!.waterLevel+5.6,ss,5,10,1,cream,3)
+    }
+  }
+  if(!links&&!palm){
   for(const side of [-1,0,1]){
     const a=cx+side*15,h=side?7:10
     add(a,base+h/2-3,cs,15,h+6,14,cream)
@@ -86,19 +108,33 @@ export function details(scene:T.Scene,cast:Cast){
   }
   add(cx,base+14,cs,3,4,3,cream)
   add(cx,base+17,cs,4,3,4,0x325861,3,Math.PI/4)
-  for(let j=0;j<340;j++){
-    const s=416+r()*28,x=r()*120-60
-    if(x> -6&&x<46&&s<434)continue
+  }
+  for(let j=0;j<(links||palm?0:240);j++){
+    const s=length+32+r()*23,x=r()*120-60
+    if(x> -6&&x<46&&s<length+50)continue
     add(x,fields(x,s)(0)+3,s,5+r()*7,7+r()*14,6,0x446338,2)
   }
   // Extend the boundary under the outer stands and close the view from high shots.
-  const ground=new T.MeshLambertMaterial({color:0x45622e,side:T.DoubleSide})
+  if(ridge){
+    const rock=new T.DodecahedronGeometry(1,0)
+    const wall=new T.InstancedMesh(rock,new T.MeshLambertMaterial({color:0x817d76}),260)
+    for(let i=0;i<260;i++){
+      const x=(i%2?1:-1)*(51+r()*22),s=r()*end
+      obj.position.set(x,fields(x,s)(0),-s)
+      obj.rotation.set(r(),r()*6,r())
+      obj.scale.set(2+r()*4,2+r()*6,3+r()*5)
+      obj.updateMatrix()
+      wall.setMatrixAt(i,obj.matrix)
+    }
+    scene.add(wall)
+  }
+  const ground=new T.MeshLambertMaterial({color:links?0x9b974f:0x45622e,side:T.DoubleSide})
   for(const sign of [-1,1]){
     const pos=[],indices=[]
-    for(let s=-32;s<=448;s+=.5){
+    for(let s=-32;s<=end;s+=.5){
       const i=pos.length/3,y=fields(sign*56,s)(0)
-      pos.push(sign*56,y,-s,sign*90,y,-s,sign*225,9+5*Math.sin(s*.1),-s)
-      if(s<448)for(const j of [i,i+1])indices.push(j,j+1,j+3,j+1,j+4,j+3)
+      pos.push(sign*56,y,-s,sign*90,y,-s,sign*225,links?layout!.waterLevel-13:ridge?y+39:y+4*Math.sin(s*.1),-s)
+      if(s<end)for(const j of [i,i+1])indices.push(j,j+1,j+3,j+1,j+4,j+3)
     }
     const geo=new T.BufferGeometry()
     geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
@@ -108,7 +144,13 @@ export function details(scene:T.Scene,cast:Cast){
   }
   const floor=new T.Mesh(new T.PlaneGeometry(950,1050),ground)
   floor.rotation.x=-Math.PI/2
-  floor.position.set(0,-4,-200)
+  floor.position.set(0,layout?-54:-4,-length/2)
+  if(links){
+    const ocean=new T.Mesh(new T.PlaneGeometry(800,1400),new T.MeshPhongMaterial({color:0x43869b,shininess:75}))
+    ocean.rotation.x=-Math.PI/2
+    ocean.position.set(465,layout!.waterLevel-.5,-length/2)
+    scene.add(ocean)
+  }
   scene.add(floor)
   const material=new T.MeshLambertMaterial()
   batch.forEach((items,k)=>{
@@ -116,16 +158,16 @@ export function details(scene:T.Scene,cast:Cast){
     items.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,c)})
     scene.add(m)
   })
-  for(let layer=0;layer<3;layer++){
+  for(let layer=0;layer<(links||palm?0:3);layer++){
     const geo=new T.CylinderGeometry(302+layer*48,304+layer*48,1,320,1,true)
     const p=geo.getAttribute('position')
     for(let i=0;i<p.count;i++){
       const a=Math.atan2(p.getZ(i),p.getX(i))
-      p.setY(i,p.getY(i)>0?23+layer*21+9*Math.sin(9*a+layer)+5*Math.cos(23*a)+2*r():-70)
+      p.setY(i,p.getY(i)>0?(ridge?2.25:1)*(23+layer*21+9*Math.sin(9*a+layer)+5*Math.cos(23*a)+2*r()):-70)
     }
     const m=new T.Mesh(geo,new T.MeshBasicMaterial({color:[0x496960,0x628084,0x889ca9][layer],side:T.BackSide}))
     m.name="ridge"
-    m.position.z=-200
+    m.position.z=-length/2
     scene.add(m)
   }
 }

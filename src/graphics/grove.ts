@@ -1,18 +1,19 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import {fields,pathX} from '../world/course.ts'
+import type {Layout} from '../world/generator.ts'
+import {fields as brookFields,pathX as brookPath} from '../world/course.ts'
 
 export function randomSource(seed:number){
   return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 }
-export function shadows(){
+export function shadows(end=448){
   const canvas=document.createElement('canvas')
   canvas.width=1024
   canvas.height=4096
   const ctx=canvas.getContext('2d')!
   ctx.fillStyle='black'
   ctx.fillRect(0,0,1024,4096)
-  ctx.scale(1024/112,4096/480)
+  ctx.scale(1024/112,4096/(end+32))
   ctx.translate(56,32)
   function cast(x:number,s:number,w:number,h:number,alpha=.85){
     ctx.save()
@@ -49,6 +50,28 @@ function tree(kind:number,low:boolean){
     parts.push(g)
   }
   function sinHash(a:number,b:number){return Math.sin(a*29+b*46)}
+  if(kind===3){
+    // Tapered, sweeping leaflets along an arched palm frond.
+    part(new T.CylinderGeometry(.15,.26,8,9,10),0,4,0,0x846543)
+    for(let i=0;i<(low?9:15);i++){
+      const angle=i*2.399,y=8+r()*.27,lift=1.1+(i%4)*.63
+      const points:number[]=[]
+      for(let j=0;j<14;j++){
+        const t=j/14,u=t+1/14,width=.69*Math.sin(Math.PI*u)**.58
+        const Y=(v:number)=>v*lift-3.1*v*v+.68*Math.sin(v*Math.PI)
+        for(const side of [-1,1]){
+          const x=3.9*t,b=3.9*u
+          points.push(x,Y(t),0,b,Y(u),0,b+.085,Y(u)-.23,side*width,
+            b+.085,Y(u)-.23,side*width,b,Y(u),0,x,Y(t),0)
+        }
+      }
+      const g=new T.BufferGeometry()
+      g.setAttribute('position',new T.Float32BufferAttribute(points,3))
+      g.computeVertexNormals()
+      part(g.rotateY(angle),0,y,0,i%2?0x43773a:0x659636)
+    }
+    return mergeGeometries(parts)
+  }
   part(new T.CylinderGeometry(.11,.38,7,low?4:8),0,3.5,0,0x57402e)
   if(pine){
     for(let i=0;i<(low?4:9);i++){
@@ -86,9 +109,11 @@ function tree(kind:number,low:boolean){
   return mergeGeometries(parts)
 }
 
-export function grove(scene:T.Scene,cast:Cast){
-  const r=randomSource(829),dummy=new T.Object3D()
-  const species=[0,1,2].map(k=>[tree(k,false),tree(k,true)])
+export function grove(scene:T.Scene,cast:Cast,layout?:Layout){
+  const fields=layout?.fields??brookFields,pathX=layout?.pathX??brookPath
+  const end=layout?.end??448,links=layout?.theme==='atlantic'
+  const r=randomSource(layout?.seed??829),dummy=new T.Object3D()
+  const species=new Map<number,T.BufferGeometry[]>()
   const breeze={value:0},autumn={value:0},gust={value:1}
   const leaves=new T.MeshLambertMaterial({vertexColors:true})
   leaves.onBeforeCompile=shader=>{
@@ -103,12 +128,14 @@ export function grove(scene:T.Scene,cast:Cast){
       float detail=sin(leafPos.x*37.+leafPos.z*18.)*sin(leafPos.y*52.+leafPos.x*20.);
       diffuseColor.rgb*=1.+.24*detail*(1.-smoothstep(28.,115.,length(vViewPosition)));`)
   }
-  for(let section=-1;section<12;section++)for(const sign of [-1,1]){
-    const batch:T.Matrix4[][]=[[],[],[]],tints:T.Color[][]=[[],[],[]]
-    for(let i=0;i<44;i++){
-      const x=sign*(25+r()*62),s=section*40+r()*40
-      if(Math.abs(pathX(s)-x)<4||fields(x,s)(5)<2||s>368&&x>0&&x<54||s>445||s< -30||s<25&&Math.abs(x)<33)continue
-      const kind=Math.floor(r()*3),scale=.58+r()*.81
+  for(let section=-1;section<Math.ceil(end/40);section++)for(const sign of [-1,1]){
+    const batch:T.Matrix4[][]=[[],[],[],[]],tints:T.Color[][]=[[],[],[],[]]
+    const local=layout?.trees?.filter(t=>Math.floor(-t.z/40)===section&&Math.sign(t.x)===sign)
+    for(let i=0;i<(local?.length??44);i++){
+      const t=local?.[i]
+      const x=t?.x??sign*(25+r()*62),s=t?-t.z:section*40+r()*40
+      if(!t&&(Math.abs(pathX(s)-x)<4||fields(x,s)(5)<2||s>368&&x>0&&x<54||s>445||s< -30||s<25&&Math.abs(x)<33))continue
+      const kind=t?.kind??Math.floor(r()*3),scale=t?.scale??.58+r()*.81
       const y=fields(x,s)(0)
       dummy.position.set(x,y-.35,-s)
       dummy.rotation.y=r()*6
@@ -125,7 +152,8 @@ export function grove(scene:T.Scene,cast:Cast){
       const group=new T.Group()
       batch.forEach((items,k)=>{
         if(!items.length)return
-        const m=new T.InstancedMesh(species[k][level],leaves,items.length)
+        if(!species.has(k))species.set(k,[tree(k,false),tree(k,true)])
+        const m=new T.InstancedMesh(species.get(k)![level],leaves,items.length)
         m.position.copy(lod.position).negate()
         items.forEach((v,i)=>{m.setMatrixAt(i,v);m.setColorAt(i,tints[k][i])})
         group.add(m)
@@ -144,23 +172,23 @@ export function grove(scene:T.Scene,cast:Cast){
       transformed.x+=gust*.064*sway*smoothstep(-.5,.55,position.y);`)
   }
   const batches=[new T.IcosahedronGeometry(1,1),new T.ConeGeometry(.024,1,3),new T.IcosahedronGeometry(.044,0)]
-  for(let block=0;block<10;block++){
+  for(let block=0;block<Math.ceil((end-24)/42);block++){
     const mats:T.Matrix4[][]=[[],[],[]],colors:T.Color[][]=[[],[],[]]
-    for(let i=0;i<350;i++){
+    for(let i=0;i<(links?770:350);i++){
       const s=block*42+r()*42-8,x=(r()<.5?-1:1)*(6+r()*30),f=fields(x,s)
       if(f(2)<2||f(3)<.4||f(4)<2||f(5)<.2||f(6)<.5||f(1)<1)continue
-      const shrub=i%7===0&&Math.abs(x)>23
+      const shrub=!links&&i%7===0&&Math.abs(x)>23
       const bloom=r()<.18
       for(let j=0;j<(shrub?5:12);j++){
         const a=x+r()-.5,b=s+r()-.5,y=fields(a,b)(0)
         dummy.position.set(a,y+(shrub?.35:.085),-b)
         dummy.rotation.set(r()*.55,r()*6,r()-.5)
         if(shrub)dummy.scale.set(.56+r()*.61,.45+r()*.61,.73)
-        else dummy.scale.set(1,.18+r()*.21,1)
+        else dummy.scale.set(1,(links?.35:.18)+r()*.21,1)
         dummy.updateMatrix()
         const k=shrub?0:1
         mats[k].push(dummy.matrix.clone())
-        colors[k].push(new T.Color(shrub?0x547233:0x889848).multiplyScalar(.6+r()*.6))
+        colors[k].push(new T.Color(shrub?0x547233:links?0xd2b160:0x889848).multiplyScalar(.6+r()*.6))
         if(bloom&&!shrub&&j<4){
           dummy.position.y+=dummy.scale.y*.45
           dummy.scale.set(1,.6,1)

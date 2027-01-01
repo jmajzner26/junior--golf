@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {half,start,end,cols,index,vertex} from '../world/course.ts'
+import type {Layout} from '../world/generator.ts'
+import {half,start,end as brookEnd,cols,index,vertex as brookVertex} from '../world/course.ts'
 
 const noise=`
 float hash(vec2 p){
@@ -25,6 +26,7 @@ float softness=.028+min(.55,length(fwidth(p))*.6);
 float shift=flecks*.13;
 float stripe=tanh(4.*sin((p.y+.32*p.x)*.72))*(1.-smoothstep(.3,3.,fwidth(p.y)));
 vec3 turf=mix(vec3(.057,.142,.029),vec3(.102,.211,.043),(1.-smoothstep(3.,7.,cuts.y+flecks)));
+turf=mix(turf,roughTint,smoothstep(1.8,7.,cuts.y)*.78);
 turf*=1.+flecks*.64+grain*.22;
 turf=mix(turf,vec3(.12,.255,.057),1.-smoothstep(1.74,1.86,cuts.y+shift));
 turf=mix(turf,vec3(.157,.311,.083)*(1.+stripe*.096),1.-smoothstep(-softness,softness,cuts.y+shift));
@@ -34,12 +36,12 @@ turf=mix(turf,vec3(.221,.385,.118)*(1.+.03*stripe),1.-smoothstep(-softness,softn
 turf*=1.+flecks*.21+grain*.15;
 turf=mix(turf,vec3(.35,.309,.237)*(1.+grain*.37),1.-smoothstep(-.05,.05,bank.y+shift));
 turf*=.73+.27*smoothstep(0.,.36,abs(cuts.z));
-vec3 sand=vec3(.77,.621,.39)*(.94+.23*grain+.08*flecks+.034*sin(62.*cuts.z+flecks));
+vec3 sand=sandTint*(.94+.23*grain+.08*flecks+.034*sin(62.*cuts.z+flecks));
 turf=mix(turf,sand*(.71+.29*smoothstep(.0,.65,-cuts.z)),1.-smoothstep(-softness,softness,cuts.z+shift*.3));
 turf=mix(turf,vec3(.25,.22,.096),1.-smoothstep(.0,.55,bank.x+shift));
 if(bank.x<softness){
 float ripple=fb(p*vec2(2.5,18.)+vec2(clock*.65,clock*.98));
-vec3 world=vec3(p.x,-1.65,-p.y);
+vec3 world=vec3(p.x,waterLevel,-p.y);
 float reflection=pow(1.-abs(normalize(cameraPosition-world).y),2.);
 vec3 pond=mix(vec3(.017,.119,.128),vec3(.245,.491,.64),reflection*.76+ripple*.25);
 if(hasMirror>.5){
@@ -52,21 +54,28 @@ if(hasMirror>.5){
 pond+=vec3(.31)*smoothstep(.86,.99,ripple);
 turf=mix(turf,pond,1.-smoothstep(-softness,softness,bank.x));
 }
-float shade=texture2D(shadeMap,(p+vec2(56.,32.))/vec2(112.,480.)).r;
+float shade=texture2D(shadeMap,(p+vec2(56.,32.))/vec2(112.,courseDepth)).r;
 float border=smoothstep(45.,56.,abs(p.x));
-diffuseColor.rgb=mix(turf*(1.-shade*.53),vec3(.0595,.122,.027),border);
+diffuseColor.rgb=mix(turf*(1.-shade*.53),roughTint,border);
 `
 
-export function land(scene:T.Scene,shadeMap:T.Texture){
+export function land(scene:T.Scene,shadeMap:T.Texture,layout?:Layout){
+  const end=layout?.end??brookEnd,vertex=layout?.vertex??brookVertex
+  const links=layout?.theme==='atlantic',palm=layout?.theme==='palm'
   const clock={value:0}
   const mirrorMap={value:null as T.Texture|null},mirrorVP={value:new T.Matrix4()},hasMirror={value:0}
   const mat=new T.MeshLambertMaterial()
   mat.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{clock,mirrorMap,mirrorVP,hasMirror})
+    Object.assign(shader.uniforms,{
+      waterLevel:{value:layout?.waterLevel??-1.65},courseDepth:{value:end-start},
+      roughTint:{value:new T.Color(links?0xad994f:palm?0x639047:0x496928)},
+      sandTint:{value:palm?new T.Color(0xfff6e4):new T.Color(.77,.621,.39)}
+    })
     shader.uniforms.shadeMap={value:shadeMap}
     shader.vertexShader=vary+'attribute vec4 field; attribute vec2 bounds;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>','#include <begin_vertex>\ncuts=field; bank=bounds; atXZ=vec2(position.x,-position.z);')
-    shader.fragmentShader=vary+noise+'uniform mat4 mirrorVP; uniform sampler2D mirrorMap; uniform float hasMirror; uniform float clock; uniform sampler2D shadeMap;\n'+shader.fragmentShader.replace(
+    shader.fragmentShader=vary+noise+'uniform vec3 sandTint,roughTint; uniform float waterLevel,courseDepth; uniform mat4 mirrorVP; uniform sampler2D mirrorMap; uniform float hasMirror; uniform float clock; uniform sampler2D shadeMap;\n'+shader.fragmentShader.replace(
       '#include <color_fragment>',paint)
   }
   // Share edge normals between chunks, so culling cannot leave a lighting seam.

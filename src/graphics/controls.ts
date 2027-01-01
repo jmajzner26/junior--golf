@@ -22,6 +22,11 @@ export function cameraControls(host:HTMLElement,rig:CameraRig,game:Game,openPlay
   @media(max-width:1180px){.d1 .lens{left:auto;right:calc(var(--edge) + 49px);top:calc(var(--edge) + 85px);transform:none}.lens section{left:auto;right:0;transform:none}}
   @media(max-width:800px),(max-height:650px){.d1 .lens{top:68px;left:auto;right:calc(var(--edge) + 44px);transform:none}.lens section{left:auto;right:0;transform:none}}
   @media(max-width:680px){.d1 .lens{top:105px;right:50px}.lens nav span{display:none}.d1 .lens button{padding:0 6px}.lens section{max-height:54vh}}
+  @media(max-width:1180px),(max-height:650px){
+    .d1:has(.leave) .lens:not([data-camera="Overview"]){right:calc(var(--edge) + 117px)}
+  }
+  @media(max-width:900px){.d1 .lens nav span{display:none}.d1 .lens button{padding:0 6px}}
+  @media(max-width:680px){.d1:has(.leave) .lens:not([data-camera="Overview"]){right:112px}}
   .d1:has(.lens[data-camera="Overview"])>:is(.swing-dial,.hole-map,.controls,.last-shot,.pin-tag){visibility:hidden}
   .d1 .course-scene:has(.lens[data-camera="Overview"]):before{content:"";z-index:1;pointer-events:none;position:absolute;inset:0;background:linear-gradient(0deg,#061e29ed 0%,#06232099 17%,transparent 38%,transparent 62%,#09242299 83%,#061e29ed);animation:mapFade .8s ease}
   .d1 .lens .mapInfo{display:none}

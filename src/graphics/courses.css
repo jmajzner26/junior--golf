@@ -1,0 +1,61 @@
+body:not(:has(.clubhouse .opening)) .play-eighteen,
+body:has(.world-round :is(.course-book,.d1)) #root {display:none}
+.play-eighteen {
+  position:fixed;right:5vw;top:5vh;z-index:3;border:1px solid #f4dba9;border-radius:5px;
+  background:#092537;color:white;font:650 16px "Segoe UI",sans-serif;cursor:pointer;
+  padding:13px 21px;box-shadow:0 5px 20px #00182740
+}
+.play-eighteen span {color:#ffda8b;margin-left:18px}
+.play-eighteen:hover {background:#09634c}
+.course-book {
+  min-height:100dvh;padding:28px 5vw;box-sizing:border-box;display:grid;place-items:center;
+  background:radial-gradient(ellipse at 70% 0,#144845,#081f32 68%);color:#f7f7ef;
+  font:15px/1.4 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums
+}
+.course-book section {width:min(1080px,90vw)}
+.course-book header,.course-book footer,.routing-title,.round-setup,.course-book .facts {
+  display:flex;align-items:center;justify-content:space-between;gap:16px
+}
+.course-book h1 {margin:3px 0;font-size:clamp(23px,3vw,38px);letter-spacing:-1px}
+.course-book small {color:#f8cf82;letter-spacing:1.4px;font-size:11px;font-weight:bold;text-transform:uppercase}
+.course-book button,.course-book select {
+  border:1px solid #ffffff38;border-radius:6px;background:#15374a;color:inherit;padding:10px 13px;
+  font:inherit;font-weight:600;cursor:pointer
+}
+.course-book span,.course-book label {font-size:13px;color:#c8dcdd;font-weight:400}
+.course-book .venues {display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:23px 0}
+.course-book .venues button {padding:0 0 13px;text-align:left;overflow:hidden}
+.course-book .venues svg {display:block;width:100%;height:clamp(82px,9vw,126px);margin-bottom:12px}
+.course-book .venues :is(strong,span) {display:block;margin:2px 12px}
+.course-book button:hover {background:#195348}
+.course-book button[aria-pressed=true] {border-color:#ffda8b;box-shadow:inset 0 0 0 1px #ffda8b;background:#0c5a4a}
+.round-setup {border-block:1px solid #ffffff30;padding:19px 0;gap:20px}
+.course-book .facts {flex:1;margin-right:5%}
+.course-book .facts strong {display:block;font-size:24px}
+.course-book select {display:block;margin-top:4px;color:white;width:100%}
+.routing-title {margin:18px 0 10px}
+.course-book .routing {display:grid;grid-template-columns:repeat(9,1fr);gap:6px}
+.course-book .routing button {padding:7px 0}
+.course-book .routing span {display:block;font-size:12px}
+.course-book footer {margin-top:20px}
+.course-book footer button {background:#ffda8b;color:#102939;padding:12px 33px;font-weight:750}
+.course-book footer button:hover {background:#ffe5af}
+@media(max-width:800px){
+  .course-book {padding:14px 4vw}
+  .course-book .venues {grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
+  .course-book .venues svg {height:60px;margin-bottom:6px}
+  .course-book .venues button {padding-bottom:6px;font-size:13px}
+  .course-book .venues :is(strong,span) {margin:1px 7px}
+  .course-book .venues span {font-size:11px}
+  .round-setup {flex-wrap:wrap;padding:10px 0;gap:8px}
+  .course-book .facts {flex-basis:100%;margin:0}
+  .course-book .facts strong {font-size:19px}
+  .round-setup label {flex:1}
+  .course-book select,.course-book header button {padding:6px;font-size:12px}
+  .course-book .routing {gap:3px}
+  .course-book .routing span {font-size:0}
+  .course-book .routing button {padding:6px 0;font-size:13px}
+  .course-book footer button {white-space:nowrap;padding:10px 22px}
+  .course-book header small,.course-book .facts small {font-size:10px}
+  .play-eighteen {top:16px;right:16px;padding:10px 16px;font-size:14px}
+}

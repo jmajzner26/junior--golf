@@ -96,7 +96,7 @@ export class CameraRig {
     const center=plan.aim.clone().addScaledVector(plan.forward,plan.putt?0:-plan.depth*.64)
     const lookout=center.clone().addScaledVector(plan.forward,-clamp(dist*.12,3,28))
     lookout.y+=clamp(Math.max(plan.depth*3.95,dist*.135),3,95)
-    const mid=new V((hole.tee.x+hole.pin.x)/2,0,(hole.tee.z+hole.pin.z)/2)
+    const mid=new V((hole.tee.x+hole.pin.x)/2,(ground(hole.tee.x,hole.tee.z)+ground(hole.pin.x,hole.pin.z))/2,(hole.tee.z+hole.pin.z)/2)
     const landscape=camera.aspect>1.18
     const overhead=Math.max(182,hole.length*(landscape?1.49/camera.aspect:1.68))
     this.fly=clamp(this.fly+(this.view==='target'?1:-1)*dt/1.45,0,1)

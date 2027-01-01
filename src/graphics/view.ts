@@ -1,3 +1,5 @@
+/// <reference types="vite/client" />
+import {installCourses} from './courses.tsx'
 import * as T from 'three'
 import type { Game } from '../engine/game.ts'
 import { CUP, RADIUS } from '../physics/shot.ts'
@@ -7,6 +9,8 @@ import { guides } from './guides.ts'
 import { cameraControls } from './controls.ts'
 import { player } from '../animations/player.ts'
 import { wardrobe } from '../animations/wardrobe.ts'
+import { layoutFor,releaseLayout } from '../world/generator.ts'
+import { releaseBrook } from '../world/course.ts'
 import { environment } from './weather.ts'
 
 export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
@@ -14,7 +18,7 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
   const rig=new CameraRig()
   const camera=rig.camera
   const renderer=new T.WebGLRenderer({antialias:true})
-  const world=environment(scene,renderer)
+  const world=environment(scene,renderer,layoutFor(game.store.getState().hole))
   host.append(renderer.domElement)
   const kit=wardrobe(host,game)
   const avatar=player(scene,game,kit.look)
@@ -216,7 +220,14 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
       }
     })
     world.dispose()
+    releaseLayout()
+    releaseBrook()
     renderer.dispose()
     renderer.domElement.remove()
   }
+}
+
+if(typeof document!=='undefined'){
+  const dispose=installCourses(mountView)
+  import.meta.hot?.dispose(dispose)
 }

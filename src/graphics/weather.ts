@@ -5,18 +5,20 @@ import {details} from './details.ts'
 import type {cameraControls} from './controls.ts'
 import type {Weather} from '../shared/index.ts'
 
-export function environment(scene:T.Scene,renderer:T.WebGLRenderer){
+import type { Layout } from '../world/generator.ts'
+export function environment(scene:T.Scene,renderer:T.WebGLRenderer,layout?:Layout){
+  const level=layout?.waterLevel??-1.65
   const {sun,fill,sky,uniforms}=atmosphere(scene)
-  const {texture,cast}=shadows()
-  const trees=grove(scene,cast)
-  details(scene,cast)
+  const {texture,cast}=shadows(layout?.end)
+  const trees=grove(scene,cast,layout)
+  details(scene,cast,layout)
   const lods:T.LOD[]=[]
   scene.traverse(o=>{
     o.layers.enable(1)
     if(o instanceof T.LOD)lods.push(o)
     if(o instanceof T.InstancedMesh&&o.count<1000)o.castShadow=true
   })
-  const turf=land(scene,texture)
+  const turf=land(scene,texture,layout)
   const mirror=new T.PerspectiveCamera()
   mirror.layers.set(1)
   const water=new T.WebGLRenderTarget(384,216)
@@ -95,13 +97,13 @@ export function environment(scene:T.Scene,renderer:T.WebGLRenderer){
     }
     // Both ponds share the same water elevation. Reflect scenery only to
     // prevent recursion and keep the aiming graphics out of the reflection.
-    const enabled=q>=2&&map<.3&&eye.y> -1.62
+    const enabled=q>=2&&map<.3&&eye.y>level+.03
     turf.hasMirror.value=enabled?1:0
     if(enabled&&t-lastReflection>(q===3?.065:.17)){
       const dir=camera.getWorldDirection(new T.Vector3())
       dir.y*=-1
       mirror.position.copy(eye)
-      mirror.position.y=-3.30-eye.y
+      mirror.position.y=2*level-eye.y
       mirror.up.set(0,1,0)
       mirror.lookAt(dir.add(mirror.position))
       mirror.aspect=camera.aspect

@@ -1,12 +1,27 @@
-# Highland Brook
+# Road to D1 courses
 
-Run npm run dev for local play and npm run build for production. npm test includes the terrain checks.
+Choose **Play 18 holes** on the main menu. Select a venue, tee, pin and starting hole. Hole 1 plays the full round. A later start plays through 18. The existing scorecard advances the round. Quick Play and career events retain the Highland Brook implementation.
 
-## Integration
+## Reusing the generator
 
-Import course from src/world/course.ts in the composition root and keep the golfer supplied by gameplay. Use mountView from src/graphics/view.ts in the HUD. It owns game.advance and returns a disposer. The map can import center, width, length and bunkers from the course module. The launcher draws approximate pond outlines for the demo map. For a custom overview, sample the terrain directly.
+The compact scorecards live in `routings.ts`. Each row in a routing gives the hole name, par, championship yardage, signed bend in meters, turning point in yards, nominal rise in meters, fairway width in meters, water layout, green shape and signed bunker yardages. Negative bunker positions are on the left. The six green shapes control the axis, aspect, contours and guarding sand. Ratings and slopes are fictional. The displayed yardage is from the selected tee to the green center. The HUD gives the current distance to the selected cup.
 
-Coordinates are metres, s = -z. The course mesh and terrain query share a half-metre grid, the same triangle diagonal and float32 heights. Wooden bridge decks use a separate linear profile. Paths, bridges and grass cuts use the existing rough surface with resistance overrides. Only ground and decks affect collisions. Vegetation, railing and architecture are decorative. Terrain outside play returns out with a clamped border height beyond the grid.
+```ts
+import { generateCourse } from './generator.ts'
+import { routings } from './routings.ts'
+import { createGame } from '../engine/game.ts'
 
-The renderer uses instanced vegetation and props, distance-based tree detail, frustum culling, baked tree and object shading and a capped pixel ratio. Benchmark on target hardware before setting a frame-rate guarantee.
+const club = generateCourse(routings[1], 0, 1)
+const match = createGame(club, golfer, 0, club.weather)
+```
 
+The last two arguments of `generateCourse` are zero-based tee and pin indices. The resulting course and its holes satisfy the shared contracts. Save the course ID and hole number, then reconstruct from the routing. No clock or external randomness participates in hole generation. The default venue wind is constant for a round and respects the wind preference in Settings.
+
+Only the most recently sampled design retains a grid and an indexed tree list. Terrain samples populate rows lazily. The renderer builds half-meter tiles for the selected hole with the same Float32 heights and diagonals as the physics sampler. Each new course uses the same trees for rendering and collisions. Distant rocks, buildings, fences and boats are scenery. Highland Brook retains its special bridge deck profiles and decorative groves.
+
+## Verification
+
+Run `npm ci`, `npm test` and `npm run build`. Use `npm run dev` to play locally. For a course release, also run both of the following from the project root.
+
+- `node --experimental-strip-types src/world/validate.mjs` plays each combination of course, hole, tee and cup through the engine using the advanced bag, the venue weather, the shot planner and centered strikes. It checks tagged surfaces and listens for hole completion.
+- `node --experimental-strip-types src/world/mesh-check.mjs` intersects the actual rendered terrain at every tee and cup plus twelve additional points on each hole. It compares those heights with the physics query.
