@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Vector3 } from 'three'
+import { Scene, Vector3 } from 'three'
+import { guides } from './guides.ts'
+import { simulate } from '../physics/shot.ts'
 import { createGame } from '../engine/game.ts'
 import { golfer } from '../engine/demo/fixture.ts'
 import { course } from '../world/course.ts'
@@ -86,7 +88,7 @@ test('Sky View clears a ridge, tracks changes and returns without altering the s
   assert.equal(read(),state)
   assert.ok(camera.position.y>plan.aim.y+50)
   const projected=plan.aim.clone().project(camera)
-  // Leave room for the camera to frame a sideways roll beside the carry marker.
+  // Keep first contact centered even if the ball would roll sideways.
   assert.ok(Math.abs(projected.x)<.1&&Math.abs(projected.y)<.25&&projected.z<1)
   rig.view='play'
   for(let i=0;i<70;i++)tick()
@@ -98,14 +100,51 @@ test('Sky View clears a ridge, tracks changes and returns without altering the s
   plan=forecast(read())
   const edited=read()
   for(let i=0;i<90;i++)tick()
-  for(const p of [plan.aim,edited.estimate.finish]){
-    const screen=new Vector3(p.x,terrain.sample(p.x,p.z).height,p.z).project(camera)
-    assert.ok(Math.abs(screen.x)<.6&&Math.abs(screen.y)<.6&&screen.z<1)
-  }
+  const carry=plan.aim.clone().project(camera)
+  assert.ok(Math.abs(carry.x)<.1&&Math.abs(carry.y)<.25&&carry.z<1)
   assert.equal(read(),edited)
   assert.ok(game.swingClick())
   assert.equal(read().swing.stage,'backswing')
   for(let i=0;i<30;i++)tick()
   assert.equal(rig.view,'play')
   assert.equal(tick().sky,0)
+})
+
+test('blue preview follows perfect flight through first contact and never previews a putt',()=>{
+  const game=createGame(course,golfer,0,{wind:{x:4,z:1}})
+  const read=game.store.getState
+  const scene=new Scene()
+  const aids=guides(scene,read().hole)
+  const line=scene.children.find(c=>c.isLine2)
+  assert.ok(line.material.transparent&&line.material.opacity<1)
+  for(const patch of [{power:1},{bearing:.07,power:.72,shape:-.6}]){
+    assert.ok(game.configure(patch))
+    const state=read()
+    const plan=forecast(state)
+    const {hole,ball,shot,weather,estimate}=state
+    const club=golfer.clubs.find(c=>c.id===shot.clubId)
+    const path=simulate(hole,ball,club,{...shot,timing:0},weather)
+    assert.ok(path.landing>0&&path.landing<path.frames.length-1)
+    assert.ok(estimate.rollout>0)
+    assert.ok(plan.arc.length>2)
+    for(let i=0;i<plan.arc.length-1;i++){
+      const frame=path.frames[Math.floor(i*path.landing/(plan.arc.length-1))]
+      assert.deepEqual(plan.arc[i].toArray(),[frame.position.x,frame.position.y,frame.position.z])
+    }
+    assert.equal(plan.arc.at(-1).x,estimate.landing.x)
+    assert.equal(plan.arc.at(-1).z,estimate.landing.z)
+    aids.paint(plan)
+    aids.update(0,true,false)
+    assert.ok(line.visible)
+    assert.equal(line.geometry.attributes.instanceEnd.count,plan.arc.length-1)
+    aids.update(0,false,false)
+    assert.ok(!line.visible)
+    assert.equal(read(),state)
+  }
+  assert.ok(game.configure({clubId:golfer.clubs.find(c=>c.kind==='putter').id}))
+  const putt=forecast(read())
+  assert.equal(putt.arc.length,0)
+  aids.paint(putt)
+  aids.update(0,true,true)
+  assert.ok(!line.visible)
 })

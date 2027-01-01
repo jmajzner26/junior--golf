@@ -7,6 +7,7 @@ import type { Game } from '../engine/game.ts'
 import { CUP, RADIUS } from '../physics/shot.ts'
 import { distance,display,FOOT,YARD } from '../shared/units.ts'
 import { CameraRig, forecast } from './camera.ts'
+import { greenMap } from './greenMap.ts'
 import { guides } from './guides.ts'
 import { cameraControls } from './controls.ts'
 import { player } from '../animations/player.ts'
@@ -115,6 +116,7 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
   const skyTag=document.createElement('div')
   skyTag.className='sky-tag'
   host.append(skyTag)
+  const mapInset=greenMap(host,game)
   let estimate:typeof previousGuide
   const subscriptions=[
     game.on('shotStarted',()=>aids.reset()),
@@ -146,10 +148,10 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     if(!moving&&!done&&state.swing.stage==='idle'&&state.estimate!==estimate){
       if(estimate||state.estimate!==initial.estimate)plan=forecast(state)
       estimate=state.estimate
-      aids.paint(plan,p,state.estimate.finish)
+      aids.paint(plan)
       const rise=Math.round((plan.aim.y-hole.terrain.sample(p.x,p.z).height)/FOOT)
-      const length=plan.putt?state.estimate.total:state.estimate.carry
-      skyTag.textContent=(plan.putt?'Roll ':'Carry ')+display(length,plan.putt)+'  /  '+(rise>0?'+':'')+rise+' ft'
+      const length=plan.putt?left:state.estimate.carry
+      skyTag.textContent=(plan.putt?'Pin ':'Carry ')+display(length,plan.putt)+'  /  '+(rise>0?'+':'')+rise+' ft'
     }
     const {map,fly,sky,range}=rig.update(state,plan,dt)
     controls.sync()
@@ -162,6 +164,7 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     const play=aerial<.05
     const showSky=!preview&&phase==='ready'&&rig.view==='sky'
     skyTag.hidden=!showSky
+    mapInset.update(showSky,shot.bearing)
     if(showSky)skyTag.style.opacity=String(T.MathUtils.smoothstep(sky,.65,1))
     if(sky>0&&sky<1)host.style.setProperty('--sky-fade',String(.72*sky*(1-sky)))
     else host.style.removeProperty('--sky-fade')
@@ -202,7 +205,7 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
       verts.setZ(i,u*(.10+Math.min(.2,speed*.025))*Math.sin(time*(4+speed)-u*11))
     }
     verts.needsUpdate=true
-    guide.visible=!preview&&phase==='ready'&&play
+    guide.visible=!preview&&phase==='ready'&&plan.putt&&(play||showSky)
     if(guide.visible&&previousGuide!==estimate){
       previousGuide=estimate
       const len=Math.max(.01,Math.min(near?left-.15:14,near?6:14))
@@ -214,8 +217,8 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
       guide.computeLineDistances()
     }
     aids.trail(time,ball.position,b.motion==='flight'&&controls.tracer.checked,camera)
-    aids.update(time,camera,!preview&&phase==='ready'&&(!plan.putt||!play),
-      !preview&&controls.grid.checked&&play&&!done&&(plan.putt||near),map>.5,showSky?sky:0)
+    aids.update(time,!preview&&phase==='ready'&&state.swing.stage==='idle',
+      !preview&&controls.grid.checked&&!done&&((play&&(plan.putt||near))||(showSky&&sky>.65)))
     pin.y=baseline+(near?0:2.4*flagScale)
     screen.copy(pin).project(camera)
     label.hidden=preview||!play || moving || done || Math.abs(screen.x)>.87 || screen.z>1 || near
@@ -231,6 +234,7 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     subscriptions.forEach(off=>off())
     controls.dispose()
     skyTag.remove()
+    mapInset.dispose()
     host.style.removeProperty('--sky-fade')
     renderer.domElement.removeEventListener("pointerdown",closeKit)
     host.removeAttribute("data-birdie")

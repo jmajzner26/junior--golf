@@ -2,34 +2,37 @@ import * as T from 'three'
 import type { GameState } from '../shared/index.ts'
 import { distance } from '../shared/units.ts'
 import { simulate } from '../physics/shot.ts'
-import { resolveStrike } from '../physics/strike.ts'
-import { meter } from '../gameplay/swing.ts'
 
 export type View = 'play'|'target'|'overview'|'sky'
 const V=T.Vector3, {smoothstep,lerp,clamp}=T.MathUtils
 
-// Sample a centered strike and the two sides of the timing window without
-// issuing a command to the live match. This is a guide, not a probability.
+// Use the same zero-error shot as the planner. Stop at first contact,
+// even when that frame is still marked as flight after a bounce.
 export function forecast(state:GameState){
   const {hole,ball,shot,golfer,weather}=state
   const club=golfer.clubs.find(c=>c.id===shot.clubId)!
-  const setup=meter(state)
   const putt=club.kind==='putter'
-  function landing(error:number){
-    const strike=resolveStrike(club,ball.surface,shot.bearing,golfer.handedness??'right',setup,error,
-      hole.terrain.sample(ball.position.x,ball.position.z),weather,shot)
-    const path=simulate(hole,ball,club,shot,weather,strike,undefined,true)
-    const p=putt?path.finish:path.landingPoint
-    return new V(p.x,hole.terrain.sample(p.x,p.z).height,p.z)
-  }
-  const target=putt?state.estimate.finish:state.estimate.landing
+  const target=putt?hole.pin:state.estimate.landing
   const aim=new V(target.x,hole.terrain.sample(target.x,target.z).height,target.z)
   const forward=new V(Math.sin(shot.bearing),0,-Math.cos(shot.bearing))
-  const side=new V(-forward.z,0,forward.x)
-  const errors=[-45,-22,22,45].map(ms=>landing(ms).sub(aim))
-  const depth=Math.max(.2,...errors.map(d=>Math.abs(d.dot(forward))))
-  const width=Math.max(.16,...errors.map(d=>Math.abs(d.dot(side))))
-  return {aim,forward,side,depth,width,putt}
+  const arc:T.Vector3[]=[]
+  if(!putt){
+    const {frames,landing}=simulate(hole,ball,club,{...shot,timing:0},weather)
+    if(landing){
+      const steps=Math.min(128,landing)
+      for(let i=0;i<steps;i++)arc.push(new V().copy(frames[Math.floor(i*landing/steps)].position))
+      // A cup capture can move the final frame to the cup center.
+      arc.push(aim.clone())
+    }
+  }
+  // Leave headroom below the camera controls for high-lofted shots.
+  const eye=new V().copy(ball.position).addScaledVector(forward,-3.85)
+  eye.y+=1.48
+  let top=0
+  for(const v of arc)top=Math.max(top,Math.atan2(v.y-eye.y,distance(v,eye)))
+  const addressFov=clamp(T.MathUtils.radToDeg((top+Math.atan2(1.48,3.85))*1.72),55,82)
+  const {lateral:width,longitudinal:depth}=state.estimate.dispersion
+  return {aim,forward,arc,putt,width,depth,addressFov}
 }
 export type Forecast=ReturnType<typeof forecast>
 
@@ -96,9 +99,9 @@ export class CameraRig {
       base.y=Math.max(base.y,p.y+(ground(a.x,a.z)+.28*t-p.y)/t)
     }
     const dist=distance(p,plan.aim)
-    const center=plan.aim.clone().addScaledVector(plan.forward,plan.putt?0:-plan.depth*.64)
+    const center=plan.aim.clone()
     const lookout=center.clone().addScaledVector(plan.forward,-clamp(dist*.12,3,28))
-    lookout.y+=clamp(Math.max(plan.depth*3.95,dist*.135),3,95)
+    lookout.y+=clamp(dist*.15,3,95)
     const mid=new V((hole.tee.x+hole.pin.x)/2,(ground(hole.tee.x,hole.tee.z)+ground(hole.pin.x,hole.pin.z))/2,(hole.tee.z+hole.pin.z)/2)
     const landscape=camera.aspect>1.18
     const overhead=Math.max(182,hole.length*(landscape?1.49/camera.aspect:1.68))
@@ -111,13 +114,9 @@ export class CameraRig {
     const track=this.sky===0?1:alpha(8)
     this.sky=clamp(this.sky+(skyView?1:-1)*skyStep,0,1)
     if(this.sky>0&&skyView){
-      const finish=s.estimate.finish
-      const roll=distance(plan.aim,finish)
-      const range=Math.max(clamp(dist*.48,plan.putt?4:10,92),roll*3.6)
-      const target=plan.aim.clone().addScaledVector(plan.forward,-range*(camera.aspect<.85?.024:.065))
-      const shift=.5*smoothstep(roll/range,.09,.27)
-      target.x+=(finish.x-plan.aim.x)*shift
-      target.z+=(finish.z-plan.aim.z)*shift
+      const range=putt?Math.max(5,dist*1.75):clamp(dist*.48,12,92)
+      const target=putt?plan.aim.clone().lerp(p,.5)
+        :plan.aim.clone().addScaledVector(plan.forward,-range*(camera.aspect<.85?.024:.065))
       this.skyRange=lerp(this.skyRange,range,track)
       this.skyFocus.lerp(target,track)
     }
@@ -144,11 +143,13 @@ export class CameraRig {
       .multiplyScalar(radius).add(look)
     eye.y=Math.max(eye.y,ground(eye.x,eye.z)+.6)
     camera.position.copy(eye)
-    const fov=lerp(lerp(putt?42:49-flight*(tv?22:8+4*this.blend),48,fly),48,map)
+    const address=!putt&&!moving&&!done
+    const playFov=address?plan.addressFov:putt?42:49-flight*(tv?22:8+4*this.blend)
+    const fov=lerp(lerp(playFov,49,Math.max(fly,sky)),48,map)
     this.zoom=lerp(this.zoom,fov,alpha(5))
     camera.fov=this.zoom
     camera.updateProjectionMatrix()
-    const desired=done?.045:putt?.134:moving?.045:.19
+    const desired=address?Math.atan(.42*Math.tan(T.MathUtils.degToRad(this.zoom/2))):putt&&!done?.134:.045
     this.pitch=lerp(this.pitch,desired,alpha(5))
     camera.up.set(0,1,0)
     camera.lookAt(look)

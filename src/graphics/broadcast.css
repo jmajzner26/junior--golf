@@ -191,3 +191,23 @@ main.d1 .lens nav button[aria-pressed=true] svg {color:var(--gold)}
   main.d1 .course-scene:has(.sky-tag:not([hidden]))~.last-shot {display:none}
   main.d1 .match-setup>select {max-width:152px}
 }
+
+main.d1:has(.green-read:not([hidden])) .hole-map {visibility:hidden}
+main.d1 .green-read {
+  position:absolute;bottom:var(--edge);left:var(--edge);z-index:2;pointer-events:none;
+  width:clamp(135px,16vw,210px);padding:10px 6px;border-radius:12px;
+  background:#062634ec;color:white;text-align:center;font-size:12px;
+  box-shadow:0 3px 15px #00182533
+}
+main.d1 .green-read strong {font-size:13px}
+main.d1 .green-read canvas {display:block;width:100%;height:auto;margin:2px auto}
+main.d1 .green-read span {color:#b8e5e1}
+@media(max-width:900px),(max-height:570px){
+  main.d1 .green-read {width:124px;padding:6px 2px;font-size:10px}
+}
+@media(max-width:680px) and (min-height:481px){
+  main.d1 .green-read {bottom:126px;width:min(32vw,135px)}
+}
+@media(max-height:480px){
+  main.d1 .green-read {width:110px;font-size:10px}
+}
