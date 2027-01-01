@@ -73,7 +73,7 @@ export function schedule(week:number,stage?:Stage) {
       stage:undefined,venue:undefined,routingWeek:week,title:host({week,id}).city+' '+titles[id]}
   })
 }
-export type EventSpec = ReturnType<typeof schedule>[number] & {teeAge?:number}
+export type EventSpec = ReturnType<typeof schedule>[number] & {teeAge?:number;teeYards?:number[]}
 export const states = 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ')
 export const colors = ['#096b53','#234976','#b74832','#d7a750','#e2e9e7']
 export const skinTones = ['#f3c4a0','#d99663','#b5704a','#854932','#543327']

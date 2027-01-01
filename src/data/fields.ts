@@ -53,15 +53,51 @@ export function courseHost(t:EventSpec) {
   if(t.venue)return {...clubs[t.venue.course],name:t.venue.name,city:t.venue.city}
   return t.stage?host({week:t.routingWeek,id:1}):host(t)
 }
-// Save the flight's age with the draw. Older saves without a tee assignment
-// keep their original distances, even when viewed in a later season.
+// Opening-round distances. Limit forced carries before distributing the
+// remaining yards proportionally across the par 4s and 5s on each side.
+const juniorTees=[
+  {yards:5500,short:95,long:115},
+  {yards:5600,short:100,long:125},
+  {yards:6000,short:105,long:136},
+  {yards:6200,short:110,long:148},
+  {yards:6500,short:115,long:175},
+  {yards:6700,short:120,long:195},
+  {yards:7000,short:125,long:210}
+]
 export function tournamentTees(t:EventSpec,startingAge:number):EventSpec {
-  return t.stage?t:{...t,teeAge:startingAge+Math.floor(t.week/52)}
+  if(t.stage)return t
+  const teeAge=startingAge+Math.floor(t.week/52)
+  const tees=juniorTees[clamp(teeAge,12,18)-12]
+  // Save the actual yardages with the draw so later tuning cannot change
+  // an active tournament or an archived scorecard.
+  const teeYards:number[]=[]
+  for(const start of [0,9]){
+    const nine=Array.from({length:9},(_,i)=>routing(t,start+i))
+    // Narrow the spread for younger players so one long par 4 doesn't
+    // require two woods, even when the rest of the nine is short.
+    const spread=clamp(.45+(teeAge-13)*.11,.45,1)
+    const weights=nine.map(h=>h.par===3?0:h.yards*spread+(h.par===4?365:515)*(1-spread))
+    let remaining=tees.yards/2,weight=weights.reduce((a,b)=>a+b,0)
+    for(const [i,h] of nine.entries()){
+      if(h.par===3){
+        const yards=Math.round(tees.short+(tees.long-tees.short)*clamp((h.yards-96)/110,0,1))
+        teeYards[start+i]=yards
+        remaining-=yards
+      }
+    }
+    for(const [i,h] of nine.entries()){
+      if(h.par===3)continue
+      const yards=Math.round(remaining*weights[i]/weight)
+      teeYards[start+i]=yards
+      remaining-=yards
+      weight-=weights[i]
+    }
+  }
+  return {...t,teeAge,teeYards}
 }
 
-// Ages 12–17. Full back tees at 18. Keep forced carries in iron range
-// by compressing the spread of par 3s more than the longer holes.
-const juniorTees=[
+// Original age-only draws predate saved hole yardages.
+const legacyTees=[
   {scale:.66,short:80,long:115},
   {scale:.71,short:84,long:124},
   {scale:.76,short:88,long:136},
@@ -70,19 +106,27 @@ const juniorTees=[
 ]
 function juniorLayout(t:EventSpec,index:number) {
   const h=routing(t,index)
-  const tees=t.teeAge===undefined?undefined:juniorTees[t.teeAge-12]
-  if(!tees)return h
   const base=routing(t,index%18)
-  const target=base.par===3 && tees.short!==undefined
-    ? tees.short+(tees.long-tees.short)*clamp((base.yards-96)/110,0,1)
-    : base.yards*tees.scale
-  const scale=Math.round(target)/base.yards
-  // Scale the route around the tee, retaining the daily cup and tee offsets.
+  let target=t.teeYards?.[index%18]
+  if(target===undefined){
+    const tees=t.teeAge===undefined?undefined:legacyTees[t.teeAge-12]
+    if(!tees)return h
+    target=Math.round(base.par===3 && tees.short!==undefined
+      ? tees.short+(tees.long-tees.short)*clamp((base.yards-96)/110,0,1)
+      : base.yards*tees.scale)
+  }
+  const scale=target/base.yards
+  // Keep the daily cup positions. Move the tee partway with the cup so
+  // a day of forward pins doesn't shorten the course by a full club per side.
   const run=base.run*scale
   const pin={x:base.pin.x*scale+(h.pin.x-base.pin.x),z:-run+(h.pin.z-base.pin.z)}
-  const yards=Math.round(distance(h.tee,pin)/YARD)
-  return {...h,run,pin,yards,bend:h.bend*scale,rise:h.rise*scale,
-    long:yards>385,difficulty:base.difficulty+(yards-base.yards)/300}
+  const tee=t.teeYards?{...h.tee,z:(h.pin.z-base.pin.z)/2}:h.tee
+  const yards=Math.round(distance(tee,pin)/YARD)
+  // Rate each hole against the flight's playing length. The simulation's
+  // existing long-iron threshold and difficulty curve use a 6,400-yard card.
+  const rated=t.teeYards?yards*6400/t.teeYards.reduce((a,b)=>a+b,0):yards
+  return {...h,run,pin,tee,yards,bend:h.bend*scale,rise:h.rise*scale,
+    long:rated>385,difficulty:base.difficulty+(rated-base.yards)/300}
 }
 export function layout(t:EventSpec,index:number) {
   if(!t.stage)return juniorLayout(t,index)
@@ -108,8 +152,8 @@ export function weather(t:EventSpec,index:number):Weather {
 export function venue(_base:Course,t:EventSpec,index:number):Course {
   const h=layout(t,index), round=Math.floor(index/18)
   // Terrain stays fixed between rounds. Both rendering and collision use
-  // the forward layout, with full-size greens, tee boxes and fairway widths.
-  const hole=t.teeAge!==undefined && t.teeAge<18 && !t.stage
+  // the assigned layout, with full-size greens, tee boxes and fairway widths.
+  const hole=!t.stage && (t.teeYards || (t.teeAge!==undefined && t.teeAge<18))
     ? {id:'tour-'+h.club.id+'-'+h.number+'-'+round+'-age'+t.teeAge,number:h.number,par:h.par,
        pin:h.pin,tee:h.tee,length:distance(h.tee,h.pin),terrain:new TourTerrain(layout(t,index%18))}
     : playable(h,round)

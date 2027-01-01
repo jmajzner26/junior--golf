@@ -21,7 +21,9 @@ test('junior tees progress by age across the tour and match playable round yarda
       const opening=courseTotals(t)
       assert.ok(opening.yards>prior)
       prior=opening.yards
-      if(age===18)assert.deepEqual(opening,courseTotals(event))
+      const target=[5500,5600,6000,6200,6500,6700,7000][age-12]
+      assert.equal(opening.yards,event.holes===9?target/2:target)
+      assert.equal(t.teeYards.slice(0,9).reduce((n,y)=>n+y,0),target/2)
       for(let r=0;r<Math.ceil(t.holes/18);r++){
         let yards=0
         for(let i=r*18;i<Math.min(t.holes,(r+1)*18);i++){
@@ -33,6 +35,7 @@ test('junior tees progress by age across the tour and match playable round yarda
           assert.deepEqual(terrain.design.pin,layout(t,i%18).pin)
           assert.equal(hole.length,distance(hole.tee,hole.pin))
           assert.equal(Math.round(hole.length/YARD),h.yards)
+          if(age<=13&&h.par===4)assert.ok(h.yards<=370)
           if(age<16&&h.par===3){
             assert.ok(h.yards<=[120,130,141,153][age-12])
             const shot=recommend({position:hole.tee,surface:'tee'},hole,bag)
@@ -41,10 +44,17 @@ test('junior tees progress by age across the tour and match playable round yarda
           yards+=h.yards
           terrain.release()
         }
+        assert.ok(Math.abs(yards-opening.yards)<=45)
         assert.deepEqual(courseTotals(t,r),{par:t.holes===9?36:72,yards})
       }
     }
   }
+})
+
+test('age-only saved draws retain their previous tees',()=>{
+  const event=schedule(0)[0]
+  assert.equal(courseTotals({...event,teeAge:13}).yards,4560)
+  assert.deepEqual(courseTotals({...event,teeAge:18}),courseTotals(event))
 })
 
 test('the event date determines tees for registration, practice, simulation and saved rounds',()=>{
