@@ -1,3 +1,5 @@
+import { mountSound } from '../audio/sound.ts'
+import '../audio/sound.css'
 import { useEffect,useRef,useState } from 'react'
 import { createGame,type Game } from '../engine/game.ts'
 import { golfer } from '../engine/demo/fixture.ts'
@@ -24,6 +26,12 @@ const ids=[1,2,3,4]
 const settings:Record<keyof Preferences,string>={
   motion:'Interface animations',confirmWeek:'Confirm before advancing a week',
   wind:'Wind in quick play',left:'Left-handed by default'
+}
+
+function SoundSettings(){
+  const panel=useRef<HTMLDivElement>(null)
+  useEffect(()=>mountSound(panel.current!),[])
+  return <div ref={panel}/>
 }
 
 export function CareerApp(){
@@ -161,6 +169,7 @@ export function CareerApp(){
     {(screen==='settings'||screen==='slots') && <main className="utility"><section>
       <small>Road to D1</small><h1>{screen==='settings'?'Settings':'Save management'}</h1>
       {screen==='settings'?<>
+        <SoundSettings/>
         {(Object.keys(settings) as (keyof Preferences)[]).map(k=>
           <label className="line" key={k}>{settings[k]}<input type="checkbox" checked={prefs[k]} onChange={e=>{
             const next={...prefs,[k]:e.target.checked}
@@ -168,7 +177,7 @@ export function CareerApp(){
             if(!failure)queue(()=>savePrefs(next))
           }}/></label>)}
         <p>Handedness applies to new players and casual rounds. Career play uses your golfer’s profile.</p>
-        <h3>On the course</h3><p>Press Space or click three times to start, set power and strike. Aim with A / D, change clubs with Q / E, and set target distance with W / S. Use C for shot type, Z / X for shape and R to reset aim. Esc cancels a swing.</p>
+        <h3>On the course</h3><p>Press G for graphics and sound. Press Space or click three times to start, set power and strike. Aim with A / D, change clubs with Q / E, and set target distance with W / S. Use C for shot type, Z / X for shape and R to reset aim. Esc cancels a swing.</p>
       </>:<>
         <p>Careers autosave on this device after each change and completed hole, including tournament progress. Shots in progress are temporary.</p>
         {!free.length && <p>All slots are occupied. Free a slot to start another career.</p>}

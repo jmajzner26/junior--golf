@@ -1,0 +1,92 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createGame } from '../src/engine/game.ts'
+import { course,golfer } from '../src/engine/demo/fixture.ts'
+import { bindShots,createSound } from '../src/audio/sound.ts'
+import { choices,clubSound,shotLevel,waveform } from '../src/audio/strikes.ts'
+
+test('all fourteen slots use their club sound even with custom equipment names',()=>{
+  assert.deepEqual(golfer.clubs.map(c=>clubSound({...c,name:'Fitted club'})),[
+    'Driver','Wood','Wood','Iron','Iron','Iron','Iron','Iron','Iron',
+    'Wedge','Wedge','Wedge','Wedge','Putter'
+  ])
+  assert.ok(shotLevel({power:.2})<shotLevel({power:1}))
+  assert.ok(shotLevel({type:'chip',power:.7})<shotLevel({power:.7}))
+})
+
+test('audio has distinct, finite, unclipped signals with silent tails',()=>{
+  for(const rate of [44100,48000]){
+    const peaks=new Set()
+    for(const sound of choices){
+      const data=waveform(sound,rate)
+      const peak=data.reduce((n,v)=>Math.max(n,Math.abs(v)),0)
+      assert.ok(peak>.15&&peak<1,sound)
+      assert.ok(Math.abs(data.at(-1))<.002,sound)
+      peaks.add(peak)
+    }
+    assert.equal(peaks.size,choices.length)
+  }
+})
+
+test('a canceled swing is silent and skipping a shot cannot repeat the impact',()=>{
+  let now=0
+  const game=createGame(course,golfer,0,undefined,()=>now)
+  const sounds=[],prepared=[]
+  const off=bindShots(game,{prepare:id=>prepared.push(id),play:id=>sounds.push(id)})
+  game.configure({clubId:'7I'})
+  game.swingClick()
+  game.cancelSwing()
+  assert.deepEqual(prepared,['Iron'])
+  assert.deepEqual(sounds,[])
+  now=500
+  game.swingClick()
+  now+=950
+  game.swingClick()
+  now+=400
+  game.swingClick()
+  game.advance(90)
+  assert.deepEqual(sounds,['Iron'])
+  off()
+  game.restart()
+  game.hit(0)
+  assert.deepEqual(sounds,['Iron'])
+})
+
+test('audio starts on demand, reuses buffers, respects mute and closes on teardown',()=>{
+  const original=globalThis.AudioContext
+  const calls=[]
+  class Node {
+    gain={value:0,setTargetAtTime:v=>calls.push(v)}
+    playbackRate={value:1}
+    connect(other){return other}
+    disconnect(){}
+    stop(){}
+    start(){calls.push('start')}
+  }
+  globalThis.AudioContext=class {
+    state='running'
+    sampleRate=48000
+    createGain(){return new Node()}
+    createBufferSource(){return new Node()}
+    createBuffer(_,n){calls.push('buffer');return {getChannelData:()=>new Float32Array(n)}}
+    async close(){calls.push('close')}
+  }
+  try{
+    const audio=createSound()
+    audio.setVolume(0)
+    audio.play('Horn')
+    assert.deepEqual(calls,[])
+    audio.setVolume(50)
+    audio.prepare('Iron')
+    audio.play('Iron')
+    audio.setVolume(65)
+    audio.play('Iron')
+    audio.setVolume(0)
+    audio.play('Driver')
+    audio.dispose()
+    audio.play('Driver')
+    assert.deepEqual(calls,['buffer','start',.65,'start',0,'close'])
+  }finally{
+    globalThis.AudioContext=original
+  }
+})

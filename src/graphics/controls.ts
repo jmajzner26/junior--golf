@@ -1,3 +1,4 @@
+import { mountSound } from '../audio/sound.ts'
 import type { CameraRig } from './camera.ts'
 import type { Game } from '../engine/game.ts'
 
@@ -46,7 +47,7 @@ export function cameraControls(host:HTMLElement,rig:CameraRig,game:Game,openPlay
   <button title="Inspect landing area (F)" aria-label="Target inspection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M5 20V3l13 4-13 5M2 21h6"/></svg><kbd>F</kbd><span>Target</span></button>
   <button title="Entire hole (M)" aria-label="Course overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg><kbd>M</kbd><span>Overview</span></button>
   <button title="Broadcast coverage (B)" aria-label="Broadcast camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M3 6h13v12H3zM16 10l5-3v10l-5-3"/></svg><kbd>B</kbd><span>TV</span></button>
-  <button title="Graphics settings (G)" aria-label="Graphics settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9M13 5v4h4V5zM7 15v4h4v-4z"/></svg></button>
+  <button title="Graphics and sound (G)" aria-label="Graphics and sound settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9M13 5v4h4V5zM7 15v4h4v-4z"/></svg></button>
   <button title="Customize golfer (P)" aria-label="Customize golfer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M7 20H3v-2a6 6 0 0 1 6-5h6a6 6 0 0 1 6 5v2h-4M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M7 6h12"/></svg><kbd>P</kbd><span>Golfer</span></button></nav>
   <section hidden><strong>COURSE VIEW</strong>
   <label>Graphics<select><option>Low</option><option>Medium</option><option selected>High</option><option>Ultra</option></select></label>
@@ -61,6 +62,7 @@ export function cameraControls(host:HTMLElement,rig:CameraRig,game:Game,openPlay
   const panel=root.querySelector('section')!
   const [quality,light,sky]=root.querySelectorAll('select')
   const [fall,grid,tracer]=root.querySelectorAll('input')
+  const stopSound=mountSound(panel,game)
   const key='road-to-d1:view:1'
   const options=[quality,light,sky,fall,grid,tracer]
   try{
@@ -102,6 +104,10 @@ export function cameraControls(host:HTMLElement,rig:CameraRig,game:Game,openPlay
   root.onpointerdown=e=>e.stopPropagation()
   const keyboard=(e:KeyboardEvent)=>{
     if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return
+    if(e.target instanceof Element && e.target.closest('.club-audio') && e.code!=='Escape'){
+      e.stopImmediatePropagation()
+      return
+    }
     if(e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement&&root.contains(e.target)){
       e.stopImmediatePropagation()
       if(e.code==='Escape')choose('play')
@@ -114,6 +120,7 @@ export function cameraControls(host:HTMLElement,rig:CameraRig,game:Game,openPlay
   window.addEventListener('keydown',keyboard,true)
   return {quality,light,sky,fall,grid,tracer,sync,dispose(){
     window.removeEventListener('keydown',keyboard,true)
+    stopSound()
     root.remove()
   }}
 }

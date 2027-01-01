@@ -1,3 +1,4 @@
+import { mountSound } from '../../audio/sound.ts'
 import * as T from 'three'
 import type { Game } from '../game.ts'
 import { CUP, RADIUS } from '../../physics/shot.ts'
@@ -85,6 +86,7 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
   trail.frustumCulled=false
   scene.add(trail)
   const path:T.Vector3[]=[]
+  const stopSound=mountSound(undefined,game)
   const reset=game.on('shotStarted',()=>{path.length=0})
   const resize = new ResizeObserver(()=>{
     camera.aspect=host.clientWidth/Math.max(1,host.clientHeight)
@@ -174,6 +176,7 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
   renderer.setAnimationLoop(draw)
   return ()=>{
     renderer.setAnimationLoop(null)
+    stopSound()
     resize.disconnect()
     reset()
     scene.traverse(obj=>{
