@@ -176,3 +176,14 @@ main.d1 .lens nav button[aria-pressed=true] svg {color:var(--gold)}
 @media(max-width:440px){
   main.d1 .lens nav button[aria-label="Sky View"] span {font-size:11px}
 }
+
+/* Keep the last result beside the shot menu and below the camera bar. */
+@media(max-width:680px) and (min-height:481px){
+  main.d1 .last-shot.plate {top:146px;width:calc(100% - 172px);max-width:192px;padding:9px 12px}
+  main.d1 .last-shot .feedback h3 {font-size:12px;margin:0 0 4px}
+  main.d1 .last-shot dl {grid-template-columns:1fr 1fr}
+  main.d1 .last-shot dl>div:nth-child(n+3) {display:none}
+  main.d1 .match-setup:has(.expanded)~.last-shot,
+  main.d1 .course-scene:has(.sky-tag:not([hidden]))~.last-shot {display:none}
+  main.d1 .match-setup>select {max-width:152px}
+}

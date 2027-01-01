@@ -1,11 +1,11 @@
 import { createStore } from 'zustand/vanilla'
 import { recommend } from '../gameplay/setup.ts'
 import { fitGolfer } from '../gameplay/bag.ts'
-import { plan, selectClub, shotTypes } from '../gameplay/planning.ts'
+import { addressPlan, plan, selectClub, shotTypes } from '../gameplay/planning.ts'
 import { greenGrid, readGreen } from '../physics/green.ts'
 import { DEFAULT_STIMP } from '../physics/surfaces.ts'
 import { drops, penalty } from '../gameplay/relief.ts'
-import { meter, MIN_PRESS_MS, sampleSwing } from '../gameplay/swing.ts'
+import { meter, MAX_POWER, MIN_PRESS_MS, sampleSwing } from '../gameplay/swing.ts'
 import { resolveStrike } from '../physics/strike.ts'
 import { atRest, simulate, STEP } from '../physics/shot.ts'
 import type { Path } from '../physics/shot.ts'
@@ -48,7 +48,7 @@ export function createGame(course:Course, golfer:Golfer, index=0, weather:Weathe
     } else if(left<24 && bag.find(c=>c.id===shot.clubId)?.kind==='wedge') shot.type='chip'
     const isPutt=bag.find(c=>c.id===shot.clubId)?.kind==='putter'
     const target=isPutt?left+.16:shot.type?left:undefined
-    return {conditions,...plan({ball,hole,golfer,weather,conditions,shot,putting},target)}
+    return {conditions,...addressPlan({ball,hole,golfer,weather,conditions,shot,putting},target)}
   }
   const initial = ():GameState => {
     const ball = atRest(hole,hole.tee)
@@ -71,7 +71,7 @@ export function createGame(course:Course, golfer:Golfer, index=0, weather:Weathe
   }
   function dropOptions() {
     const s=store.getState()
-    if(!canEdit(s) || !s.lastShot || s.drop) return []
+    if(course.practiceRange || !canEdit(s) || !s.lastShot || s.drop) return []
     const {position:p}=s.ball
     if(s.lastShot.relief) return s.lastShot.relief.options
     const ground=hole.terrain.sample(p.x,p.z)
@@ -168,7 +168,7 @@ export function createGame(course:Course, golfer:Golfer, index=0, weather:Weathe
     else if(shot.type==='putt') shot.type='normal'
     const conditions={...s.conditions,shotType:shot.type??'normal'}
     for(const key of ['shape','trajectory','backspin'] as const) shot[key]=clamp(shot[key]??0,-1,1)
-    if(patch.power!==undefined) shot.power = clamp(shot.power,0.01,1)
+    if(patch.power!==undefined) shot.power = clamp(shot.power,0.01,MAX_POWER)
     shot.timing = clamp(shot.timing??0,-1,1)
     const target=club.kind==='putter' && s.shot.clubId!==club.id && patch.power===undefined
       ?distance(s.ball.position,hole.pin)+.16:undefined
@@ -258,6 +258,13 @@ export function createGame(course:Course, golfer:Golfer, index=0, weather:Weathe
     }
     path=undefined
     const {result} = active
+    if(course.practiceRange){
+      const ball=atRest(hole,hole.tee)
+      const shot={...s.shot,timing:0}
+      store.setState({phase:'ready',ball,lastShot:result,...plan({...s,ball,shot})})
+      events.emit('shotEnded',result)
+      return
+    }
     const strokes = store.getState().strokes+result.penalty
     store.setState({
       strokes, ball:result.end, lastShot:result,

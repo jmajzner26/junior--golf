@@ -1,8 +1,8 @@
 import { schools } from '../data/colleges.ts'
 import { activities,budgets,focus,skills,firstYear,equipment,schedule,limit,
   type Skill,type Plan } from '../data/career.ts'
-import { clamp } from '../shared/units.ts'
-import type { Golfer } from '../shared/index.ts'
+import { clamp, YARD } from '../shared/units.ts'
+import type { Golfer, ShotResult } from '../shared/index.ts'
 import { createCircuit, evolve, finishWeek, rankings, restriction, waitPosition,findSpec, credits, type Circuit } from './circuit.ts'
 import type { Entry } from '../data/fields.ts'
 import { evaluateWeek, initialRecruiting, relationship, outreach, sign, type Recruiting, type Relationship } from './recruiting.ts'
@@ -20,7 +20,7 @@ export interface Season {
   tour:Circuit
   profile:Profile; week:number; plan:Plan; ratings:Record<Skill,number>; handicap:number
   confidence:number; fatigue:number; motivation:number; form:number; gpa:number; injury:number
-  cash:number; gear:number[]; results:Finish[]; entered:number|null; practice?:number
+  cash:number; gear:number[]; results:Finish[]; entered:number|null; practice?:number; rangeClubs?:string[]
   schools:Relationship[]; recruiting:Recruiting; signed?:number
   history:{week:number; plan:Plan; handicap:number; rating:number; speed:number}[]
   inbox:{program?:number; week:number; subject:string; body:string; read:boolean}[]
@@ -42,7 +42,9 @@ export const event = (s:Season) => schedule(s.week).find(e=>e.id===s.entered)
 export const rankTable = rankings
 export const skill = (s:Season,k:Skill) => Math.min(100,s.ratings[k]+s.gear.reduce((v,i)=>v+(equipment[i].effect===k?equipment[i].boost:0),0))
 export const overall = (s:Season) => skills.reduce((v,k)=>v+skill(s,k),0)/skills.length
-export const speed = (s:Season) => round(49+skill(s,'Driving distance')*.5+skill(s,'Fitness')*.09+(age(s)-12)*1.8+(s.profile.height-65)*.35)
+const swingSpeed=(drive:number,fitness:number,years:number,height:number)=>
+  round(49+drive*.5+fitness*.09+(years-12)*1.8+(height-65)*.35)
+export const speed = (s:Season) => swingSpeed(skill(s,'Driving distance'),skill(s,'Fitness'),age(s),s.profile.height)
 export const money = (n:number) => n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0})
 
 export function toGolfer(s:Season,base:Golfer):Golfer {
@@ -50,6 +52,7 @@ export function toGolfer(s:Season,base:Golfer):Golfer {
   const rating=(...keys:Skill[])=>clamp(keys.reduce((a,k)=>a+skill(s,k),0)/keys.length+s.form+(s.confidence-60)*.07-s.injury*4,1,100)
   const power=clamp(75+(speed(s)-110)*2.5,1,100)
   return {...base,id:'junior-'+p.first+'-'+p.last,name:p.first+' '+p.last,handedness:p.hand,
+    appearance:{heightCm:Math.round(p.height*2.54),skin:p.skin,shirt:p.shirt},
     attributes:{
       power,
       accuracy:rating('Driving accuracy','Long irons','Short irons','Consistency'),
@@ -74,9 +77,21 @@ export function preset(kind:'Balanced'|'Intensive'|'Recovery'|'Clear',travel=0):
   for(const k of activities) plan[k]-=Math.min(plan[k],Math.max(0,hours(plan)-limit))
   return plan
 }
-export function start(profile:Profile):Season {
+function initialRatings(profile:Profile) {
   const base=74-profile.handicap*1.65
   const ratings=Object.fromEntries(skills.map(k=>[k,clamp(base+(profile.strength===k?10:profile.weakness===k?-10:0),1,100)])) as Record<Skill,number>
+  return ratings
+}
+
+// Character creation does not need a thousand opponents on every keystroke.
+export function previewGolfer(p:Profile) {
+  const ratings=initialRatings(p)
+  return {overall:skills.reduce((v,k)=>v+ratings[k],0)/skills.length,
+    speed:swingSpeed(ratings['Driving distance'],ratings.Fitness,p.age,p.height)}
+}
+
+export function start(profile:Profile):Season {
+  const ratings=initialRatings(profile)
   const cash=budgets[profile.family]
   const s:Season={tour:createCircuit(),profile:{...profile},week:0,plan:preset('Balanced'),ratings,handicap:profile.handicap,
     confidence:65,fatigue:10,motivation:85,form:0,gpa:3.3,injury:0,cash,gear:[],results:[],entered:null,
@@ -86,6 +101,23 @@ export function start(profile:Profile):Season {
   return s
 }
 
+// Award the weekly challenge once, using the actual first contact in world
+// space. Aiming far off line won't qualify even with perfect timing.
+export function rangeHit(s:Season,r:ShotResult) {
+  const p=r.landing
+  return !!p && -p.z>=50*YARD && -p.z<=350*YARD && Math.abs(p.x)<=15*YARD &&
+    !r.penalty && !s.injury && !ended(s) && !s.tour.live && !s.tour.practice &&
+    (s.rangeClubs?.length??0)<3 && !s.rangeClubs?.includes(r.input.clubId)
+}
+export function practiceShot(s:Season,r:ShotResult) {
+  if(!rangeHit(s,r))return
+  const clubs = s.rangeClubs ??= []
+  clubs.push(r.input.clubId)
+  if(clubs.length===3){
+    s.confidence=pct(s.confidence+2)
+    message(s,'Range challenge complete','You landed three different clubs in the center lane. Confidence +2. New challenge next week.')
+  }
+}
 export function buy(s:Season,i:number) {
   const item=equipment[i]
   if(!item || ended(s) || s.gear.includes(i) || s.cash<item.cost+cost(s.plan)) return
@@ -242,6 +274,7 @@ export function advance(s:Season,finish?:number) {
   s.week++
   s.entered=null
   delete s.practice
+  delete s.rangeClubs
   p['Tournament travel']=0
   if(s.week%52===0) {
     s.cash=budgets[s.profile.family]

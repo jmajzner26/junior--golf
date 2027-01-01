@@ -1,8 +1,11 @@
 import { useEffect, useRef } from 'react'
+import { layout } from '../data/fields.ts'
+import type { EventSpec } from '../data/career.ts'
 import type { GameState, Hole } from '../shared/index.ts'
 import { resultName, signed, totals, type Scores } from '../career/round.ts'
 import { Feedback } from './Telemetry.tsx'
 
+export interface RoundCard {spec:EventSpec;scores:number[]}
 function Nine({ holes, scores, label }: { holes: readonly Hole[]; scores: Scores; label: string }) {
   const total = totals(holes, scores)
   return <table aria-label={label}>
@@ -20,7 +23,10 @@ function Nine({ holes, scores, label }: { holes: readonly Hole[]; scores: Scores
   </table>
 }
 
-export function Scorecard({ state, scores, close, next, best, careerRound }: {
+export function Scorecard({ state, scores, close, next, best, careerRound, continuing, round, saveWarning }: {
+  saveWarning?: boolean
+  round?: RoundCard
+  continuing?: boolean
   careerRound?: boolean
   state: GameState; scores: Scores; close: () => void; next: () => void; best?: number | null
 }) {
@@ -31,9 +37,20 @@ export function Scorecard({ state, scores, close, next, best, careerRound }: {
     return () => dialog.close()
   }, [])
   const { course, hole, golfer, phase, strokes, lastShot } = state
-  const { holes } = course
-  const total = totals(holes, scores)
   const complete = phase === 'complete'
+  let holes=course.holes
+  if(round){
+    const index=Math.max(0,round.scores.length-Number(complete))
+    const start=Math.floor(index/18)*18
+    const card:Record<string,number>={}
+    holes=Array.from({length:Math.min(18,round.spec.holes-start)},(_,i)=>{
+      const h=layout(round.spec,start+i),id=String(start+i)
+      card[id]=round.scores[start+i]
+      return {...hole,id,number:h.number,par:h.par}
+    })
+    scores=card
+  }
+  const total = totals(holes, scores)
   return <dialog className="scorecard plate" ref={ref} onCancel={close} aria-label="Scorecard">
     <header>
       <div><small>{course.name} · Hole {hole.number}</small>
@@ -46,9 +63,9 @@ export function Scorecard({ state, scores, close, next, best, careerRound }: {
     {holes.length > 9 && <Nine holes={holes.slice(9,18)} scores={scores} label="In"/>}
     {lastShot && <Feedback result={lastShot} pin={hole.pin}/>}
     <footer>
-      <span>{best === null ? 'Practice save unavailable' : best ? 'Hole best · ' + best : ''}</span>
+      <span>{saveWarning ? 'Autosave failed · Keep this tab open' : best === null ? 'Practice save unavailable' : best ? 'Hole best · ' + best : ''}</span>
       <button className="primary" onClick={complete ? next : close}>
-        {complete ? careerRound ? 'Return to career' : holes.indexOf(hole) < holes.length - 1 ? 'Next hole' : 'Play again' : 'Resume'}
+        {complete ? continuing ? 'Next hole' : careerRound ? 'Return to career' : holes.indexOf(hole) < holes.length - 1 ? 'Next hole' : 'Play again' : 'Resume'}
       </button>
     </footer>
   </dialog>

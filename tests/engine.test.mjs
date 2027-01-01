@@ -96,7 +96,7 @@ test('invalid inputs are refused, power clamps and out of bounds costs stroke an
   assert.equal(g.configure({power:NaN}),false)
   assert.equal(g.configure({clubId:'missing'}),false)
   g.configure({power:2,bearing:Math.PI/2})
-  assert.equal(g.store.getState().shot.power,1)
+  assert.equal(g.store.getState().shot.power,1.1)
   g.hit()
   g.advance(60)
   const s=g.store.getState()

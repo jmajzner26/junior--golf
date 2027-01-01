@@ -1,5 +1,6 @@
 import type { GolfClub, PuttingSettings, ShotEstimate, ShotInput, ShotType } from '../shared/index.ts'
-import { DEG, FOOT, distance } from '../shared/units.ts'
+import { bearing, DEG, FOOT, distance } from '../shared/units.ts'
+import { fairwayTarget } from './setup.ts'
 import { simulate } from '../physics/shot.ts'
 import { meter, MIN_PRESS_MS, type SwingSetup } from './swing.ts'
 import type { Hole } from '../shared/index.ts'
@@ -73,4 +74,31 @@ export function plan(s:Setup, requested?:number) {
     elevation:hole.terrain.sample(hole.pin.x,hole.pin.z).height-hole.terrain.sample(ball.position.x,ball.position.z).height
   }
   return {shot,swing,estimate}
+}
+
+// A geometric target can be safe while the actual flight clips a tree,
+// rolls through the fairway or falls into water. Try shorter clubs and
+// routes only for an unsafe recommendation. Never steer a player's edit.
+export function addressPlan(s:Setup,target?:number) {
+  const initial=plan(s,target)
+  const {hole,ball,golfer}=s
+  const lie=({estimate:{finish:p}}:typeof initial)=>hole.terrain.sample(p.x,p.z).surface
+  if(!['water','out'].includes(lie(initial)) || target!==undefined)return initial
+  const left=distance(ball.position,hole.pin)
+  const clubs=golfer.clubs.filter(c=>c.kind!=='putter' && c.range<left*1.18)
+    .sort((a,b)=>b.range-a.range)
+  let best=initial,progress=0
+  for(const club of clubs){
+    if(club.range*1.3<progress)break
+    const aim=fairwayTarget(ball,hole,club.range+club.rollout)??hole.pin
+    const line=bearing(ball.position,aim)
+    for(const offset of [0,-.12,.12]){
+      const shot={...s.shot,clubId:club.id,power:1,bearing:line+offset}
+      const trial=plan({...s,shot})
+      if(!['green','fairway','fringe'].includes(lie(trial)))continue
+      const gain=left-distance(trial.estimate.finish,hole.pin)
+      if(gain>progress){best=trial;progress=gain}
+    }
+  }
+  return best
 }

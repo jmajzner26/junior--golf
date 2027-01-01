@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { budgets,colors,firstYear,skills,skinTones,states } from '../data/career.ts'
-import { money,start,overall,speed,type Profile } from '../career/season.ts'
+import { money,previewGolfer,type Profile } from '../career/season.ts'
 import { Avatar } from './ClubArt.tsx'
 
 export function NewGolfer({create,back,left,available}:{
@@ -10,7 +10,7 @@ export function NewGolfer({create,back,left,available}:{
   const [p,set]=useState<Profile>({first:'',last:'',town:'New York',state:'NY',age:14,
     hand:left?'left':'right',height:66,graduation:firstYear+4,skin:1,shirt:0,
     family:'Comfortable',handicap:6,strength:'Putting',weakness:'Bunker play',potential:95})
-  const preview=start(p)
+  const preview=previewGolfer(p)
   function field(k:'first'|'last'|'town',name:string){
     return <label>{name}<input required maxLength={26} value={p[k]} onChange={e=>set({...p,[k]:e.target.value})}/></label>
   }
@@ -28,8 +28,8 @@ export function NewGolfer({create,back,left,available}:{
     <aside><small>Road to D1 · Class of {p.graduation}</small>
       <Avatar profile={p}/><h2>{p.first||'New'} {p.last||'golfer'}</h2>
       <p>{p.town}, {p.state} · Age {p.age}</p>
-      <div className="line"><span>Overall</span><b>{Math.round(overall(preview))}</b></div>
-      <div className="line"><span>Swing speed</span><b>{speed(preview)} mph</b></div>
+      <div className="line"><span>Overall</span><b>{Math.round(preview.overall)}</b></div>
+      <div className="line"><span>Swing speed</span><b>{preview.speed} mph</b></div>
       <div className="line"><span>Annual budget</span><b>{money(budgets[p.family])}</b></div>
     </aside>
     <section><h1>New career</h1><div className="fields">

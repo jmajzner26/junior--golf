@@ -37,7 +37,7 @@ export interface Hole {
   length: number
   terrain: Terrain
 }
-export interface Course { id: string; name: string; holes: readonly Hole[] }
+export interface Course { practiceRange?: boolean; id: string; name: string; holes: readonly Hole[] }
 export interface Weather {
   wind: Point
   temperatureC?: number
@@ -82,6 +82,7 @@ export interface Golfer {
   name: string
   attributes: PlayerAttributes
   clubs: readonly GolfClub[]
+  appearance?: { heightCm: number; skin: number; shirt: number }
   handedness?: 'left' | 'right'
 }
 export interface ShotInput {
@@ -174,6 +175,8 @@ export interface ShotResult {
   input: ShotInput
   strike?: Strike
   start: Vector3
+  /** First ground contact, before any bounce, roll or penalty relief. */
+  landing?: Point
   end: GolfBall
   carry: number
   distance: number

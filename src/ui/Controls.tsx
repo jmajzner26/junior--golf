@@ -1,3 +1,4 @@
+import { MAX_POWER, MIN_PRESS_MS } from '../gameplay/swing.ts'
 import { useEffect } from 'react'
 import type { Game } from '../engine/game.ts'
 import type { GameState } from '../shared/index.ts'
@@ -83,7 +84,8 @@ export function Controls({ game, state }: { game: Game; state: GameState }) {
           {Math.abs(aim)<.01 ? 'Aim' : Math.abs(aim).toFixed(2)+'° '+(aim<0?'L':'R')}
         </button>
         {arrow('aim',1,'Aim right')}
-        <label>Target <input type="range" min="1" max="100" aria-label="Target power" onPointerUp={e => e.currentTarget.blur()}
+        <label>Target <input type="range" min={Math.ceil(100*MIN_PRESS_MS*MAX_POWER/swing.backswingMs)}
+          max={Math.round(100*MAX_POWER)} aria-label="Target power" onPointerUp={e => e.currentTarget.blur()}
           value={Math.round(shot.power*100)} onChange={e => game.configure({power:+e.target.value/100})}/>
           <b>{Math.round(shot.power*100)}%</b></label>
       </>}

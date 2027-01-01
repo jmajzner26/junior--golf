@@ -1,11 +1,10 @@
 /// <reference types="vite/client" />
 import './clubhouse.css'
 import './broadcast.css'
-import {installCourses} from './courses.tsx'
 import * as T from 'three'
 import type { Game } from '../engine/game.ts'
 import { CUP, RADIUS } from '../physics/shot.ts'
-import { distance,display,FOOT } from '../shared/units.ts'
+import { distance,display,FOOT,YARD } from '../shared/units.ts'
 import { CameraRig, forecast } from './camera.ts'
 import { guides } from './guides.ts'
 import { cameraControls } from './controls.ts'
@@ -35,6 +34,28 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     const m=new T.Mesh(g,new T.MeshBasicMaterial({color,side:T.DoubleSide}))
     scene.add(m)
     return m
+  }
+  if(game.store.getState().course.practiceRange){
+    for(const side of [-1,1]){
+      const stripe=mesh(new T.PlaneGeometry(.18,300*YARD),0xfff4cf)
+      stripe.rotation.x=-Math.PI/2
+      stripe.position.set(side*15*YARD,.02,-200*YARD)
+    }
+    for(let yards=50;yards<=300;yards+=50){
+      const ring=mesh(new T.RingGeometry(7.6,8,64),0xfff4cf)
+      ring.rotation.x=-Math.PI/2
+      ring.position.set(0,.025,-yards*YARD)
+      const canvas=document.createElement('canvas')
+      canvas.width=256;canvas.height=96
+      const ctx=canvas.getContext('2d')!
+      ctx.fillStyle='#103c34';ctx.fillRect(0,0,256,96)
+      ctx.fillStyle='#fff8d9';ctx.font='bold 76px sans-serif';ctx.textAlign='center'
+      ctx.fillText(String(yards),128,76)
+      const sign=mesh(new T.PlaneGeometry(5,1.875),0xffffff)
+      sign.material.map=new T.CanvasTexture(canvas)
+      sign.material.map.colorSpace=T.SRGBColorSpace
+      sign.position.set(yards%100?19:-19,.95,-yards*YARD)
+    }
   }
   const cup=mesh(new T.CircleGeometry(CUP,48),0x14231d)
   cup.rotation.x=-Math.PI/2
@@ -85,21 +106,18 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
   const points=new T.BufferAttribute(new Float32Array(65*3),3)
   guide.geometry.setAttribute('position',points)
   guide.frustumCulled=false
-  let previousGuide=''
+  let previousGuide:ReturnType<typeof game.store.getState>['estimate']|undefined
   scene.add(guide)
   const aids=guides(scene,hole)
-  let plan=forecast(game.store.getState())
+  const initial=game.store.getState()
+  let plan=forecast(initial)
   const skyTag=document.createElement('div')
   skyTag.className='sky-tag'
   host.append(skyTag)
-  let planKey='',touch=-10,hop=0
+  let estimate:typeof previousGuide
   const subscriptions=[
-    game.on('shotStarted',()=>{aids.reset();hop=0}),
-    game.on('restarted',()=>{aids.reset();rig.view='play';hop=0}),
-    game.on('landed',b=>{
-      touch=performance.now()*.001
-      hop=['water','out','sand'].includes(b.surface)?0:Math.min(.27,Math.hypot(b.velocity.x,b.velocity.z)*.034)
-    })
+    game.on('shotStarted',()=>aids.reset()),
+    game.on('restarted',()=>{aids.reset();rig.view='play'})
   ]
   const resize = new ResizeObserver(()=>{
     camera.aspect=host.clientWidth/Math.max(1,host.clientHeight)
@@ -124,11 +142,9 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     const moving=phase==='moving', done=phase==='complete'
     const left=distance(p,hole.pin)
     const near=left<14
-    const key=[p.x,p.z,shot.bearing,shot.clubId,shot.power,shot.type,shot.shape,shot.trajectory,
-      shot.backspin,shot.puttRange,shot.stimp,weather.wind.x,weather.wind.z,state.golfer.handedness].join()
-    if(!moving&&!done&&state.swing.stage==='idle'&&key!==planKey){
-      planKey=key
-      plan=forecast(state)
+    if(!moving&&!done&&state.swing.stage==='idle'&&state.estimate!==estimate){
+      if(estimate||state.estimate!==initial.estimate)plan=forecast(state)
+      estimate=state.estimate
       aids.paint(plan,p,state.estimate.finish)
       const rise=Math.round((plan.aim.y-hole.terrain.sample(p.x,p.z).height)/FOOT)
       const length=plan.putt?state.estimate.total:state.estimate.carry
@@ -154,13 +170,6 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     const scale=avatar.atImpact?1:Math.max(plan.putt?1.18:1.51,range*(moving?.22:.19))
     ball.scale.setScalar(scale)
     ball.position.y+=RADIUS*(scale-1)
-    // A short visual hop uses the engine's landing event. It never changes
-    // the collision sample, roll distance or cup test.
-    const elapsed=time-touch
-    if(moving&&b.motion==='roll'&&elapsed>=0&&elapsed<.62){
-      const u=elapsed<.38?elapsed/.38:(elapsed-.38)/.24
-      ball.position.y+=hop*4*u*(1-u)*(elapsed<.38?1:.26)
-    }
     ball.material.emissive.setHex(0x606060)
     ball.material.fog=false
     ball.visible=!preview&&!done&&(fly<.5||map>.5)
@@ -193,8 +202,8 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     }
     verts.needsUpdate=true
     guide.visible=!preview&&phase==='ready'&&play
-    if(guide.visible&&previousGuide!==key){
-      previousGuide=key
+    if(guide.visible&&previousGuide!==estimate){
+      previousGuide=estimate
       const len=Math.max(.01,Math.min(near?left-.15:14,near?6:14))
       for(let i=0;i<=64;i++){
         const a=p.x+forward.x*(.09+len*i/64),b=p.z+forward.z*(.09+len*i/64)
@@ -240,9 +249,4 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     renderer.dispose()
     renderer.domElement.remove()
   }
-}
-
-if(typeof document!=='undefined'){
-  const dispose=installCourses(mountView)
-  import.meta.hot?.dispose(dispose)
 }

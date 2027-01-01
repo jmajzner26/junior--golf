@@ -1,7 +1,7 @@
 import type { Course, Hole, Terrain, TreeCollider } from '../shared/index.ts'
-import { clamp, distance } from '../shared/units.ts'
+import { clamp, distance, YARD } from '../shared/units.ts'
 import { treeIndex } from '../physics/trees.ts'
-import { courseCard, landscapes, spine, stream, type Club, type Design } from './venues.ts'
+import { clubs, courseCard, landscapes, spine, stream, type Club, type Design } from './venues.ts'
 
 const {abs,sin,cos,hypot,min,max,floor}=Math
 const mix=(a:number,b:number,f:number)=>a+(b-a)*f
@@ -67,10 +67,12 @@ export class TourTerrain implements Terrain {
   private rows=new Map<number,Float32Array>()
   private timber?:ReturnType<typeof this.makeTrees>
   release(){this.rows.clear();this.timber=undefined}
-  constructor(h:Design){
+  readonly range:boolean
+  constructor(h:Design,range=false){
+    this.range=range
     this.design=h
     this.end=Math.ceil((h.run+64)/32)*32
-    const {ponds,sand}=hazards(h)
+    const {ponds,sand}=range?{ponds:[],sand:[]}:hazards(h)
     this.ponds=ponds
     this.sand=sand
     this.level=min(0,h.rise)*.55-1.6
@@ -87,6 +89,14 @@ export class TourTerrain implements Terrain {
   private vertex(row:Float32Array,x:number,s:number) {
     const idx=(x+this.half)*7
     if(!Number.isNaN(row[idx]))return idx
+    if(this.range){
+      // One flat hitting area with a mown target every 50 yards.
+      const center=clamp(Math.round(s/(50*YARD)),1,7)*50*YARD
+      row[idx]=0;row[idx+1]=max(abs(x)-5.5,abs(s)-5)
+      row[idx+2]=abs(x)-52;row[idx+3]=100
+      row[idx+4]=hypot(x,s-center)-8;row[idx+5]=row[idx+6]=100
+      return idx
+    }
     const h=this.design,u=s/h.run,k=h.kind,phase=h.phase
     const line=spine(h,u),cross=x-line
     const tee=max(abs(x)-5.5,abs(s)-5)
@@ -189,5 +199,12 @@ export function playable(h:Design,roundIndex:number=0):Hole{
 export function tourCourse(club:Club):Course{
   const holes=courseCard(club).map(h=>playable(h))
   return {id:'venue-'+club.id,name:club.name,holes}
+}
+
+export function drivingRange():Course {
+  const length=350*YARD,tee={x:0,z:0},pin={x:0,z:-length}
+  const design={...courseCard(clubs[0])[0],tee,pin,run:length,bend:0,width:52,rise:0,water:false}
+  return {id:'driving-range',name:'Driving range',practiceRange:true,
+    holes:[{id:'range',number:1,par:4,tee,pin,length,terrain:new TourTerrain(design,true)}]}
 }
 

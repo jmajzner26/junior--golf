@@ -5,10 +5,10 @@ const key='road-to-d1:golfer:1'
 export function wardrobe(host:HTMLElement,game:Game){
   const look={...defaults}
   const options={
-    build:['Lean','Regular','Athletic'],skin:['Light','Tan','Brown','Deep'],
+    build:['Lean','Regular','Athletic'],skin:['Light','Tan','Brown','Deep','Bronze'],
     style:['Crop','Curls','Ponytail','Swept'],hair:['Black','Chestnut','Auburn','Blond'],
     hat:['White cap','Navy cap','No hat'],top:['Polo','Quarter zip'],
-    color:['Evergreen','Navy','Cranberry','Ice','Violet'],
+    color:['Evergreen','Navy','Cranberry','Ice','Violet','Gold'],
     bottom:['Khaki pants','Navy pants','Stone shorts','Navy shorts'],
     glove:['White','Black','No glove']
   }
@@ -22,6 +22,12 @@ export function wardrobe(host:HTMLElement,game:Game){
     if(Number.isInteger(saved.height)&&saved.height>=145&&saved.height<=198)look.height=saved.height
     if(!game.store.getState().golfer.handedness&&['left','right'].includes(saved.side)&&game.setHandedness(saved.side))side=saved.side
   }catch{}
+  const profile=game.store.getState().golfer.appearance
+  if(profile){
+    look.height=profile.heightCm
+    look.skin=[0,1,2,4,3][profile.skin]??1
+    look.color=[0,1,2,5,3][profile.shirt]??0
+  }
   const panel=document.createElement('aside')
   panel.className='player-kit'
   panel.hidden=true
@@ -48,10 +54,16 @@ export function wardrobe(host:HTMLElement,game:Game){
   const hand=panel.querySelector('select')!
   hand.value=side
   const height=panel.querySelector('input')!
+  if(profile){
+    hand.disabled=height.disabled=true
+    for(const field of panel.querySelectorAll('select[name=skin],select[name=color]'))
+      field.setAttribute('disabled','')
+  }
   const measure=()=>{panel.querySelector('output')!.value=look.height+' cm'}
   measure()
   let dirty=false
   function save(){
+    if(profile)return
     try{localStorage.setItem(key,JSON.stringify({...look,side}))}catch{}
   }
   panel.oninput=e=>{

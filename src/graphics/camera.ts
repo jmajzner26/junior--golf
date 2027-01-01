@@ -18,9 +18,9 @@ export function forecast(state:GameState){
   function landing(error:number){
     const strike=resolveStrike(club,ball.surface,shot.bearing,golfer.handedness??'right',setup,error,
       hole.terrain.sample(ball.position.x,ball.position.z),weather,shot)
-    const path=simulate(hole,ball,club,shot,weather,strike)
-    const p=path.frames[putt?path.frames.length-1:path.landing].position
-    return new V(p.x,p.y,p.z)
+    const path=simulate(hole,ball,club,shot,weather,strike,undefined,true)
+    const p=putt?path.finish:path.landingPoint
+    return new V(p.x,hole.terrain.sample(p.x,p.z).height,p.z)
   }
   const target=putt?state.estimate.finish:state.estimate.landing
   const aim=new V(target.x,hole.terrain.sample(target.x,target.z).height,target.z)

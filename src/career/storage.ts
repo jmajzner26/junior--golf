@@ -74,13 +74,45 @@ export function upgrade(slot:Omit<Slot,'version'> & {version:number}):Slot {
   slot.season.tour.archive??=slot.season.tour.last?[slot.season.tour.last]:[]
   return {...slot,version:3}
 }
-export async function loadSlots():Promise<Slot[]> {
-  const slots=await transaction('slots','readonly',t=>t.getAll())
-  return slots.map(upgrade)
+// Leave damaged or newer slots untouched. They must not appear to be free
+// even if their contents cannot be loaded by this version.
+export function readCareers(records:Slot[]) {
+  const saved:Slot[]=[],reserved:number[]=[]
+  for(const raw of records){
+    try {
+      const slot=upgrade(raw)
+      const {season:s}=slot
+      if(!Number.isFinite(slot.updated)||!Number.isInteger(s.week)||!s.plan||!s.ratings||
+        !s.tour?.players?.length||!s.recruiting||!Array.isArray(s.inbox)||
+        !Array.isArray(s.gear)||!Array.isArray(s.results)||s.schools?.length!==schools.length)
+        throw new Error('Incomplete career')
+      saved.push(slot)
+    } catch {if(raw?.id!=null)reserved.push(raw.id)}
+  }
+  return {saved,reserved}
 }
-// The shell supplies an in-memory slot. Only storage assigns the on-disk schema.
-export const saveSlot=(slot:Slot)=>transaction('slots','readwrite',t=>t.put({...slot,version:3}))
-export const deleteSlot=(id:number)=>transaction('slots','readwrite',t=>t.delete(id))
+export async function loadSlots() {
+  return readCareers(await transaction('slots','readonly',t=>t.getAll()))
+}
+
+// Compare and write in one transaction, including creates and deletes. An old
+// tab cannot replace a newer career or resurrect a deleted one.
+function changeSlot(id:number,expected?:number,next?:Slot){
+  return transaction('slots','readwrite',table=>{
+    const read=table.get(id)
+    read.onsuccess=()=>{
+      if(expected===undefined ? read.result!==undefined : read.result?.updated!==expected){
+        table.transaction.abort()
+        return
+      }
+      if(next)table.put({...next,version:3})
+      else table.delete(id)
+    }
+    return read
+  })
+}
+export const saveSlot=(slot:Slot,expected?:number)=>changeSlot(slot.id,expected,slot)
+export const deleteSlot=(slot:Slot)=>changeSlot(slot.id,slot.updated)
 export const loadPrefs=async():Promise<Preferences>=>({...defaults,...await transaction('settings','readonly',t=>t.get('preferences'))})
 export const savePrefs=(prefs:Preferences)=>transaction('settings','readwrite',t=>t.put(prefs,'preferences'))
 

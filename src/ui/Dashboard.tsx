@@ -14,7 +14,7 @@ import { Avatar, Landscape } from './ClubArt.tsx'
 const tabs=['Home','Calendar','Practice','Tournaments','Rankings','Recruiting','Equipment','Statistics','Finances','Inbox','Trophy cabinet'] as const
 type Tab=typeof tabs[number]
 type Edit=(change:(draft:Season)=>void)=>void
-type Props={s:Season;edit:Edit;play:(tournament:boolean)=>void;menu:()=>void;confirmWeek:boolean;status:string}
+type Props={s:Season;edit:Edit;play:(tournament:boolean)=>void;range:()=>void;menu:()=>void;confirmWeek:boolean;status:string}
 const handicap=(n:number)=>n<0?'+'+Math.abs(n):n
 const sum=(a:number[])=>a.reduce((v,n)=>v+n,0)
 
@@ -61,7 +61,7 @@ function Planner({s,edit}:{s:Season;edit:Edit}){
   </section>
 }
 
-export function Dashboard({s,edit,play,menu,confirmWeek,status}:Props) {
+export function Dashboard({s,edit,play,range,menu,confirmWeek,status}:Props) {
   const [tab,setTab]=useState<Tab>(activeEvent(s)?'Tournaments':s.signed!==undefined?'Recruiting':'Home')
   const [focused,setFocused]=useState<number>()
   const [offset,setOffset]=useState(0)
@@ -153,7 +153,11 @@ export function Dashboard({s,edit,play,menu,confirmWeek,status}:Props) {
           {w===s.week && <button onClick={()=>switchTab(schedule(w).length?'Tournaments':'Practice')}>This week →</button>}</div>)}
         </section>{plan}</div>}
       {tab==='Practice' && <div className="columns">{plan}<div><section>
-        <h3>On-course session</h3><p>Complete a practice hole for a weekly course management and confidence bonus. Uses your current bag and fatigue.</p>
+        <h3>Driving range</h3>
+        <p>Land three different clubs between the white lines, at least 50 yards out. Earn +2 confidence once a week.</p>
+        <button onClick={range} disabled={done || !!activeEvent(s) || !!s.injury}>Enter driving range</button>
+        <p>{s.rangeClubs?.length===3?'Challenge complete · +2 confidence':(s.rangeClubs?.length??0)+' / 3 clubs'}</p>
+        </section><section><h3>On-course session</h3><p>Complete a practice hole for a weekly course management and confidence bonus. Uses your current bag and fatigue.</p>
         <button onClick={()=>play(false)} disabled={done || !!activeEvent(s) || !!s.injury || s.practice!==undefined}>
           {s.practice!==undefined?'Completed in '+s.practice+' strokes':s.injury?'Recover first':'Play practice hole'}</button>
         </section>{summary}<Log s={s}/></div></div>}

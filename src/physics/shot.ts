@@ -117,7 +117,7 @@ export function simulate(hole:Hole,ball:GolfBall,club:GolfClub,input:ShotInput,w
   }
   const lateralMiss=(p.x-start.x)*Math.cos(input.bearing)+(p.z-start.z)*Math.sin(input.bearing)
   const result:ShotResult={
-    input,start,end,holed,cupOutcome,penalty:drop?.penalty ?? 0,relief,duration:steps*STEP,
+    input,start,end,landing:landingPoint,holed,cupOutcome,penalty:drop?.penalty ?? 0,relief,duration:steps*STEP,
     carry,distance:distance(start,p),apex,lateralMiss,landingAngle,launchAngle,
     ballSpeed,spinRate,strike,bounces,treeHits
   }

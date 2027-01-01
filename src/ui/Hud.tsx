@@ -10,7 +10,7 @@ import { Controls, useKeys } from './Controls.tsx'
 import { HoleMap } from './HoleMap.tsx'
 import { SwingDial } from './SwingDial.tsx'
 import { Conditions, Feedback } from './Telemetry.tsx'
-import { Scorecard } from './Scorecard.tsx'
+import { Scorecard,type RoundCard } from './Scorecard.tsx'
 import { ShotPanel } from '../engine/demo/ShotPanel.tsx'
 import { drills, practiceCourse, type Drill } from '../engine/demo/drills.ts'
 import './hud.css'
@@ -22,11 +22,16 @@ interface HudProps {
   position?: number | string
   exit?: () => void
   careerRound?: boolean
+  saveWarning?: boolean
+  nextHole?: () => void
+  rangeClubs?: string[]
+  round?: RoundCard
   eventScore?: number
 }
 
-export function Hud({ game: initial, mountView = demoView, position, exit, careerRound, eventScore }: HudProps) {
+export function Hud({ game: initial, mountView = demoView, position, exit, careerRound, nextHole, rangeClubs, round, eventScore, saveWarning }: HudProps) {
   const [game,setGame] = useState(initial)
+  const inTournament=!!round
   const [drill,setDrill] = useState<Drill>('course')
   const renderer=drill==='course'?mountView:demoView
   const [scores,setScores] = useState<Scores>({})
@@ -81,20 +86,33 @@ export function Hud({ game: initial, mountView = demoView, position, exit, caree
   }, [game,course,hole,tournament,careerRound])
 
   function next() {
-    if(careerRound && exit) return exit()
+    if(careerRound && exit) return (nextHole??exit)()
     const index = (course.holes.indexOf(hole)+1) % course.holes.length
     setCard(false)
     if (!index) setScores({})
     if (course.holes.length === 1) game.restart()
-    else setGame(createGame(course,golfer,index,weather))
+    else {
+      const following=createGame(course,golfer,index,weather)
+      following.setPutting(state.putting)
+      setGame(following)
+    }
   }
 
   return <main className="d1" ref={root}>
     <div className="course-scene" ref={host} data-swing=""/>
-    {exit && <button className="plate leave" onClick={exit}>{careerRound ? 'Career' : 'Menu'}</button>}
+    {saveWarning && <div className="save-warning plate" role="alert">Autosave failed · Keep this tab open</div>}
+    {exit && <button className="plate leave" disabled={careerRound && !error && !idle && !complete}
+      onClick={()=>{
+        if(inTournament && !complete && strokes>0 && !window.confirm('Leave this hole? Only completed holes are saved.'))return
+        exit()
+      }}>{careerRound ? 'Career' : 'Menu'}</button>}
     <div className="pin-tag plate" ref={label}><i/> {left}</div>
     {error ? <div role="alert" className="plate">Enable WebGL 2 and reload to play.</div> : <>
-      <button className="scorebug plate" aria-label="Open scorecard" title="Scorecard"
+      {rangeClubs?<aside className="scorebug plate" aria-live="polite">
+        <span className="event">Driving range · {strokes} {strokes===1?'ball':'balls'}</span>
+        <span className="player"><strong>{rangeClubs.length===3?'Challenge complete':'Center lane'}</strong><b>{rangeClubs.length}/3</b></span>
+        <span className="hole-line">{rangeClubs.length===3?'+2 confidence · '+rangeClubs.join(' / '):'50+ yd · '+(rangeClubs.length?'Landed '+rangeClubs.join(' / '):'3 different clubs')}</span>
+      </aside>:<button className="scorebug plate" aria-label="Open scorecard" title="Scorecard"
         disabled={!idle} onClick={() => setCard(true)}>
         <span className="event"><em>ROAD TO <b>D1</b></em><span>{tournament?.name ?? course.name}</span>
           <svg viewBox="0 0 20 16" width="17" height="14" stroke="currentColor" fill="none" strokeWidth="1.5">
@@ -105,7 +123,7 @@ export function Hud({ game: initial, mountView = demoView, position, exit, caree
         <span className="hole-line"><span>Hole <b>{String(hole.number).padStart(2,'0')}</b></span>
           <span>Par <b>{hole.par}</b></span><span>{display(hole.length,false)}</span>
           <span>{complete ? 'Final' : 'Shot'} <b>{strokes + Number(phase==='ready')}</b></span></span>
-      </button>
+      </button>}
       <Conditions weather={weather} heading={shot.bearing}/>
       {!careerRound && <button className="restart plate" title="Restart hole" aria-label="Restart hole" onClick={game.restart}>
         <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" strokeWidth="2">
@@ -138,9 +156,10 @@ export function Hud({ game: initial, mountView = demoView, position, exit, caree
       {phase === 'moving' && <div className="live-shot plate" role="status">
         {swing.strike && <b>{swing.strike.grade} · {swing.strike.shape}</b>}
         {ball.motion === 'roll' ? 'Rolling' : 'In flight'} · {left} to pin
+        <button className="skip-flight" onClick={()=>game.advance(90)}>Skip flight</button>
       </div>}
       {complete && !card && <button className="live-shot primary" onClick={() => setCard(true)}>View scorecard</button>}
-      {card && <Scorecard state={state} scores={scores} best={best} next={next} careerRound={careerRound} close={() => setCard(false)}/>}
+      {card && <Scorecard saveWarning={saveWarning} round={round} continuing={!!nextHole} state={state} scores={scores} best={best} next={next} careerRound={careerRound} close={() => setCard(false)}/>}
     </>}
   </main>
 }

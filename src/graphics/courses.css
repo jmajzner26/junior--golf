@@ -1,12 +1,3 @@
-body:not(:has(.clubhouse .opening)) .play-eighteen,
-body:has(.world-round :is(.course-book,.d1)) #root {display:none}
-.play-eighteen {
-  position:fixed;right:5vw;top:5vh;z-index:3;border:1px solid #f4dba9;border-radius:5px;
-  background:#092537;color:white;font:650 16px "Segoe UI",sans-serif;cursor:pointer;
-  padding:13px 21px;box-shadow:0 5px 20px #00182740
-}
-.play-eighteen span {color:#ffda8b;margin-left:18px}
-.play-eighteen:hover {background:#09634c}
 .course-book {
   min-height:100dvh;padding:28px 5vw;box-sizing:border-box;display:grid;place-items:center;
   background:radial-gradient(ellipse at 70% 0,#185348,#061f25 74%);color:#f7f7ef;
@@ -75,7 +66,6 @@ body:has(.world-round :is(.course-book,.d1)) #root {display:none}
   .routing-title strong {flex:none}
   .course-book footer button {white-space:nowrap;padding:10px 22px}
   .course-book header small,.course-book .facts small {font-size:10px}
-  .play-eighteen {top:16px;right:16px;padding:10px 16px;font-size:14px}
 }
 @media(max-width:500px){
   .course-book .venues span {display:none}

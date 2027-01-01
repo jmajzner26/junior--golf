@@ -62,6 +62,13 @@ export function player(scene:T.Scene,game:Game,look:Look){
     game.on('shotEnded',result=>{
       hit=pending=hold=false
       const s=state()
+      if(s.course.practiceRange){
+        joy=false
+        reaction=through=age=back=0
+        walk=settle=1
+        setup(s)
+        return
+      }
       joy=result.holed&&s.strokes<s.hole.par
       const bad=result.penalty>0||result.strike?.grade==='Poor'||result.strike?.grade==='Mishit'
       reaction=(joy||bad) ? .0001 : 0

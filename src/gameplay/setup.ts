@@ -5,8 +5,8 @@ import { spine } from './venues.ts'
 
 // Pick a fairway landing area instead of aiming straight through a dogleg.
 // Keep this suggestion editable. Reset aim still faces the flag.
-function fairwayTarget(ball:GolfBall,hole:Hole,maxRange:number){
-  if(!(hole.terrain instanceof TourTerrain)||hole.par===3||
+export function fairwayTarget(ball:GolfBall,hole:Hole,maxRange:number){
+  if(!(hole.terrain instanceof TourTerrain)||hole.terrain.range||hole.par===3||
      distance(ball.position,hole.pin)<maxRange*.99)return
   const h=hole.terrain.design
   const start=-ball.position.z/h.run

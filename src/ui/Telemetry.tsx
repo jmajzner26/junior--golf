@@ -24,13 +24,12 @@ export function Conditions({ weather, heading }: { weather: Weather; heading: nu
 
 export function Feedback({ result, pin }: { result: ShotResult; pin: Point }) {
   const { strike, carry, distance: total, end, penalty } = result
-  const rpm = strike && 'spinRate' in strike && typeof strike.spinRate === 'number'
-    ? strike.spinRate : undefined
+  const rpm = result.spinRate
   const stats = [
     ['Carry', display(carry)], ['Total', display(total)],
-    ['Ball speed', strike && mph(strike.ballSpeed)],
+    ['Ball speed', mph(result.ballSpeed)],
     ['Spin rate', rpm == null ? '— rpm' : Math.round(rpm) + ' rpm'],
-    ['Launch', strike && (strike.launchAngle / DEG).toFixed(1)+'°'],
+    ['Launch', (result.launchAngle / DEG).toFixed(1)+'°'],
     ['Timing', strike && Math.abs(Math.round(strike.errorMs))+' ms'+
       (Math.abs(strike.errorMs)<.5 ? '' : strike.errorMs<0 ? ' early' : ' late')],
     ['Strike', strike && Math.round(strike.quality*100)+'% · '+strike.contact],

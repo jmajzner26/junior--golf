@@ -1,14 +1,11 @@
 import {useState} from 'react'
-import {createRoot} from 'react-dom/client'
 import {generateCourse,tees,pins} from '../world/generator.ts'
 import {routings} from '../world/routings.ts'
 import {createGame,type Game} from '../engine/game.ts'
 import {advancedBag} from '../gameplay/bag.ts'
 import {golfer} from '../engine/demo/fixture.ts'
 import {YARD} from '../shared/units.ts'
-import {loadPrefs} from '../career/storage.ts'
-import {Hud} from '../ui/Hud.tsx'
-import type {mountView} from './view.ts'
+import type {Preferences} from '../career/storage.ts'
 import './courses.css'
 
 function Landscape({i}:{i:number}){
@@ -37,21 +34,17 @@ function Landscape({i}:{i:number}){
   </svg>
 }
 
-type View=typeof mountView
-export function CoursePicker({close,play}:{close:()=>void;play:(game:Game)=>void}){
+export function CoursePicker({close,play,prefs}:{prefs:Preferences;close:()=>void;play:(game:Game)=>void}){
   const [selected,select]=useState(0),[tee,box]=useState(0),[pin,cup]=useState(1),[start,hole]=useState(0)
-  const [busy,setBusy]=useState(false)
   const route=routings[selected],course=generateCourse(route,tee,pin),current=course.holes[start]
-  async function begin(){
-    setBusy(true)
-    const prefs=await loadPrefs().catch(()=>({left:false,wind:true}))
+  function begin(){
     const player={...golfer,clubs:advancedBag(),handedness:prefs.left?'left' as const:'right' as const}
     play(createGame(course,player,start,prefs.wind?course.weather:{...course.weather,wind:{x:0,z:0}}))
   }
   return <main className="course-book">
     <section>
       <header><div><small>ROAD TO D1 &nbsp; / &nbsp; 18 HOLES</small><h1>Choose your course</h1></div>
-        <button onClick={close} disabled={busy}>Back to menu</button></header>
+        <button onClick={close}>Back to menu</button></header>
       <div className="course-showcase">
         <div className="venues">{routings.map((r,i)=>
           <button key={r.id} aria-pressed={i===selected} onClick={()=>select(i)}>
@@ -70,24 +63,7 @@ export function CoursePicker({close,play}:{close:()=>void;play:(game:Game)=>void
         <button key={h.id} aria-label={'Start at hole '+h.number} title={h.title} aria-pressed={start===i} onClick={()=>hole(i)}>
           <b>{h.number}</b><span>{Math.round(h.length/YARD)} yd</span></button>)}</div>
       <footer><span>Play {start?'holes '+current.number+'–18':'all 18 holes'} · Fictional ratings</span>
-        <button onClick={begin} disabled={busy}>{busy?'Preparing tee…':'Tee off →'}</button></footer>
+        <button onClick={begin}>Tee off →</button></footer>
     </section>
   </main>
-}
-
-// Standalone world entry point. Reuse the match HUD's scorecard and next-hole
-// controller without replacing career, practice, or tournament state.
-function ClubhouseCourses({view}:{view:View}){
-  const [picking,show]=useState(false),[game,play]=useState<Game>()
-  if(game)return <Hud game={game} position="18 holes" mountView={view} exit={()=>{play(undefined);show(false)}}/>
-  if(picking)return <CoursePicker close={()=>show(false)} play={play}/>
-  return <button className="play-eighteen" onClick={()=>show(true)}>Play 18 holes <span>→</span></button>
-}
-export function installCourses(view:View){
-  const host=document.createElement('div')
-  host.className='world-round'
-  document.body.append(host)
-  const root=createRoot(host)
-  root.render(<ClubhouseCourses view={view}/>)
-  return ()=>{root.unmount();host.remove()}
 }

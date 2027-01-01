@@ -79,9 +79,9 @@ export function golferModel(look:Look){
   function trim(b:T.Bone,c:number,x:number,y:number,z:number,w:number,h:number,d:number,r=.002,angle=0){
     sew(b,rounded(w,h,d,r).rotateZ(angle).translate(x,y,z),c)
   }
-  const skin=[0xffd1ae,0xc98355,0x945434,0x54301f][look.skin]
+  const skin=[0xffd1ae,0xc98355,0x945434,0x54301f,0x854932][look.skin]
   const hair=[0x181616,0x432719,0x884323,0xc99355][look.hair]
-  const shirt=[0x076e69,0x173461,0xa53843,0xe4eaf1,0x635693][look.color]
+  const shirt=[0x076e69,0x173461,0xa53843,0xe4eaf1,0x635693,0xd7a750][look.color]
   const navy=0x142537,white=0xf6f6ed,gold=0xfac26a
   const pants=[0xd9c6a7,0x22334c,0xcac5b8,0x1c354a][look.bottom]
   const shorts=look.bottom>=2

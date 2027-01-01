@@ -84,7 +84,7 @@ function Competition({s,edit,play,l}:{l:Live}&Props){
 }
 
 function Options({s,edit,t}:Pick<Props,'s'|'edit'>&{t:EventSpec}){
-  const [mode,setMode]=useState<Mode>('Important moments')
+  const [mode,setMode]=useState<Mode>('Every shot')
   const [selected,setSelected]=useState([t.holes])
   const ready=!weekError(s)
   return <section className="event-strip">
@@ -141,6 +141,7 @@ export function Tour(props:Props){
           <small>Register by {date(e.deadline)} {route?' · '+route:''}</small>
           {b?<div className="actions"><b>{b.wait?'Waitlist #'+b.wait:'Registered'}</b>
             <button onClick={()=>edit(d=>cancelBooking(d,b.week))}>Cancel entry</button></div>:
+            reason==='Already entered'?<div className="actions"><b>{e.week===s.week&&e.id===s.entered?'Registered':'Week booked'}</b></div>:
             <button disabled={!!reason} onClick={()=>edit(d=>enter(d,e.id,e.week))}>
               {reason || (wait?'Join waitlist #'+wait:e.week===s.week?'Enter event':'Register')}</button>}
         </div>

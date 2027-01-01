@@ -188,3 +188,8 @@
 @media(prefers-reduced-motion: reduce) {
   .d1 *, .d1 *::before {transition:none!important; animation-duration:0s!important}
 }
+
+.d1 .skip-flight {margin-left:12px;color:#ffe1a0;text-decoration:underline;font:inherit}
+.d1 .leave:disabled {opacity:.5}
+@media(max-width:540px){.d1 .skip-flight{display:block;margin:6px auto 0}}
+.d1 .save-warning {top:40%;left:50%;transform:translateX(-50%);padding:8px 12px;color:#ffe3ae;pointer-events:none}

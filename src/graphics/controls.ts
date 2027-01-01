@@ -102,7 +102,7 @@ export function cameraControls(host:HTMLElement,rig:CameraRig,game:Game,openPlay
   root.onpointerdown=e=>e.stopPropagation()
   const keyboard=(e:KeyboardEvent)=>{
     if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return
-    if(e.target instanceof HTMLSelectElement||root.contains(e.target as Node)&&e.target instanceof HTMLInputElement){
+    if(e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement&&root.contains(e.target)){
       e.stopImmediatePropagation()
       if(e.code==='Escape')choose('play')
       return
