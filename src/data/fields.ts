@@ -1,7 +1,7 @@
 import { firstYear, schools, skills, states, type EventSpec, type Skill } from './career.ts'
 import type { Course, Weather } from '../shared/index.ts'
 import { clamp, distance, YARD } from '../shared/units.ts'
-import { routing,clubs,host,tiers } from '../gameplay/venues.ts'
+import { routing,host } from '../gameplay/venues.ts'
 import { playable, TourTerrain } from '../gameplay/courseTerrain.ts'
 
 export function random(seed:number, key:number) {
@@ -48,10 +48,9 @@ export function junior(id:number,year=firstYear,fresh=false):Junior {
     preferences:[schools[pref].name,schools[(pref+1+pick(66,3))%schools.length].name],history:[]}
 }
 
-const courseSlots=Array.from({length:48},(_,week)=>tiers(week).map(id=>({week,id}))).flat()
 export function courseHost(t:EventSpec) {
-  if(t.venue)return {...clubs[t.venue.course],name:t.venue.name,city:t.venue.city}
-  return t.stage?host({week:t.routingWeek,id:1}):host(t)
+  const club=host(t)
+  return t.venue&&t.venue.name!==club.name?{...club,name:t.venue.name,city:t.venue.city}:club
 }
 // Opening-round distances. Limit forced carries before distributing the
 // remaining yards proportionally across the par 4s and 5s on each side.
@@ -130,9 +129,8 @@ function juniorLayout(t:EventSpec,index:number) {
 }
 export function layout(t:EventSpec,index:number) {
   if(!t.stage)return juniorLayout(t,index)
-  const club=courseHost(t)
-  const h=routing(t.venue?courseSlots[club.id]:{week:t.routingWeek,id:1},index)
-  return {...h,club}
+  const h=routing(t,index)
+  return t.venue&&h.club.name!==t.venue.name?{...h,club:courseHost(t)}:h
 }
 export function courseTotals(t:EventSpec,round=0) {
   let par=0,yards=0
@@ -157,6 +155,6 @@ export function venue(_base:Course,t:EventSpec,index:number):Course {
     ? {id:'tour-'+h.club.id+'-'+h.number+'-'+round+'-age'+t.teeAge,number:h.number,par:h.par,
        pin:h.pin,tee:h.tee,length:distance(h.tee,h.pin),terrain:new TourTerrain(layout(t,index%18))}
     : playable(h,round)
-  return {id:'tour-'+t.week+'-'+t.id,name:h.club.name,holes:[hole]}
+  return {id:'tour-'+h.club.id+'-'+t.week+'-'+t.id,name:h.club.name,holes:[hole]}
 }
 

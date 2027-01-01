@@ -1,5 +1,4 @@
 import type { TourTerrain } from '../gameplay/courseTerrain.ts'
-import { landscapes } from '../gameplay/venues.ts'
 import * as T from 'three'
 import type {Layout} from '../world/generator.ts'
 import {half,start,end as brookEnd,cols,index,vertex as brookVertex} from '../world/course.ts'
@@ -70,25 +69,35 @@ export function land(scene:T.Scene,shadeMap:T.Texture,layout?:Layout,tour?:TourT
   let turfShader=paint
   if(tour){
     const h=tour.design
-    const [short,rough,green]=landscapes[h.club.region]
+    const [short,rough,green]=h.club.grass
     const color=(hex:string,light=1)=>'vec3('+new T.Color(hex).multiplyScalar(light).toArray().map(v=>v.toFixed(4)).join(',')+')'
     const tint=.84+.28*((h.club.id*11)%17)/16
+    const mow=h.club.id%4
+    const stripe=mow===0?'p.y*.76+p.x*.38':mow===1?'p.x*.53-p.y*.31':
+      mow===2?'p.y*.67+sin(p.x*.065)*2.4':'p.x*.49'
+    const water=h.club.region==='islands'?'vec3(.012,.36,.39)':h.club.region==='links'?
+      'vec3(.021,.16,.28)':h.club.region==='marsh'?'vec3(.03,.126,.086)':'vec3(.016,.122,.19)'
     turfShader=paint.replace('vec3(.057,.142,.029)',color(rough,tint))
       .replace('vec3(.102,.211,.043)',color(rough,tint*1.35))
       .replace('vec3(.12,.255,.057)',color(short,tint*.77))
       .replace('vec3(.157,.311,.083)',color(short,tint))
       .replace('vec3(.153,.306,.086)',color(short,tint*1.03))
       .replace('vec3(.221,.385,.118)',color(green))
-      .replace('vec3(.0595,.122,.027)',color(rough,.78))
       .replace('45.,56.','125.,148.')
       .replace('(p+vec2(56.,32.))/vec2(112.,courseDepth)','(p+vec2(148.,48.))/vec2(296.,'+(tour.end-tour.start)+'.)')
-      .replace('p.y+.32*p.x','p.y+'+(.2+h.phase*.19).toFixed(3)+'*p.x')
+      .replace('(p.y+.32*p.x)*.72',stripe)
+      .replace('stripe*.096',mow===1?'(stripe+tanh(4.*sin(p.x*.31+p.y*.53)))*.063':'stripe*.12')
+      .replace('vec3(.017,.119,.128)',water)
+      .replace('vec3(.116,.253,.059)',color(short,.79))
+      .replace('reflection*.68','reflection*.45')
+      .replace('vec3(.245,.491,.64)','vec3(.15,.41,.56)')
+      .replace('roughTint,border','roughTint,border*smoothstep(0.,4.,bank.x)')
   }
   mat.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{clock,mirrorMap,mirrorVP,hasMirror})
     Object.assign(shader.uniforms,{
       waterLevel:{value:tour?.level??layout?.waterLevel??-1.65},courseDepth:{value:end-start},
-      roughTint:{value:new T.Color(tour?landscapes[tour.design.club.region][1]:links?0xad994f:palm?0x639047:0x496928)},
+      roughTint:{value:new T.Color(tour?tour.design.club.grass[1]:links?0xad994f:palm?0x639047:0x496928)},
       sandTint:{value:palm||tour?.design.club.region==='islands'?new T.Color(0xfff6e4):new T.Color(.77,.621,.39)}
     })
     shader.uniforms.shadeMap={value:shadeMap}

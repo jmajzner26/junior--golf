@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { clubs, courseCard, landscapes, type Club, type Design } from '../gameplay/venues.ts'
+import { clubs, courseCard, type Club, type Design } from '../gameplay/venues.ts'
 import { TourTerrain } from '../gameplay/courseTerrain.ts'
 import './courseBook.css'
 
@@ -8,7 +8,7 @@ function Preview({hole}:{hole:Design}){
   useEffect(()=>{
     const ctx=canvas.current!.getContext('2d')!
     const field=new TourTerrain(hole)
-    const [fairway,rough,green]=landscapes[hole.club.region]
+    const [fairway,rough,green]=hole.club.grass
     const palette={tee:'#d5efad',fairway,green,rough,fringe:'#82a356',sand:'#f3dcac',water:'#327c99',out:'#203c35'}
     const {width,height}=ctx.canvas
     const pixels=ctx.createImageData(width,height)
@@ -54,7 +54,7 @@ export function CourseBook({play,back}:{play:(club:Club,index:number)=>void;back
         <input type="search" aria-label="Search courses" placeholder="Course, city or landscape" value={filter}
           onChange={e=>setFilter(e.target.value)}/>
         <div>{matches.map(v=><button key={v.id} aria-pressed={club===v} onClick={()=>setClub(v)}>
-          <span style={{background:landscapes[v.region][0]}}/><div>{v.name}<small>{v.city} · {v.region}</small></div>
+          <span style={{background:v.grass[0]}}/><div>{v.name}<small>{v.city} · {v.region}</small></div>
         </button>)}{!matches.length&&<p>No matching courses.</p>}</div>
       </section>
       <section className="book-card">
@@ -66,7 +66,7 @@ export function CourseBook({play,back}:{play:(club:Club,index:number)=>void;back
             onClick={()=>setIndex(n)}>{v.number}</button>)}</div>
           <small>Hole {hole.number} &nbsp; / &nbsp; Par {hole.par} &nbsp; / &nbsp; {hole.yards} yd</small>
           <h3>{hole.feature}</h3>
-          <p>{hole.water?'Water in play':'Dry layout'} · {hole.width<16?'Narrow':hole.width>19?'Wide':'Medium'} fairway</p>
+          <p>{hole.approach} · {hole.water?'Water in play':'Dry layout'} · {hole.width<16?'Narrow':hole.width>19?'Wide':'Medium'} fairway</p>
           <button className="cta" onClick={()=>play(club,index)}>Play from hole {hole.number} →</button>
         </div>
         <Preview hole={hole}/>

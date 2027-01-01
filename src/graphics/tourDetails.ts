@@ -13,7 +13,7 @@ export function tourDetails(scene:T.Scene,terrain:TourTerrain,hole:Hole,cast:Cas
   const desert=region==='desert',snow=region==='alpine'
   const coast=region==='links'||region==='islands'
   const mid=h.run*.5
-  const angle=h.phase*.48
+  const angle=h.phase2
   const base=new T.Color(rough)
   for(const layer of [0,1]){
     const points:number[]=[],rgb:number[]=[],ix:number[]=[]
@@ -25,12 +25,13 @@ export function tourDetails(scene:T.Scene,terrain:TourTerrain,hole:Hole,cast:Cas
       const a=j*Math.PI/96
       const f=Math.sin(6*a+angle)+.5*Math.cos(13*a+h.club.id)+.31*Math.sin(29*a+layer)
       const steep=desert?Math.min(1,Math.max(.28,.66+f*.71)):.63+f*.19
-      const peak=height*(.72+.32*layer)*(steep+jitter[j%192]*(desert?.024:.17))
+      const open=h.form==='coast'?1-T.MathUtils.smoothstep(Math.cos(a)*h.side,-.08,.37):1
+      const peak=height*(.72+.32*layer)*(steep+jitter[j%192]*(desert?.024:.17))*open
       for(const t of [0,.24,.6,.79,.86,1]){
         const scale=.8+layer*.34+t*.3
         const x=Math.cos(a)*195*scale
         const z=Math.sin(a)*(mid+74)*scale-mid
-        const y=t===0?-9:peak*t
+        const y=t===0?-9:peak*t+(1-open)*(terrain.level-1)
         points.push(x,y,z)
         const color=base.clone().lerp(rock,Math.min(1,t*1.6)).lerp(top,
           snow?T.MathUtils.smoothstep(y,77,94)*T.MathUtils.smoothstep(t,.68,.92):desert&&t>.8?.7:t*.42)
@@ -51,6 +52,35 @@ export function tourDetails(scene:T.Scene,terrain:TourTerrain,hole:Hole,cast:Cas
     scene.add(m)
   }
 
+  // Extend the landscape past the out-of-bounds line for the aerial camera.
+  const backdrop=new T.Mesh(new T.PlaneGeometry(1700,1700),
+    new T.MeshBasicMaterial({color:h.form==='coast'?0x20536a:base.clone().multiplyScalar(.66)}))
+  backdrop.name='surrounds'
+  backdrop.rotation.x=-Math.PI/2
+  backdrop.position.set(0,-38,-mid)
+  scene.add(backdrop)
+  if(!terrain.range&&h.form==='coast'){
+    const sea=new T.Mesh(new T.PlaneGeometry(630,1400),new T.MeshLambertMaterial({color:0x226583}))
+    sea.rotation.x=-Math.PI/2
+    sea.position.set((terrain.half+314)*h.side,terrain.level-.08,-mid)
+    scene.add(sea)
+    // A headland beacon beyond the back boundary on exposed links holes.
+    if(region==='links'&&h.par===3){
+      const x=h.pin.x-h.side*41,z=-h.run-46
+      const y=terrain.sample(x,z).height
+      const band=(base:number,top:number,start:number,end:number,color:number)=>{
+        const part=new T.Mesh(new T.CylinderGeometry(top,base,end-start,18),new T.MeshLambertMaterial({color}))
+        part.position.set(x,y+(start+end)/2,z)
+        scene.add(part)
+      }
+      band(4.6,3.5,-2,7,0xf4e8ca)
+      band(3.5,3,7,12,0xb53523)
+      band(3,2.4,12,18,0xf4e8ca)
+      band(3.2,3.2,18,18.8,0x26383c)
+      band(1.89,1.89,18.8,21.8,0x304e5a)
+      band(2.7,.12,21.8,24,0xbc382b)
+    }
+  }
   const dummy=new T.Object3D()
   function batch(geo:T.BufferGeometry,items:Array<[number,number,number,number,number,number,number]>) {
     if(!items.length){geo.dispose();return}
@@ -91,7 +121,8 @@ export function tourDetails(scene:T.Scene,terrain:TourTerrain,hole:Hole,cast:Cas
   const markers:Items=[]
   for(const sign of [-1,1]){
     const x=hole.tee.x+sign*2.55,z=hole.tee.z
-    markers.push([x,terrain.sample(x,z).height+.09,z,.15,.14,.15,0x164f84])
+    const paint=[0x184786,0xa92c31,0xddac4c,0x204531,0xe5e3ce][h.club.id%5]
+    markers.push([x,terrain.sample(x,z).height+.09,z,.15,.14,.15,paint])
     cast(x,-z,.25,.2)
   }
   batch(new T.SphereGeometry(1,10,6),markers)

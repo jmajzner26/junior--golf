@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { formatHandicap } from '../src/shared/handicap.ts'
 import { start, enter, advance } from '../src/career/season.ts'
-import { startEvent, step } from '../src/career/circuit.ts'
+import { startEvent, step, skip, isOver } from '../src/career/circuit.ts'
 import { outreach, saveResume, timelineText } from '../src/career/recruiting.ts'
 import { signed } from '../src/career/round.ts'
 
@@ -30,6 +30,9 @@ test('an under-par finish can move a regular handicap through scratch into plus'
   startEvent(s,'Every shot')
   const live=s.tour.live
   for(let i=0;i<18;i++)step(s,live,i%4===0?3:4)
+  // Other players can tie for first. Finish their playoff before posting.
+  skip(s,live,true)
+  assert.ok(isOver(live))
   advance(s)
   assert.equal(s.results.at(-1).strokes,67)
   assert.equal(formatHandicap(s.handicap),'+1.0')

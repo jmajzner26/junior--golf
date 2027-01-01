@@ -6,7 +6,7 @@ import { mountView } from '../graphics/view.ts'
 import { drivingRange,tourCourse } from '../gameplay/courseTerrain.ts'
 import { CoursePicker } from '../graphics/courses.tsx'
 import { CourseBook } from './CourseBook.tsx'
-import type { Club } from '../gameplay/venues.ts'
+import { clubs, type Club } from '../gameplay/venues.ts'
 import { advancedBag } from '../gameplay/bag.ts'
 import { activeEvent, manual, nextIndex, pressure,step,relative,position } from '../career/circuit.ts'
 import { venue,weather } from '../data/fields.ts'
@@ -143,7 +143,7 @@ export function CareerApp(){
             {active && <small>{active.season.profile.first} · Slot {active.id}</small>}</button>
           <button onClick={()=>play('Quick play')}>Quick Play <small>{course.name}</small></button>
           <button onClick={()=>show('featured')}>Play 18 holes <small>Choose tees and pins</small></button>
-          <button onClick={()=>show('courses')}>Tour Courses <small>66 courses · 18 holes each</small></button>
+          <button onClick={()=>show('courses')}>Tour Courses <small>{clubs.length} courses · 18 holes each</small></button>
           <button onClick={()=>play('Practice')}>Practice <small>Calm conditions</small></button>
           <button disabled={!ready} onClick={()=>show('settings')}>Settings</button>
           <button disabled={!ready} onClick={()=>show('slots')}>Save Management <small>{slots.length} / 4</small></button>

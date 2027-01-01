@@ -94,3 +94,58 @@ test('every landscape can launch and settle a simulated tournament shot',()=>{
     assert.ok(Object.values(ball.position).every(Number.isFinite))
   }
 })
+
+const calendar=stage=>Array.from({length:52},(_,i)=>schedule(i,stage)).flat()
+const allStops=[...events,...calendar('College'),...calendar('PGA Tour')]
+
+test('all 90 stops use independent courses in the playable round and the course book',()=>{
+  assert.equal(allStops.length,90)
+  assert.equal(new Set(allStops.map(t=>host(t).id)).size,90)
+  assert.equal(new Set(allStops.map(t=>host(t).name)).size,90)
+  assert.equal(clubs.length,90)
+  const cards=new Set()
+  for(const t of allStops){
+    const club=host(t)
+    const next=schedule(t.week+52,t.stage).find(s=>s.id===t.id)
+    assert.equal(host(next),club)
+    const card=courseCard(club)
+    const key=card.map(h=>h.kind).sort((a,b)=>a-b).join()
+    assert.ok(!cards.has(key),club.name+' reuses a shuffled design list')
+    cards.add(key)
+    for(let i=0;i<18;i++){
+      const h=venue(course,t,i).holes[0]
+      assert.equal(h.terrain.design,card[i])
+      assert.equal(h.number,i+1)
+      assert.equal(h.terrain.sample(h.pin.x,h.pin.z).surface,'green')
+      for(let round=1;round*18<t.holes;round++){
+        const later=venue(course,t,round*18+i).holes[0]
+        assert.equal(later.terrain.design,h.terrain.design)
+        assert.notDeepEqual(later.pin,h.pin)
+        assert.equal(later.terrain.sample(later.pin.x,later.pin.z).surface,'green')
+      }
+    }
+  }
+})
+
+test('all 1,620 playable holes differ by sampled surfaces and relief independent of names or yardage',()=>{
+  const seen=new Map()
+  for(const t of allStops)for(let i=0;i<18;i++){
+    const hole=venue(course,t,i).holes[0]
+    const h=hole.terrain.design
+    const key=[]
+    const at=(u,offset)=>hole.terrain.sample(u*h.pin.x+offset,-u*h.run)
+    const start=at(0,0).height
+    for(let row=1;row<=12;row++){
+      const u=row/12
+      for(let x=-60;x<=60;x+=10){
+        const g=at(u,x)
+        key.push(g.surface,Math.round(g.height-start))
+      }
+    }
+    const name=h.club.name+' #'+hole.number
+    assert.ok(!seen.has(key.join()),name+' repeats '+seen.get(key.join()))
+    seen.set(key.join(),name)
+    hole.terrain.release()
+  }
+  assert.equal(seen.size,1620)
+})

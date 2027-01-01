@@ -11,6 +11,8 @@ import type {Weather} from '../shared/index.ts'
 import type { Layout } from '../world/generator.ts'
 export function environment(scene:T.Scene,renderer:T.WebGLRenderer,layout?:Layout,hole?:Hole){
   const tour=hole?.terrain instanceof TourTerrain?hole.terrain:undefined
+  const design=tour&&!tour.range?tour.design:undefined
+  const azimuth=design?design.phase2:0
   const level=tour?.level??layout?.waterLevel??-1.65
   const {sun,fill,sky,uniforms}=atmosphere(scene)
   const {texture,cast}=shadows(tour?.end??layout?.end,tour)
@@ -79,12 +81,13 @@ export function environment(scene:T.Scene,renderer:T.WebGLRenderer,layout?:Layou
     fill.intensity=1.81+cloud*.34-strength*.14
     fill.color.set(0xfff9ee).lerp(new T.Color(0xbfd4eb),cloud)
     fog.color.set(0xc1d5de).lerp(new T.Color(0xffcda1),strength*.68).lerp(new T.Color(0x9aafbb),cloud)
-    fog.density=(.00285+.00155*cloud+.0004*strength)*(1-map*.93)
+    fog.density=((design?.club.region==='alpine'||design?.club.region==='desert'?.0021:.00285)+.00155*cloud+.0004*strength)*(1-map*.93)
     for(const child of scene.children)if(child.name==="ridge")child.visible=map<.38
     for(const lod of lods)lod.levels[2].distance=map>.25?980:325
     const eye=camera.position
     sun.target.position.set(eye.x,0,eye.z-12)
-    uniforms.sunDir.value.set(-55+hour*111,65-32*strength,26+Math.sin(t*.014)*11).normalize()
+    uniforms.sunDir.value.set(-55*Math.cos(azimuth)+hour*111,65-32*strength,
+      26+Math.sin(t*.014)*11+Math.sin(azimuth)*43).normalize()
     sun.position.copy(sun.target.position).addScaledVector(uniforms.sunDir.value,115)
     turf.clock.value=t
     sky.position.copy(eye)

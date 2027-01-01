@@ -51,6 +51,21 @@ function tree(kind:number,low:boolean){
     parts.push(g)
   }
   function sinHash(a:number,b:number){return Math.sin(a*29+b*46)}
+  if(kind===4){
+    // Saguaro silhouettes replace the broadleaf canopy in arid terrain.
+    const segments=low?5:10
+    const stem=(x:number,bottom:number,top:number,radius:number)=>{
+      part(new T.CylinderGeometry(radius*.85,radius,top-bottom,segments),x,(bottom+top)/2,0,0x537847)
+      part(new T.SphereGeometry(radius*.85,segments,4),x,top,0,0x567f4b)
+    }
+    stem(0,0,11,.52)
+    for(const side of [-1,1]){
+      const y=side===1?4.1:6.4
+      part(new T.CylinderGeometry(.34,.36,2.2,segments),side*.93,y,0,0x49693c,-side*1.28)
+      stem(side*1.94,y+.21,y+3.12,.36)
+    }
+    return mergeGeometries(parts)
+  }
   if(kind===3){
     // Tapered, sweeping leaflets along an arched palm frond.
     part(new T.CylinderGeometry(.15,.26,8,9,10),0,4,0,0x846543)
@@ -130,10 +145,11 @@ export function grove(scene:T.Scene,cast:Cast,layout?:Layout,tour?:TourTerrain){
       diffuseColor.rgb*=1.+.24*detail*(1.-smoothstep(28.,115.,length(vViewPosition)));`)
   }
   const region=tour?.design.club.region
+  const pine=region==='alpine'?.96:region==='boreal'?.84:region==='forest'?.56:region==='park'?.09:0
   const timber=tour?.trees.map(t=>({...t,scale:t.height/13,
-    kind:region==='islands'?3:r()<(['alpine','boreal','forest'].includes(region??'')?.78:.08)?2:r()<.5?0:1}))
+    kind:region==='desert'?4:region==='islands'||region==='marsh'&&r()<.42?3:r()<pine?2:r()<.5?0:1}))
   for(let section=-1;section<Math.ceil(end/40);section++)for(const sign of [-1,1]){
-    const batch:T.Matrix4[][]=[[],[],[],[]],tints:T.Color[][]=[[],[],[],[]]
+    const batch:T.Matrix4[][]=[[],[],[],[],[]],tints:T.Color[][]=[[],[],[],[],[]]
     const local=(timber??layout?.trees)?.filter(t=>Math.floor(-t.z/40)===section&&Math.sign(t.x)===sign)
     for(let i=0;i<(local?.length??44);i++){
       const t=local?.[i]

@@ -40,31 +40,23 @@ export const tours = [
   {name:'National junior amateur',org:'Crown Amateur Union',fee:390,travel:8,size:72,points:330,holes:72,stars:12,lead:3},
   {name:'International',org:'Horizon World Juniors',fee:560,travel:8,size:72,points:420,holes:72,stars:15,lead:3}
 ]
-import { host, tiers } from '../gameplay/venues.ts'
+import { host, tiers, collegeClubs, proClubs } from '../gameplay/venues.ts'
 const titles = ['Junior Open','Metro Classic','Regional Championship','State Championship','National Qualifier','National Junior Open','National Invitational','National Junior Amateur Championship','International Junior Championship']
 export type Stage='College'|'PGA Tour'
-const stops=[
-  ['WM Phoenix Open','TPC Scottsdale','Scottsdale',2],
-  ['AT&T Pebble Beach Pro-Am','Pebble Beach Golf Links','Pebble Beach',4],
-  ['Arnold Palmer Invitational','Bay Hill Club & Lodge','Orlando',18],
-  ['THE PLAYERS Championship','TPC Sawgrass','Ponte Vedra Beach',42],
-  ['RBC Heritage','Harbour Town Golf Links','Hilton Head',35],
-  ['Memorial Tournament','Muirfield Village Golf Club','Dublin',41],
-  ['Travelers Championship','TPC River Highlands','Cromwell',1],
-  ['TOUR Championship','East Lake Golf Club','Atlanta',30]
-] as const
+const stops=['WM Phoenix Open','AT&T Pebble Beach Pro-Am','Arnold Palmer Invitational',
+  'THE PLAYERS Championship','RBC Heritage','Memorial Tournament','Travelers Championship','TOUR Championship']
 export function schedule(week:number,stage?:Stage) {
   if(stage){
     const pro=stage==='PGA Tour'
     const interval=pro?6:3
     if((week%52)%interval || week%52>=48)return []
-    const i=Math.floor((week%52)/interval)%8
-    const [title,name,city,course]=stops[i]
+    const i=Math.floor((week%52)/interval)
+    const {name,city,id:course}=(pro?proClubs:collegeClubs)[i]
     const id=pro?8:5
     return [{...tours[id],id,week,deadline:week,org:stage,name:stage,fee:0,travel:5,
       size:pro?32:36,stars:0,holes:pro?72:54,points:pro?500:200,
-      title:pro?title:host({week:i*3,id:1}).city+' Collegiate Invitational',
-      venue:pro?{name,city,course}:undefined, routingWeek:i*3,stage}]
+      title:pro?stops[i]:city+' Collegiate Invitational',
+      venue:{name,city,course}, routingWeek:i*3,stage}]
   }
   const w=week%52
   return tiers(w).map(id=>{
