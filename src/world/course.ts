@@ -1,7 +1,9 @@
+import { greenContours } from '../gameplay/greenContours.ts'
 import { roughGround } from '../physics/surfaces.ts'
 import type { Course, Terrain, SurfaceType } from '../shared/index.ts'
 import { YARD } from '../shared/units.ts'
 
+const contours=greenContours(200,1,.78)
 export const length = 420 * YARD
 export const center = (s:number) => 5*Math.sin(s/48)-3*Math.sin(s/27)
 export const width = (s:number) => 17+2.7*Math.cos(s/21)+1.4*Math.sin(s/12)
@@ -33,9 +35,9 @@ function node(x:number,s:number){
   const path=abs(x-pathX(s))-1.25
   const hills=1.35*sin(s*.033)+.7*cos(s*.072+x*.09)+.45*sin(x*.23+s*.076)
   let y=hills+smooth(16,54,abs(x))*(4+2*sin(s*.072+x*.1)+1.7*cos(x*.21))
-  y+=(2.8+.009*x+.012*(s-length)+.06*sin(x*.4)*sin((s-length)*.4)-y)*smooth(25,11,g+12)
+  if(g<13)y+=(2.8+contours(x,s-length)-y)*smooth(13,1,g)
   y+=(3.35-y)*smooth(9,0,tee)
-  y+=.22*Math.exp(-((sand-.4)**2)/.54)-.91*smooth(.3,-2.7,sand)
+  y+=(.22*Math.exp(-((sand-.4)**2)/.54)-.91*smooth(.3,-2.7,sand))*smooth(0,1.5,g)
   y+=(-1.65+.13*max(0,lake)-y)*smooth(10,0,lake)
   return [y,tee,fair,sand,g,lake,path]
 }

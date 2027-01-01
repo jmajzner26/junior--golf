@@ -1,3 +1,4 @@
+import { greenContours } from './greenContours.ts'
 import { roughGround } from '../physics/surfaces.ts'
 import type { Course, Hole, Terrain, TreeCollider } from '../shared/index.ts'
 import { clamp, distance, YARD } from '../shared/units.ts'
@@ -65,6 +66,7 @@ export class TourTerrain implements Terrain {
   readonly sand:Hazard[]
   readonly ponds:Hazard[]
   readonly level:number
+  private readonly contours:ReturnType<typeof greenContours>
   private rows=new Map<number,Float32Array>()
   private timber?:ReturnType<typeof this.makeTrees>
   release(){this.rows.clear();this.timber=undefined}
@@ -72,6 +74,8 @@ export class TourTerrain implements Terrain {
   constructor(h:Design,range=false){
     this.range=range
     this.design=h
+    const difficulty={alpine:1.12,links:1.04,desert:.93,forest:.86,boreal:.81,park:.74,meadow:.65,marsh:.57,islands:.55}
+    this.contours=greenContours(h.club.id,h.number,difficulty[h.club.region])
     this.end=Math.ceil((h.run+64)/32)*32
     const {ponds,sand}=range?{ponds:[],sand:[]}:hazards(h)
     this.ponds=ponds
@@ -135,9 +139,8 @@ export class TourTerrain implements Terrain {
     }
     y=mix(y,teeHeight,fade(22,1,tee))
     const greenHeight=k===10||k===13?this.level+1.55:h.rise
-    const putting=greenHeight+dx*.011*cos(phase)+dz*.012*sin(phase)+.062*sin(.29*a)*cos(.23*b)
-    y=mix(y,putting,fade(19,0,green))
-    y-=fade(1.3,-3,sand)*(.48+(h.club.region==='links'?.8:.26))
+    if(green<19)y=mix(y,greenHeight+this.contours(dx,dz),fade(19,1.8,green))
+    y-=fade(1.6,3.5,green)*fade(1.3,-3,sand)*(.48+(h.club.region==='links'?.8:.26))
     if(lake<14){
       const bank=this.level+max(0,lake)*.18
       y=mix(y,bank,fade(min(14,max(5,green)),0,lake))
@@ -157,7 +160,9 @@ export class TourTerrain implements Terrain {
     const i=min(floor(px),this.half-1),j=min(floor(ps),this.end-1)
     const low=this.row(j),high=this.row(j+1)
     const q=this.vertex(low,i,j),u=px-i,v=ps-j
-    this.vertex(low,i+1,j);this.vertex(high,i,j);this.vertex(high,i+1,j)
+    this.vertex(low,i+1,j)
+    // Sample the next row at its own downrange coordinate, even before rendering.
+    this.vertex(high,i,j+1);this.vertex(high,i+1,j+1)
     const at=(k:number)=>u+v<=1?
       low[q+k]*(1-u-v)+low[q+k+7]*u+high[q+k]*v:
       high[q+k+7]*(u+v-1)+low[q+k+7]*(1-v)+high[q+k]*(1-u)

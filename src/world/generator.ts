@@ -1,3 +1,4 @@
+import { greenContours } from '../gameplay/greenContours.ts'
 import { roughGround } from '../physics/surfaces.ts'
 import type { Course, Hole, Point, Terrain, Weather, TreeCollider, Ground } from '../shared/index.ts'
 import { YARD, distance } from '../shared/units.ts'
@@ -36,7 +37,7 @@ export function random(seed:number){
 // One active grid, regardless of the number of scorecards. A retained Hole can
 // always rebuild its exact samples after another match replaces this cache.
 let current:{spec:Plan;layout:Layout;terrain:Terrain}|undefined
-function build(theme:Theme,plan:Plan,boxes:Point[],seed:number){
+function build(theme:Theme,plan:Plan,boxes:Point[],seed:number,hole:number){
   const [,par,yards,bend,corner,rise,width,hazard,shape,...traps]=plan
   const length=yards*YARD,turn=corner*YARD,end=Math.ceil((length+58)/32)*32
   const links=theme==='atlantic',alpine=theme==='ridge',florida=theme==='palm'
@@ -55,6 +56,7 @@ function build(theme:Theme,plan:Plan,boxes:Point[],seed:number){
     return [center(s)+Math.sign(n)*(fw(s)-1.5),s,links?3.1:5.5,links?4:8]
   })
   const side=shape%2?-1:1
+  const contours=greenContours(100+theme.charCodeAt(0),hole,alpine?1.15:links?1.05:florida?.55:.76,side)
   bunkers.push([side*(w+1.8),length-7,links?3.2:4.9,links?3.4:6.3])
   if(shape!==0)bunkers.push([-side*(w+1),length+(shape===4?-9:5),links?2.6:4.6,links?3.2:6])
   if(shape===5)bunkers.push([3,length-17,4.4,3])
@@ -93,10 +95,13 @@ function build(theme:Theme,plan:Plan,boxes:Point[],seed:number){
     let y=base(s)+relief*(.23*sin(x*.154+s*.051)+.15*cos(.23*x-.079*s))
     y+=(shelf(s)-y)*(1-smooth((s+boxes[2].z+4)/34))*(1-smooth((abs(x)-7)/16))
     y+=bank*(alpine?9:links?3.2:florida?.35:2.6)*(1+.49*sin(x*.21+s*.114)+.31*cos(x*.29-s*.09))
-    const putting=rise+side*x*.009+(s-length)*(.006+.002*shape)+.045*sin(.27*x+shape)*sin(.35*(s-length))
-    y+=(putting-y)*smooth((15-g)/13)
-    if(lake<10)y+=(waterLevel-y)*smooth((10-lake)/10)
-    y+=.23*Math.exp(-((sand-.32)**2)/.43)-(links?1.27:.78)*smooth((.2-sand)/(links?1.75:2.5))
+    if(g<15)y+=(rise+contours(x,s-length)-y)*smooth((15-g)/13)
+    // Keep the water bank and bunker lip outside the putting surface.
+    if(g>1){
+      const edgeBlend=smooth((g-1)/2)
+      if(lake<10)y+=(waterLevel-y)*smooth((10-lake)/10)*edgeBlend
+      y+=edgeBlend*(.23*Math.exp(-((sand-.32)**2)/.43)-(links?1.27:.78)*smooth((.2-sand)/(links?1.75:2.5)))
+    }
     let tee=60
     for(const [tx,ts,h] of pads){
       const e=max(abs(x-tx)-4.35,abs(s-ts)-3.6)
@@ -162,7 +167,7 @@ export function generateCourse(route:Routing,tee=0,pin=1):ClubCourse{
     const side=shape%2===0?1:-1
     const cups=[{x:side*3,z:-l+5},{x:0,z:-l},{x:-side*3.5,z:-l-5}]
     function load(){
-      if(current?.spec!==plan)current=build(route.id,plan,boxes,seed)
+      if(current?.spec!==plan)current=build(route.id,plan,boxes,seed,i+1)
       return current
     }
     const terrain:Terrain={
