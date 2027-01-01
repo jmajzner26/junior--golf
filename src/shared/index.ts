@@ -128,7 +128,11 @@ export interface ShotEstimate {
 }
 export type PowerBand = 'Partial' | 'Controlled' | 'Full' | 'Aggressive' | 'Maximum effort'
 export type ImpactGrade = 'Perfect' | 'Excellent' | 'Good' | 'Poor' | 'Mishit'
-export interface SwingConditions {
+export interface ShotDifficulty {
+  manualWind?: boolean
+  unevenLies?: boolean
+}
+export interface SwingConditions extends ShotDifficulty {
   /** Fractions from 0 to 1. Ratings on PlayerAttributes use 0 to 100. */
   fatigue: number
   pressure: number

@@ -37,7 +37,8 @@ export function createGame(course:Course, golfer:Golfer, index=0, weather:Weathe
   if(!hole || !bag.length) throw new Error('A playable hole and a non-empty bag are required')
   function address(ball:GolfBall,previous?:SwingConditions) {
     const shot=recommend(ball,hole,bag)
-    const conditions:SwingConditions={fatigue:previous?.fatigue??0,pressure:previous?.pressure??0,shotType:'auto'}
+    const conditions:SwingConditions={manualWind:previous?.manualWind,unevenLies:previous?.unevenLies,
+      fatigue:previous?.fatigue??0,pressure:previous?.pressure??0,shotType:'auto'}
     const left=distance(ball.position,hole.pin)
     if(ball.surface==='sand' && left<45) {
       const wedge=selectClub(bag,'explosion',bag.find(c=>c.id===shot.clubId)!)
@@ -50,11 +51,11 @@ export function createGame(course:Course, golfer:Golfer, index=0, weather:Weathe
     const target=isPutt?left+.16:shot.type?left:undefined
     return {conditions,...addressPlan({ball,hole,golfer,weather,conditions,shot,putting},target)}
   }
-  const initial = ():GameState => {
+  const initial = (previous?:SwingConditions):GameState => {
     const ball = atRest(hole,hole.tee)
-    return {course,hole,weather,golfer,ball,putting,...address(ball),strokes:0,phase:'ready'}
+    return {course,hole,weather,golfer,ball,putting,...address(ball,previous),strokes:0,phase:'ready'}
   }
-  const store = createStore<GameState>(initial)
+  const store = createStore<GameState>(()=>initial())
   const events = eventBus<GameEvents>()
   let path:Path|undefined
   let elapsed=0, frame=0
@@ -99,13 +100,17 @@ export function createGame(course:Course, golfer:Golfer, index=0, weather:Weathe
     const s = store.getState()
     if (!canEdit(s)) return false
     const conditions = {...s.conditions,...patch}
+    if([conditions.manualWind,conditions.unevenLies].some(v=>v!==undefined&&typeof v!=='boolean'))return false
     if (![conditions.pressure,conditions.fatigue].every(Number.isFinite) ||
         !['auto','full',...shotTypes].includes(conditions.shotType)) return false
     conditions.pressure = clamp(conditions.pressure,0,1)
     conditions.fatigue = clamp(conditions.fatigue,0,1)
     if(patch.shotType) return changeType(['full','auto'].includes(patch.shotType)?'normal':
       patch.shotType as ShotType,conditions)
-    store.setState({conditions,...plan({...s,conditions})})
+    // Recompute the starting recommendation before the first manual-wind preview.
+    if(patch.manualWind && s.conditions.manualWind===undefined && !s.strokes)
+      store.setState(address(s.ball,conditions))
+    else store.setState({conditions,...plan({...s,conditions})})
     return true
   }
   function changeType(type:ShotType,settings?:SwingConditions) {
@@ -189,9 +194,9 @@ export function createGame(course:Course, golfer:Golfer, index=0, weather:Weathe
     launch(setup.shot,setup.swing,true)
   }
   function launch(shot:ShotInput,swing:SwingMeter,tapIn=false) {
-    const {ball,strokes} = store.getState()
+    const {ball,strokes,conditions} = store.getState()
     const club = bag.find(c=>c.id===shot.clubId)!
-    const active = simulate(hole,ball,club,shot,weather,swing.strike,clubLength())
+    const active = simulate(hole,ball,club,shot,weather,swing.strike,clubLength(),false,conditions.unevenLies)
     if(tapIn && !active.result.holed) return false
     // Show the same measured curve in flight and on the final shot card.
     if(swing.strike && active.result.strike!==swing.strike) swing={...swing,strike:active.result.strike}
@@ -280,7 +285,7 @@ export function createGame(course:Course, golfer:Golfer, index=0, weather:Weathe
   function restart() {
     path=undefined
     lastPress=-Infinity
-    store.setState(initial(),true)
+    store.setState(initial(store.getState().conditions),true)
     events.emit('restarted',{holeId:hole.id})
   }
   return {

@@ -2,6 +2,7 @@ import type { GolfBall, GolfClub, Hole, Point, ShotInput, ShotResult, Strike, We
 import { distance } from '../shared/units.ts'
 import { crossing, drops, penalty } from '../gameplay/relief.ts'
 import { flightModel, initialVelocity, RADIUS, STEP } from './flight.ts'
+import { stance } from './stance.ts'
 import { bounce, roll } from './ground.ts'
 import { contact, deliver } from './strike.ts'
 import { treeCollisions } from './trees.ts'
@@ -26,7 +27,7 @@ export interface Path {
 
 // Preview measures the uninterrupted finish, even for a line through the cup.
 export function simulate(hole:Hole,ball:GolfBall,club:GolfClub,input:ShotInput,weather:Weather,
-  measured?:Strike,clubLength=45.5*.0254,preview=false):Path {
+  measured?:Strike,clubLength=45.5*.0254,preview=false,unevenLies=false):Path {
   const {terrain,pin}=hole
   const start=ball.position
   const p={...start}
@@ -34,6 +35,10 @@ export function simulate(hole:Hole,ball:GolfBall,club:GolfClub,input:ShotInput,w
   const timing=input.timing ?? 0
   let strike=measured ?? deliver(contact(club,g,weather,input.power,input.bearing,input.hand??'right',timing,
     timing*125,Math.abs(timing)>.64?'Poor':Math.abs(timing)>.36?'Good':Math.abs(timing)>.16?'Excellent':'Perfect'),club,input,g)
+  if(unevenLies && !preview && club.kind!=='putter'){
+    const {offset}=stance(terrain,start,input.bearing,input.hand??'right',club)
+    if(offset)strike={...strike,launchDirection:strike.launchDirection+offset}
+  }
   const {launchAngle,launchDirection,ballSpeed,spinAxis}=strike
   const spinRate=strike.spinRate ?? club.spinRate ?? 0
   const v=initialVelocity(ballSpeed,launchAngle,launchDirection)

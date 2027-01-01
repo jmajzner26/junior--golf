@@ -29,8 +29,14 @@ function puttRange(club:GolfClub,left:number) {
   return Math.min(club.range, range ?? club.range)
 }
 
+// All planning surfaces share the same weather, including the map and distance solver.
+export function previewWeather({conditions,weather}:SwingSetup){
+  return conditions.manualWind?{...weather,wind:{x:0,z:0}}:weather
+}
+
 export function plan(s:Setup, requested?:number) {
-  const {ball,hole,weather,golfer,conditions,putting}=s
+  const {ball,hole,golfer,conditions,putting}=s
+  const weather=previewWeather(s)
   const club=golfer.clubs.find(c=>c.id===s.shot.clubId)!
   const puttingNow=club.kind==='putter'
   const left=distance(ball.position,hole.pin)
@@ -43,7 +49,7 @@ export function plan(s:Setup, requested?:number) {
   function preview(power:number) {
     return simulate(hole,ball,club,{...shot,timing:0,power},weather,undefined,undefined,true)
   }
-  // Search using the same terrain, collision and wind model as the actual shot.
+  // Search with the selected forecast and the same terrain and collisions as the shot.
   // Retain the closest attainable distance across hazard/lie discontinuities.
   let best=preview(shot.power)
   const target=requested ?? best.result.distance

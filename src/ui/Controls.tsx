@@ -1,3 +1,4 @@
+import { LieRead, ShotBar } from './ShotOptions.tsx'
 import { MAX_POWER, MIN_PRESS_MS } from '../gameplay/swing.ts'
 import { useEffect } from 'react'
 import type { Game } from '../engine/game.ts'
@@ -73,11 +74,9 @@ export function Controls({ game, state }: { game: Game; state: GameState }) {
       <div><small>To pin</small><b>{display(distance(ball.position,hole.pin))}</b>
         <span>{elevation ? (elevation>0 ? '+' : '')+elevation+' ft' : 'Level'}</span></div>
       <div><small>Lie</small><b>{ball.surface}</b></div>
-      <button className="cycle-shot" aria-label="Change shot type" aria-keyshortcuts="C" onClick={game.cycleShot} disabled={locked}>
-        <b>{swing.shotType} <kbd>C</kbd></b>
-        {!putt&&<span>{!shot.shape?'Straight':shot.shape<0?'Draw':'Fade'}</span>}
-      </button>
+      <LieRead state={state} game={game}/>
     </div>
+    <ShotBar state={state} game={game}/>
     <div className="adjust">
       {locked ? <button className="cancel" aria-keyshortcuts="Escape" onClick={game.cancelSwing}>Cancel swing <kbd>Esc</kbd></button> : <>
         {arrow('aim',-1,'Aim left','A')}

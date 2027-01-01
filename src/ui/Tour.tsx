@@ -19,7 +19,7 @@ function CourseLine({t,round=0}:{t:EventSpec;round?:number}){
   return <>{host(t).name} · Par {par} · {yards.toLocaleString('en-US')} yd</>
 }
 
-function LiveBoard({s,l}:{s:Season;l:Live}){
+export function LiveBoard({s,l}:{s:Season;l:Live}){
   const [tab,setTab]=useState<typeof tabs[number]>('Leaderboard')
   const [id,setId]=useState(0)
   const ordered=board(l), card=l.field.find(c=>c.id===id)??ordered[0]

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useStore } from 'zustand'
 import { createGame, type Game } from '../engine/game.ts'
 import { bestScore } from '../engine/records.ts'
@@ -11,12 +11,15 @@ import { HoleMap } from './HoleMap.tsx'
 import { SwingDial } from './SwingDial.tsx'
 import { Conditions, Feedback } from './Telemetry.tsx'
 import { Scorecard,type RoundCard } from './Scorecard.tsx'
-import { ShotPanel } from '../engine/demo/ShotPanel.tsx'
+import type { ShotDifficulty } from '../shared/index.ts'
+import { BoardDialog, ShotReport } from './ShotOptions.tsx'
 import { drills, practiceCourse, type Drill } from '../engine/demo/drills.ts'
 import './hud.css'
 import '../engine/demo/matchSetup.css'
 
 interface HudProps {
+  difficulty?: ShotDifficulty
+  leaderboard?: ReactNode
   game: Game
   mountView?: typeof demoView
   position?: number | string
@@ -29,9 +32,13 @@ interface HudProps {
   eventScore?: number
 }
 
-export function Hud({ game: initial, mountView = demoView, position, exit, careerRound, nextHole, rangeClubs, round, eventScore, saveWarning }: HudProps) {
+export function Hud({ game: initial, difficulty, leaderboard, mountView = demoView, position, exit, careerRound, nextHole, rangeClubs, round, eventScore, saveWarning }: HudProps) {
   const [game,setGame] = useState(initial)
   const inTournament=!!round
+  const [board,setBoard]=useState(false)
+  useLayoutEffect(()=>{
+    if(difficulty)game.setConditions({manualWind:difficulty.manualWind,unevenLies:difficulty.unevenLies})
+  },[game,difficulty])
   const [drill,setDrill] = useState<Drill>('course')
   const renderer=drill==='course'?mountView:demoView
   const [scores,setScores] = useState<Scores>({})
@@ -50,7 +57,7 @@ export function Hud({ game: initial, mountView = demoView, position, exit, caree
 
   const nextAction=nextHole?'Next hole':careerRound?'Return to career':
     course.holes.indexOf(hole)<course.holes.length-1?'Next hole':'Play again'
-  useKeys(game,card || error)
+  useKeys(game,card || board || error)
   // New navigation shortcuts activate the same buttons as touch and mouse.
   // Only the open dialog gets shortcuts when it has the player's focus.
   useEffect(()=>{
@@ -58,7 +65,7 @@ export function Hud({ game: initial, mountView = demoView, position, exit, caree
       if(e.repeat||e.isComposing||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||
         !(e.target instanceof Element)||e.target.closest('input,select,textarea,[contenteditable=true]'))return
       const key=e.code.slice(3)
-      if(!e.code.startsWith('Key')||!['H','I','J','L','N','T'].includes(key))return
+      if(!e.code.startsWith('Key')||!['H','J','L','N','T'].includes(key))return
       const scope=document.querySelector('dialog[open]')??root.current
       const button=scope?.querySelector<HTMLButtonElement>('button[aria-keyshortcuts="'+key+'"]:enabled')
       if(!button)return
@@ -104,6 +111,13 @@ export function Hud({ game: initial, mountView = demoView, position, exit, caree
     return () => { live = false; done(); reset() }
   }, [game,course,hole,tournament,careerRound])
 
+  function leave(){
+    if(inTournament && !complete && strokes>0 && !window.confirm('Leave this hole? Only completed holes are saved.'))return
+    exit?.()
+  }
+  const showBoard=!!leaderboard&&!error
+  const leaveLabel=showBoard?'Leaderboard':careerRound?'Career':'Menu'
+
   function next() {
     if(careerRound && exit) return (nextHole??exit)()
     const index = (course.holes.indexOf(hole)+1) % course.holes.length
@@ -120,11 +134,10 @@ export function Hud({ game: initial, mountView = demoView, position, exit, caree
   return <main className="d1" ref={root} data-phase={phase} data-swinging={!idle}>
     <div className="course-scene" ref={host} data-swing=""/>
     {saveWarning && <div className="save-warning plate" role="alert">Autosave failed · Keep this tab open</div>}
-    {exit && <button className="plate leave" aria-label={careerRound?'Career':'Menu'} aria-keyshortcuts="L" disabled={careerRound && !error && !idle && !complete}
-      onClick={()=>{
-        if(inTournament && !complete && strokes>0 && !window.confirm('Leave this hole? Only completed holes are saved.'))return
-        exit()
-      }}>{careerRound ? 'Career' : 'Menu'} <kbd aria-hidden="true">L</kbd></button>}
+    {exit && <button className={'plate leave'+(showBoard?' board-link':'')} aria-label={leaveLabel}
+      aria-keyshortcuts="L" disabled={careerRound&&!error&&!idle&&!complete}
+      onClick={()=>showBoard?setBoard(true):leave()}>{leaveLabel} <kbd aria-hidden="true">L</kbd></button>}
+    {board && <BoardDialog close={()=>setBoard(false)} leave={leave}>{leaderboard}</BoardDialog>}
     <div className="pin-tag plate" ref={label}><i/> {left}</div>
     {error ? <div role="alert" className="plate">Enable WebGL 2 and reload to play.</div> : <>
       {rangeClubs?<aside className="scorebug plate" aria-live="polite">
@@ -150,9 +163,8 @@ export function Hud({ game: initial, mountView = demoView, position, exit, caree
       </button>}
       {!complete && <HoleMap {...state}/>}
       {phase === 'ready' && <>
-        {idle && !card && <div className="match-setup">
-          <ShotPanel game={game}/>
-          {!careerRound && position==='Practice' && <select aria-label="Practice mode" value={drill}
+        {idle && !card && !careerRound && position==='Practice' && <div className="match-setup">
+          <select aria-label="Practice mode" value={drill}
             onChange={event=>{
               const mode=event.target.value as Drill
               const next=createGame(mode==='course'?initial.store.getState().course:practiceCourse(mode),golfer,0,weather)
@@ -163,11 +175,12 @@ export function Hud({ game: initial, mountView = demoView, position, exit, caree
               event.target.blur()
             }}>
             {Object.entries(drills).map(([value,title])=><option value={value} key={value}>{title}</option>)}
-          </select>}
+          </select>
         </div>}
         <Controls state={state} game={game}/>
         <SwingDial swing={swing} target={shot.power} press={game.swingClick}/>
         {idle && lastShot && <div className="last-shot plate" key={strokes}>
+          <ShotReport game={game} result={lastShot} host={root.current}/>
           <Feedback result={lastShot} pin={hole.pin}/>
         </div>}
       </>}

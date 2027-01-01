@@ -7,8 +7,8 @@ import { schools } from '../data/colleges.ts'
 import { firstYear } from '../data/career.ts'
 
 export interface Slot { id:number; updated:number; version:2|3; season:Season }
-export interface Preferences { motion:boolean; confirmWeek:boolean; wind:boolean; left:boolean }
-export const defaults:Preferences={motion:true,confirmWeek:false,wind:true,left:false}
+export interface Preferences { manualWind:boolean; unevenLies:boolean; motion:boolean; confirmWeek:boolean; wind:boolean; left:boolean }
+export const defaults:Preferences={manualWind:true,unevenLies:true,motion:true,confirmWeek:false,wind:true,left:false}
 
 function transaction<T>(store:'slots'|'settings',mode:IDBTransactionMode,operation:(table:IDBObjectStore)=>IDBRequest<T>) {
   return new Promise<T>((resolve,reject)=>{

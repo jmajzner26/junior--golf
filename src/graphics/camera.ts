@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { GameState } from '../shared/index.ts'
 import { distance } from '../shared/units.ts'
+import { previewWeather } from '../gameplay/planning.ts'
 import { simulate } from '../physics/shot.ts'
 
 export type View = 'play'|'target'|'overview'|'sky'
@@ -9,7 +10,8 @@ const V=T.Vector3, {smoothstep,lerp,clamp}=T.MathUtils
 // Use the same zero-error shot as the planner. Stop at first contact,
 // even when that frame is still marked as flight after a bounce.
 export function forecast(state:GameState){
-  const {hole,ball,shot,golfer,weather}=state
+  const {hole,ball,shot,golfer}=state
+  const weather=previewWeather(state)
   const club=golfer.clubs.find(c=>c.id===shot.clubId)!
   const putt=club.kind==='putter'
   const target=putt?hole.pin:state.estimate.landing

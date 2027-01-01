@@ -14,6 +14,8 @@ import { activeEvent, manual, nextIndex, pressure,step,relative,position } from 
 import { venue,weather } from '../data/fields.ts'
 import { date,practiceShot,rangeHit,start,toGolfer,type Season } from '../career/season.ts'
 import { defaults,deleteSlot,loadPrefs,loadSlots,savePrefs,saveSlot,type Preferences,type Slot } from '../career/storage.ts'
+import { LiveBoard } from './Tour.tsx'
+import { DifficultyMenu } from './ShotOptions.tsx'
 import { Hud } from './Hud.tsx'
 import { Landscape, Avatar } from './ClubArt.tsx'
 import { NewGolfer } from './NewGolfer.tsx'
@@ -23,7 +25,7 @@ import './career.css'
 type Screen='menu'|'new'|'career'|'settings'|'slots'|'courses'|'featured'
 type Mode='Quick play'|'Practice'|'Tournament'|'Training'|'Range'
 const ids=[1,2,3,4]
-const settings:Record<keyof Preferences,string>={
+const settings={
   motion:'Interface animations',confirmWeek:'Confirm before advancing a week',
   wind:'Wind in quick play',left:'Left-handed by default'
 }
@@ -126,7 +128,13 @@ export function CareerApp(){
   },[match,careerRound,active])
   const current=match?.mode==='Tournament'&&active?activeEvent(active.season):undefined
   const card=current?.field.find(c=>c.id===0)
-  if(match) return <Hud key={match.game.store.getState().hole.id}
+  function updatePrefs(patch:Partial<Preferences>){
+    const next={...prefs,...patch}
+    setPrefs(next)
+    if(!failure)queue(()=>savePrefs(next))
+  }
+  if(match) return <Hud difficulty={prefs}
+    leaderboard={current&&active&&!active.season.tour.practice?<LiveBoard s={active.season} l={current}/>:undefined} key={match.game.store.getState().hole.id}
     nextHole={current&&manual(current)&&match.game.store.getState().phase==='complete'?()=>play('Tournament'):undefined}
     round={current&&card?{spec:current.spec,scores:card.holes}:undefined}
     saveWarning={failure&&careerRound}
@@ -170,11 +178,11 @@ export function CareerApp(){
       <small>Road to D1</small><h1>{screen==='settings'?'Settings':'Save management'}</h1>
       {screen==='settings'?<>
         <SoundSettings/>
-        {(Object.keys(settings) as (keyof Preferences)[]).map(k=>
+        <DifficultyMenu prefs={prefs} change={updatePrefs}/>
+        <h3>General</h3>
+        {(Object.keys(settings) as (keyof typeof settings)[]).map(k=>
           <label className="line" key={k}>{settings[k]}<input type="checkbox" checked={prefs[k]} onChange={e=>{
-            const next={...prefs,[k]:e.target.checked}
-            setPrefs(next)
-            if(!failure)queue(()=>savePrefs(next))
+            updatePrefs({[k]:e.target.checked})
           }}/></label>)}
         <p>Handedness applies to new players and casual rounds. Career play uses your golfer’s profile.</p>
         <h3>On the course</h3><p>Press G for graphics and sound. Press Space or click three times to start, set power and strike. Aim with A / D, change clubs with Q / E, and set target distance with W / S. Use C for shot type, Z / X for shape and R to reset aim. Esc cancels a swing.</p>
