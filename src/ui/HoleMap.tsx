@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { GameState, SurfaceType } from '../shared/index.ts'
 import { YARD, distance } from '../shared/units.ts'
+import { TourTerrain } from '../gameplay/courseTerrain.ts'
+import { landscapes } from '../gameplay/venues.ts'
 
 const colors: Record<SurfaceType, string> = {
   tee:'#90c880', rough:'#265c46', green:'#b1dc85', fringe:'#78a960',
@@ -29,7 +31,12 @@ export function HoleMap({ hole, ball, estimate, phase }: GameState) {
     const ctx = canvas.current?.getContext('2d')
     if (!ctx) return
     const image = ctx.createImageData(width * 2, height * 2)
-    const palette = Object.fromEntries(Object.entries(colors).map(([key, hex]) =>
+    const shades={...colors}
+    if(hole.terrain instanceof TourTerrain){
+      const [fairway,rough,green]=landscapes[hole.terrain.design.club.region]
+      Object.assign(shades,{fairway,rough,green})
+    }
+    const palette = Object.fromEntries(Object.entries(shades).map(([key, hex]) =>
       [key, parseInt(hex.slice(1), 16)]))
     for (let j = 0; j < image.height; j++) {
       const wz = cz + (j - height) / (2 * scale)

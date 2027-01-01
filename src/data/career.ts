@@ -40,22 +40,14 @@ export const tours = [
   {name:'National junior amateur',org:'Crown Amateur Union',fee:390,travel:8,size:72,points:330,holes:72,stars:12,lead:3},
   {name:'International',org:'Horizon World Juniors',fee:560,travel:8,size:72,points:420,holes:72,stars:15,lead:3}
 ]
-const venues = ['Pine Valley','Hudson Hills','Maple Creek','Bay Harbor','Silver Lake','Stone Ridge']
+import { host, tiers } from '../gameplay/venues.ts'
 const titles = ['Junior Open','Metro Classic','Regional Championship','State Championship','National Qualifier','National Junior Open','National Invitational','National Junior Amateur Championship','International Junior Championship']
 export function schedule(week:number) {
   const w=week%52
-  if(w>=48 || w%3!==0) return []
-  const ids=[0,1,2]
-  if(w===15||w===33) ids.push(3)
-  if(w%9===0)ids.push(4)
-  if(w%9===6)ids.push(5)
-  if(w===12||w===30||w===42)ids.push(6)
-  if(w===27)ids.push(7)
-  if(w===45)ids.push(8)
-  return ids.map(id=>{
+  return tiers(w).map(id=>{
     const tour=tours[id], holes=id===0&&w%6===3?9:tour.holes
     return {...tour,id,week,holes,deadline:Math.max(0,week-tour.lead),
-      title:venues[(w/3+id*2)%venues.length]+' '+titles[id]}
+      title:host({week,id}).city+' '+titles[id]}
   })
 }
 export type EventSpec = ReturnType<typeof schedule>[number]

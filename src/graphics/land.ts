@@ -1,3 +1,5 @@
+import type { TourTerrain } from '../gameplay/courseTerrain.ts'
+import { landscapes } from '../gameplay/venues.ts'
 import * as T from 'three'
 import type {Layout} from '../world/generator.ts'
 import {half,start,end as brookEnd,cols,index,vertex as brookVertex} from '../world/course.ts'
@@ -59,29 +61,62 @@ float border=smoothstep(45.,56.,abs(p.x));
 diffuseColor.rgb=mix(turf*(1.-shade*.53),roughTint,border);
 `
 
-export function land(scene:T.Scene,shadeMap:T.Texture,layout?:Layout){
+export function land(scene:T.Scene,shadeMap:T.Texture,layout?:Layout,tour?:TourTerrain){
   const end=layout?.end??brookEnd,vertex=layout?.vertex??brookVertex
   const links=layout?.theme==='atlantic',palm=layout?.theme==='palm'
   const clock={value:0}
   const mirrorMap={value:null as T.Texture|null},mirrorVP={value:new T.Matrix4()},hasMirror={value:0}
   const mat=new T.MeshLambertMaterial()
+  let turfShader=paint
+  if(tour){
+    const h=tour.design
+    const [short,rough,green]=landscapes[h.club.region]
+    const color=(hex:string,light=1)=>'vec3('+new T.Color(hex).multiplyScalar(light).toArray().map(v=>v.toFixed(4)).join(',')+')'
+    const tint=.84+.28*((h.club.id*11)%17)/16
+    turfShader=paint.replace('vec3(.057,.142,.029)',color(rough,tint))
+      .replace('vec3(.102,.211,.043)',color(rough,tint*1.35))
+      .replace('vec3(.12,.255,.057)',color(short,tint*.77))
+      .replace('vec3(.157,.311,.083)',color(short,tint))
+      .replace('vec3(.153,.306,.086)',color(short,tint*1.03))
+      .replace('vec3(.221,.385,.118)',color(green))
+      .replace('vec3(.0595,.122,.027)',color(rough,.78))
+      .replace('45.,56.','125.,148.')
+      .replace('(p+vec2(56.,32.))/vec2(112.,courseDepth)','(p+vec2(148.,48.))/vec2(296.,'+(tour.end-tour.start)+'.)')
+      .replace('p.y+.32*p.x','p.y+'+(.2+h.phase*.19).toFixed(3)+'*p.x')
+  }
   mat.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{clock,mirrorMap,mirrorVP,hasMirror})
     Object.assign(shader.uniforms,{
-      waterLevel:{value:layout?.waterLevel??-1.65},courseDepth:{value:end-start},
-      roughTint:{value:new T.Color(links?0xad994f:palm?0x639047:0x496928)},
-      sandTint:{value:palm?new T.Color(0xfff6e4):new T.Color(.77,.621,.39)}
+      waterLevel:{value:tour?.level??layout?.waterLevel??-1.65},courseDepth:{value:end-start},
+      roughTint:{value:new T.Color(tour?landscapes[tour.design.club.region][1]:links?0xad994f:palm?0x639047:0x496928)},
+      sandTint:{value:palm||tour?.design.club.region==='islands'?new T.Color(0xfff6e4):new T.Color(.77,.621,.39)}
     })
     shader.uniforms.shadeMap={value:shadeMap}
     shader.vertexShader=vary+'attribute vec4 field; attribute vec2 bounds;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>','#include <begin_vertex>\ncuts=field; bank=bounds; atXZ=vec2(position.x,-position.z);')
     shader.fragmentShader=vary+noise+'uniform vec3 sandTint,roughTint; uniform float waterLevel,courseDepth; uniform mat4 mirrorVP; uniform sampler2D mirrorMap; uniform float hasMirror; uniform float clock; uniform sampler2D shadeMap;\n'+shader.fragmentShader.replace(
-      '#include <color_fragment>',paint)
+      '#include <color_fragment>',turfShader)
   }
   // Share edge normals between chunks, so culling cannot leave a lighting seam.
-  for(let s0=start;s0<end;s0+=32){
+  const first=tour?.start??start,last=tour?.end??end,edge=tour?.half??half
+  const step=tour?1:.5,stride=tour?.cols??cols
+  for(let s0=first;s0<last;s0+=32){
     const pos=[],norm=[],cuts=[],bank=[],tri=[]
-    for(let s=s0;s<=s0+32;s+=.5) for(let x=-half;x<=half;x+=.5){
+    if(tour){
+      for(let s=s0;s<=Math.min(s0+32,last);s++){
+        const row=tour.vertices(s),prev=tour.vertices(Math.max(first,s-1)),next=tour.vertices(Math.min(last,s+1))
+        for(let j=0;j<stride;j++){
+          const k=j*7,i=pos.length/3
+          pos.push(j-edge,row[k],-s)
+          const dx=row[Math.max(0,k-7)]-row[Math.min(row.length-7,k+7)],dz=next[k]-prev[k]
+          const length=Math.hypot(dx,2,dz)
+          norm.push(dx/length,2/length,dz/length)
+          cuts.push(row[k+1],row[k+2],row[k+3],row[k+4])
+          bank.push(row[k+5],row[k+6])
+          if(j+1<stride&&s<Math.min(s0+32,last))tri.push(i,i+1,i+stride,i+stride,i+1,i+stride+1)
+        }
+      }
+    }else for(let s=s0;s<=s0+32;s+=step) for(let x=-half;x<=half;x+=step){
       const k=index(x,s),i=pos.length/3
       pos.push(x,vertex(k,0),-s)
       const h=(a:number,b:number)=>vertex(index(a,b),0)

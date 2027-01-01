@@ -1,3 +1,4 @@
+import type { TourTerrain } from '../gameplay/courseTerrain.ts'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type {Layout} from '../world/generator.ts'
@@ -6,15 +7,15 @@ import {fields as brookFields,pathX as brookPath} from '../world/course.ts'
 export function randomSource(seed:number){
   return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 }
-export function shadows(end=448){
+export function shadows(end=448,tour?:TourTerrain){
   const canvas=document.createElement('canvas')
   canvas.width=1024
   canvas.height=4096
   const ctx=canvas.getContext('2d')!
   ctx.fillStyle='black'
   ctx.fillRect(0,0,1024,4096)
-  ctx.scale(1024/112,4096/(end+32))
-  ctx.translate(56,32)
+  ctx.scale(1024/(tour?tour.half*2:112),4096/(end-(tour?.start??-32)))
+  ctx.translate(tour?.half??56,-(tour?.start??-32))
   function cast(x:number,s:number,w:number,h:number,alpha=.85){
     ctx.save()
     ctx.translate(x,s)
@@ -109,10 +110,10 @@ function tree(kind:number,low:boolean){
   return mergeGeometries(parts)
 }
 
-export function grove(scene:T.Scene,cast:Cast,layout?:Layout){
+export function grove(scene:T.Scene,cast:Cast,layout?:Layout,tour?:TourTerrain){
   const fields=layout?.fields??brookFields,pathX=layout?.pathX??brookPath
-  const end=layout?.end??448,links=layout?.theme==='atlantic'
-  const r=randomSource(layout?.seed??829),dummy=new T.Object3D()
+  const end=tour?.end??layout?.end??448,links=layout?.theme==='atlantic'
+  const r=randomSource(tour?.design.seed??layout?.seed??829),dummy=new T.Object3D()
   const species=new Map<number,T.BufferGeometry[]>()
   const breeze={value:0},autumn={value:0},gust={value:1}
   const leaves=new T.MeshLambertMaterial({vertexColors:true})
@@ -128,15 +129,18 @@ export function grove(scene:T.Scene,cast:Cast,layout?:Layout){
       float detail=sin(leafPos.x*37.+leafPos.z*18.)*sin(leafPos.y*52.+leafPos.x*20.);
       diffuseColor.rgb*=1.+.24*detail*(1.-smoothstep(28.,115.,length(vViewPosition)));`)
   }
+  const region=tour?.design.club.region
+  const timber=tour?.trees.map(t=>({...t,scale:t.height/13,
+    kind:region==='islands'?3:r()<(['alpine','boreal','forest'].includes(region??'')?.78:.08)?2:r()<.5?0:1}))
   for(let section=-1;section<Math.ceil(end/40);section++)for(const sign of [-1,1]){
     const batch:T.Matrix4[][]=[[],[],[],[]],tints:T.Color[][]=[[],[],[],[]]
-    const local=layout?.trees?.filter(t=>Math.floor(-t.z/40)===section&&Math.sign(t.x)===sign)
+    const local=(timber??layout?.trees)?.filter(t=>Math.floor(-t.z/40)===section&&Math.sign(t.x)===sign)
     for(let i=0;i<(local?.length??44);i++){
       const t=local?.[i]
       const x=t?.x??sign*(25+r()*62),s=t?-t.z:section*40+r()*40
       if(!t&&(Math.abs(pathX(s)-x)<4||fields(x,s)(5)<2||s>368&&x>0&&x<54||s>445||s< -30||s<25&&Math.abs(x)<33))continue
       const kind=t?.kind??Math.floor(r()*3),scale=t?.scale??.58+r()*.81
-      const y=fields(x,s)(0)
+      const y=tour&&t?t.baseY:fields(x,s)(0)
       dummy.position.set(x,y-.35,-s)
       dummy.rotation.y=r()*6
       dummy.scale.setScalar(scale)
@@ -163,6 +167,7 @@ export function grove(scene:T.Scene,cast:Cast,layout?:Layout){
     lod.addLevel(new T.Group(),325,.05)
     scene.add(lod)
   }
+  if(tour)return {breeze,autumn,gust}
   const bush=new T.MeshLambertMaterial()
   bush.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{breeze,gust})

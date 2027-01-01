@@ -1,6 +1,10 @@
 # Road to D1 courses
 
-Choose **Play 18 holes** on the main menu. Select a venue, tee, pin and starting hole. Hole 1 plays the full round. A later start plays through 18. The existing scorecard advances the round. Quick Play and career events retain the Highland Brook implementation.
+Choose **Play 18 holes** on the main menu. Select a venue, tee, pin and starting hole. Hole 1 plays the full round. A later start plays through 18. The existing scorecard advances the round. Quick Play uses Highland Brook.
+
+**Tour Courses** opens the career circuit. The annual event week and tier map to a stable host in `src/gameplay/venues.ts`. Each course has four par 3s, ten par 4s and four par 5s. Nine-hole events play the front nine. Additional rounds at the same tournament move tees and pins on the original terrain. Career events load one hole at a time. The browser and scorecard share the same hole plans as the AI and tournament engine.
+
+`src/gameplay/courseTerrain.ts` provides the tour renderer and ball simulation with the same one-meter grid, triangle diagonal, water heights and tree positions. The grid and tree index are populated on demand and released on teardown. Run `npm test` to check the host assignments, routing and hazard diversity, tee and pin placement and sample mesh intersections.
 
 ## Reusing the generator
 

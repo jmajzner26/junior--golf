@@ -1,6 +1,8 @@
 import { firstYear, schools, skills, states, type EventSpec, type Skill } from './career.ts'
 import type { Course, Weather } from '../shared/index.ts'
-import { clamp, distance, YARD } from '../shared/units.ts'
+import { clamp } from '../shared/units.ts'
+import { routing } from '../gameplay/venues.ts'
+import { playable } from '../gameplay/courseTerrain.ts'
 
 export function random(seed:number, key:number) {
   let n = Math.imul(seed+1,0x9e3779b1)^Math.imul(key+537,0x85ebca6b)
@@ -46,28 +48,17 @@ export function junior(id:number,year=firstYear,fresh=false):Junior {
     preferences:[schools[pref].name,schools[(pref+1+pick(66,3))%schools.length].name],history:[]}
 }
 
-// Tee and pin variants stay inside the shared Pine Valley terrain used by the renderer.
-const pars=[4,3,5,4,4,3,4,5,4,4,5,3,4,4,5,3,4,4]
-const lengths=[375,151,422,341,399,192,317,426,389,362,419,165,390,329,425,203,377,408]
 export function layout(t:EventSpec,index:number) {
-  const n=index%18, par=pars[n], seed=t.week*17+t.id
-  const nominal=lengths[n]+Math.round((random(seed,index+90)-.5)*16)
-  const pin={x:random(seed,index+200)*14-7,z:-420*YARD+(par===5?-4:random(seed,index+280)*12-6)}
-  const tee=par===5?{x:random(seed,index+300)*2-1,z:random(seed,index+100)*4+.5}:
-    {x:(random(seed,index+300)-.5)*16,z:Math.min(-15,pin.z+nominal*YARD)}
-  const yards=Math.round(distance(tee,pin)/YARD)
-  return {par,tee,pin,yards,number:n+1,difficulty:(yards-(par===3?165:par===4?370:465))/280+t.id*.024+Math.abs(pin.x)*.012,
-    water:par!==3 && yards>=310, long:yards>385}
+  return routing(t,index)
 }
 export function weather(t:EventSpec,index:number):Weather {
   const seed=t.week*23+t.id, n=Math.floor(index/3)
-  const angle=random(seed,n+480)*6.28, velocity=1+random(seed,520+n)*5
+  const angle=random(seed,n+480)*6.28, velocity=1+random(seed,520+n)*(t.id===0?1.6:5)
   return {wind:{x:Math.sin(angle)*velocity,z:Math.cos(angle)*velocity},
     temperatureC:Math.round(14+random(seed,n+600)*15),rain:random(seed,n+650)<.2?.4:0}
 }
-export function venue(base:Course,t:EventSpec,index:number):Course {
-  const {number,par,tee,pin}=layout(t,index)
-  const terrain=base.holes[0].terrain
-  return {id:'tour-'+t.week+'-'+t.id,name:t.title,holes:[{number,par,tee,pin,length:distance(tee,pin),terrain,id:'hole-'+index}]}
+export function venue(_base:Course,t:EventSpec,index:number):Course {
+  const h=layout(t,index)
+  return {id:'tour-'+t.week+'-'+t.id,name:h.club.name,holes:[playable(h,Math.floor(index/18))]}
 }
 

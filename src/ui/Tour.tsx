@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { schedule, skills, tours, type EventSpec } from '../data/career.ts'
 import { layout, weather, type Junior } from '../data/fields.ts'
+import { host } from '../gameplay/venues.ts'
 import { activeEvent,board,entryRoute,historyLabel,isOver,manual,modes,nameOf,nextIndex,personal,position,
   rankings,relative,scopes,skip,startEvent,step,teeTime,waitPosition,type Live,type Mode,type Scope } from '../career/circuit.ts'
 import { advance,cancelBooking,date,enter,entryError,event,graduation,money,round,weekError,withdraw,type Season } from '../career/season.ts'
@@ -55,6 +56,7 @@ function Competition({s,edit,play,l}:{l:Live}&Props){
     <section className="event-strip">
       <small>{rehearsal?'Practice round':t.org} · {t.holes} holes · {l.mode}</small>
       <h2>{t.title}</h2>
+      <p>{h.club.name} · {h.club.region} · {h.feature}</p>
       <div className="actions">
         <b>{me.cut?'Missed cut':'#'+position(l,me)+' · '+signed(relative(me,t))}</b>
         <span>Through {l.through}</span>
@@ -87,6 +89,7 @@ function Options({s,edit,t}:Pick<Props,'s'|'edit'>&{t:EventSpec}){
   const ready=!weekError(s)
   return <section className="event-strip">
     <small>Confirmed · {t.org} · {t.holes} holes</small><h2>{t.title}</h2>
+    <p>{host(t).name} · {host(t).city} · {host(t).region}</p>
     <p>{t.holes>=36?'Top half and ties after '+(t.holes>=54?36:18)+' holes. ':''}Sudden death for first place.</p>
     <label>Play format <select aria-label="Play format" value={mode} onChange={e=>setMode(e.target.value as Mode)}>
       {modes.map(m=><option key={m}>{m}</option>)}</select></label>
@@ -133,6 +136,7 @@ export function Tour(props:Props){
         return <div className="listing" key={e.week+'-'+e.id}>
           <small>{date(e.week)} · {e.org} · Level {e.id+1}</small>
           <h4>{e.title}</h4>
+          <span>{host(e).name} · {host(e).region}</span>
           <span>{e.holes} holes · {e.size} spots · {e.points} pts · {money(e.fee)} · {e.travel} h travel</span>
           <small>Register by {date(e.deadline)} {route?' · '+route:''}</small>
           {b?<div className="actions"><b>{b.wait?'Waitlist #'+b.wait:'Registered'}</b>

@@ -18,7 +18,7 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
   const rig=new CameraRig()
   const camera=rig.camera
   const renderer=new T.WebGLRenderer({antialias:true})
-  const world=environment(scene,renderer,layoutFor(game.store.getState().hole))
+  const world=environment(scene,renderer,layoutFor(game.store.getState().hole),game.store.getState().hole)
   host.append(renderer.domElement)
   const kit=wardrobe(host,game)
   const avatar=player(scene,game,kit.look)

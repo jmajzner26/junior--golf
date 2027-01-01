@@ -1,3 +1,6 @@
+import {TourTerrain} from '../gameplay/courseTerrain.ts'
+import {tourDetails} from './tourDetails.ts'
+import type {Hole} from '../shared/index.ts'
 import * as T from 'three'
 import {atmosphere,land} from './land.ts'
 import {shadows,grove,randomSource} from './grove.ts'
@@ -6,19 +9,21 @@ import type {cameraControls} from './controls.ts'
 import type {Weather} from '../shared/index.ts'
 
 import type { Layout } from '../world/generator.ts'
-export function environment(scene:T.Scene,renderer:T.WebGLRenderer,layout?:Layout){
-  const level=layout?.waterLevel??-1.65
+export function environment(scene:T.Scene,renderer:T.WebGLRenderer,layout?:Layout,hole?:Hole){
+  const tour=hole?.terrain instanceof TourTerrain?hole.terrain:undefined
+  const level=tour?.level??layout?.waterLevel??-1.65
   const {sun,fill,sky,uniforms}=atmosphere(scene)
-  const {texture,cast}=shadows(layout?.end)
-  const trees=grove(scene,cast,layout)
-  details(scene,cast,layout)
+  const {texture,cast}=shadows(tour?.end??layout?.end,tour)
+  const trees=grove(scene,cast,layout,tour)
+  if(tour&&hole)tourDetails(scene,tour,hole,cast)
+  else details(scene,cast,layout)
   const lods:T.LOD[]=[]
   scene.traverse(o=>{
     o.layers.enable(1)
     if(o instanceof T.LOD)lods.push(o)
     if(o instanceof T.InstancedMesh&&o.count<1000)o.castShadow=true
   })
-  const turf=land(scene,texture,layout)
+  const turf=land(scene,texture,layout,tour)
   const mirror=new T.PerspectiveCamera()
   mirror.layers.set(1)
   const water=new T.WebGLRenderTarget(384,216)
@@ -97,7 +102,7 @@ export function environment(scene:T.Scene,renderer:T.WebGLRenderer,layout?:Layou
     }
     // Both ponds share the same water elevation. Reflect scenery only to
     // prevent recursion and keep the aiming graphics out of the reflection.
-    const enabled=q>=2&&map<.3&&eye.y>level+.03
+    const enabled=q>=2&&map<.3&&eye.y>level+.03&&(!tour||tour.ponds.length>0)
     turf.hasMirror.value=enabled?1:0
     if(enabled&&t-lastReflection>(q===3?.065:.17)){
       const dir=camera.getWorldDirection(new T.Vector3())
@@ -125,5 +130,5 @@ export function environment(scene:T.Scene,renderer:T.WebGLRenderer,layout?:Layou
     }
     renderer.render(scene,camera)
   }
-  return {draw,dispose(){texture.dispose();water.dispose();sun.shadow.dispose()}}
+  return {draw,dispose(){tour?.release();texture.dispose();water.dispose();sun.shadow.dispose()}}
 }

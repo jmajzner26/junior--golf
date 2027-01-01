@@ -116,7 +116,7 @@ export function Hud({ game: initial, mountView = demoView, position, exit, caree
       {phase === 'ready' && <>
         {idle && !card && <div className="match-setup">
           <ShotPanel game={game}/>
-          {position==='Practice' && <select aria-label="Practice mode" value={drill}
+          {!careerRound && position==='Practice' && <select aria-label="Practice mode" value={drill}
             onChange={event=>{
               const mode=event.target.value as Drill
               const next=createGame(mode==='course'?initial.store.getState().course:practiceCourse(mode),golfer,0,weather)
