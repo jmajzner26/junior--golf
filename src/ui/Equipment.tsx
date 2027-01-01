@@ -1,3 +1,4 @@
+import { Trophy } from './Trophy.tsx'
 import { useEffect,useRef,useState } from 'react'
 import { attributes,ironSlots,isIronSet,levels,positions,product,setClub,shopItems,slots,stock,
   type Item,type IronSlot,type SlotId } from '../data/clubs.ts'
@@ -43,7 +44,7 @@ export function ResultDialog({s,result,close,shop}:{s:Season;result:Finish;close
     return ()=>modal.close()
   },[])
   return <dialog ref={ref} className="prize-dialog" aria-label="Tournament results" onCancel={close}>
-    <div className="finish-head"><small>Official result · {date(result.week)}</small>
+    <div className="finish-head">{result.place<=3&&!result.cut&&<Trophy {...result}/>}<small>Official result · {date(result.week)}</small>
       <h2>{result.title}</h2><h3>{result.cut?'Missed cut':'#'+result.place+' of '+result.field} · {result.strokes} strokes</h3>
       <span>+{result.points} ranking points · +{result.stars} entry stars · +{result.xp} XP</span></div>
     <div className="finish-body">

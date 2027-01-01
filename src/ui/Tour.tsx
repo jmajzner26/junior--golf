@@ -1,3 +1,4 @@
+import { Trophy } from './Trophy.tsx'
 import { formatHandicap } from '../shared/handicap.ts'
 import { PrizeTable,Receipt } from './Equipment.tsx'
 import { purse } from '../career/equipment.ts'
@@ -60,7 +61,7 @@ function Competition({s,edit,play,l}:{l:Live}&Props){
   const group=l.groups.findIndex(g=>g.includes(0))
   const act=(fn:(d:Season,l:Live)=>void)=>edit(d=>fn(d,activeEvent(d)!))
   return <>
-    <section className="event-strip">
+    <section className="event-strip"><Trophy {...t} tier={t.id}/>
       <small>{rehearsal?'Practice round':t.org} · {t.holes} holes · {l.mode}</small>
       <h2>{t.title}</h2>
       <p><CourseLine t={t} round={Math.floor(Math.min(i,t.holes-1)/18)}/></p>
@@ -95,7 +96,7 @@ function Options({s,edit,t}:Pick<Props,'s'|'edit'>&{t:EventSpec}){
   const [mode,setMode]=useState<Mode>('Every shot')
   const [selected,setSelected]=useState([t.holes])
   const ready=!weekError(s)
-  return <section className="event-strip">
+  return <section className="event-strip"><Trophy {...t} tier={t.id}/>
     <small>Confirmed · {t.org} · {t.holes} holes</small><h2>{t.title}</h2>
     <p><CourseLine t={tournamentTees(t,s.profile.age)}/></p>
     <p>{t.holes>=36?'Top half and ties after '+(t.holes>=54?36:18)+' holes. ':''}Sudden death for first place.</p>
@@ -119,49 +120,72 @@ function Options({s,edit,t}:Pick<Props,'s'|'edit'>&{t:EventSpec}){
   </section>
 }
 
-export function Tour(props:Props){
-  const {s,edit}=props
+export function Tour(props:Props & {initialWeek?:number}){
+  const {s,edit,initialWeek}=props
   const [offset,setOffset]=useState(0)
   const [level,setLevel]=useState(-1)
-  const l=activeEvent(s), t=event(s), c=personal(s)
+  const [filter,show]=useState(initialWeek==null?'Open to me':'Selected week')
+  const l=activeEvent(s),t=event(s),c=personal(s)
   if(l)return <Competition {...props} l={l}/>
-  const horizon=s.stage?s.week+52:Math.min(graduation(s),s.week+52)
-  const dates=Array.from({length:Math.max(0,horizon-s.week)},(_,i)=>s.week+i)
+  const last=s.stage?s.week+52:Math.min(graduation(s),s.week+52)
+  const dates=Array.from({length:Math.max(0,last-s.week)},(_,i)=>s.week+i)
     .flatMap<EventSpec>(w=>schedule(w,s.stage)).filter(e=>level===-1||level===e.id)
+    .map(e=>{
+      const pending=s.tour.pending.find(v=>v.week===e.week&&v.tier===e.id)
+      const entered=e.week===s.week&&e.id===s.entered
+      return {e,pending,entered,reason:entryError(s,e.id,e.week)}
+    })
+  const visible=dates.filter(({e,pending,entered,reason})=>filter==='All events'||
+    (filter==='Selected week'?e.week===initialWeek:filter==='My entries'?pending||entered:!reason))
+  const page=Math.min(offset,Math.max(0,Math.floor((visible.length-1)/6)*6))
+  const choose=(name:string)=>{show(name);setOffset(0)}
   return <>
-    {t && <Options s={s} edit={edit} t={t} key={t.week}/>}
-    <section className="tour-registration">
-      <h3>Tour registration</h3>
-      {s.stage?<p>{s.stage} · Open to members · Entries covered. {s.stage==='PGA Tour'?'Simulated fields and original layouts.':''}</p>:<>
-      <p>{c.points} pts · {c.stars} entry stars {c.qualified?' · Qualified for Open & Amateur':''}
-        {c.exempt>=0?' · Exempt through '+tours[c.exempt].name:''}</p>
-      <details><summary>Entry rules</summary><p>Stars last 52 weeks. Top half earns one, top quarter two, podium three and winners four plus the event tier bonus. Wins exempt you through the next tier. Top five in a qualifier earns an Open and Amateur berth. Invitationals select by stars. National opens and above require age 13.</p>
-        <p>Ranking points depend on field position, with a one-point minimum for finishers who make the cut. Coins are a separate top-five prize. Fees are held on registration. Waitlists clear during event week, with automatic refunds for missed spots. Only one entry per week.</p></details>
-      <select aria-label="Tour level" value={level} onChange={e=>{setOffset(0);setLevel(+e.target.value)}}>
-        <option value={-1}>All levels</option>{tours.map((v,i)=><option key={i} value={i}>{i+1} · {v.name}</option>)}</select></>}
-      {dates.slice(offset,offset+6).map(e=>{
-        const b=s.tour.pending.find(v=>v.week===e.week&&v.tier===e.id)
-        const reason=entryError(s,e.id,e.week)
-        const route=entryRoute(c,e), wait=waitPosition(s,e)
-        return <div className="listing" key={e.week+'-'+e.id}>
-          <small>{date(e.week)} · {e.org} · Level {e.id+1}</small>
-          <h4>{e.title}</h4>
-          <span><CourseLine t={tournamentTees(e,s.profile.age)}/></span>
-          <span>{e.holes} holes · {e.size} spots · {e.points} pts · {money(e.fee)} · {e.travel} h travel</span>
-          <details><summary>Win up to {purse(e.id,e.holes,1,e.holes).total} coins · View payouts</summary>
+    {t&&<Options s={s} edit={edit} t={t} key={t.week}/>}
+    <div className="entry-guide">
+      <div><h3>{s.stage??'Junior tour'} · Registration</h3>
+        <p>{s.stage?'Entry fees are covered for members.':'One event per week. Register now, then return here in the event week to play.'}</p></div>
+      {!s.stage&&<div><b>{c.stars} entry stars · {money(s.cash)} available</b>
+        <details><summary>How to qualify</summary>
+          <p>Stars last 52 weeks. Earn one for a top-half finish, two for a top quarter, three for a podium or four plus a tier bonus for winning. Wins unlock the next level. A top-five qualifier finish opens the National Open and Amateur.</p>
+          <p>{c.qualified?'Qualified for the Open and Amateur. ':''}{c.exempt>=0?'Exempt through '+tours[c.exempt].name+'. ':''}Invitations use stars. National opens and above require age 13.</p>
+          <p>Fees are deducted at registration. Waitlists clear during event week. Missed spots are refunded.</p></details></div>}
+    </div>
+    <div className="browse-events">
+      <nav className="subnav" aria-label="Filter events">
+        {['Open to me','My entries','All events',...(initialWeek!=null?['Selected week']:[])].map(f=>
+          <button key={f} aria-pressed={filter===f} onClick={()=>choose(f)}>{f==='Selected week'?date(initialWeek!):f}</button>)}
+      </nav>
+      {!s.stage&&<select aria-label="Tour level" value={level} onChange={e=>{setOffset(0);setLevel(+e.target.value)}}>
+        <option value={-1}>All levels</option>{tours.map((v,i)=><option key={i} value={i}>{i+1} · {v.name}</option>)}</select>}
+    </div>
+    {!visible.length&&<p>{filter==='My entries'?'No registrations here yet. Choose Open to me to find an event.':'No matching events. Try All events or change the level.'}</p>}
+    {visible.slice(page,page+6).map(({e,pending,entered,reason})=>{
+      const route=entryRoute(c,e),wait=waitPosition(s,e)
+      return <article className="tour-stop" key={e.week+'-'+e.id}>
+        <Trophy {...e} tier={e.id}/>
+        <div><small>{e.week===s.week?'This week · ':''}{date(e.week)} · {e.name}</small>
+          <h3>{e.title}</h3><p><CourseLine t={tournamentTees(e,s.profile.age)}/></p>
+          <b>{e.holes} holes · {money(e.fee)} entry · {e.travel} h travel</b>
+          <details><summary>Event details &amp; prizes</summary>
+            <p>{e.org} · {e.size} spots · {e.points} pts{route?' · '+route:''}</p>
             <PrizeTable tier={e.id} holes={e.holes}/></details>
-          <small>Register by {date(e.deadline)} {route?' · '+route:''}</small>
-          {b?<div className="actions"><b>{b.wait?'Waitlist #'+b.wait:'Registered'}</b>
-            <button onClick={()=>edit(d=>cancelBooking(d,b.week))}>Cancel entry</button></div>:
-            reason==='Already entered'?<div className="actions"><b>{e.week===s.week&&e.id===s.entered?'Registered':'Week booked'}</b></div>:
-            <button disabled={!!reason} onClick={()=>edit(d=>enter(d,e.id,e.week))}>
-              {reason || (wait?'Join waitlist #'+wait:e.week===s.week?'Enter event':'Register')}</button>}
         </div>
-      })}
-      <div className="actions"><button disabled={!offset} onClick={()=>setOffset(offset-6)}>Previous</button>
-        <span>{dates.length?offset+1:0}–{Math.min(offset+6,dates.length)} of {dates.length}</span>
-        <button disabled={offset+6>=dates.length} onClick={()=>setOffset(offset+6)}>Next</button></div>
-    </section>
+        <div className="registration-action">
+          {pending?<><b>{pending.wait?'Waitlist #'+pending.wait:'Registered'}</b>
+            <button onClick={()=>edit(d=>cancelBooking(d,pending.week))}>Cancel entry</button></>:
+            entered?<b>Registered</b>:reason?<small>{reason==='Already entered'?'Week already booked':/^\d+ stars?$/.test(reason)?'Requires '+reason:reason}</small>:
+            <><small>Enter by {date(e.deadline)}</small>
+            <button className="cta" onClick={()=>{
+              edit(d=>enter(d,e.id,e.week))
+              choose('My entries')
+              window.scrollTo(0,0)
+            }}>{wait?'Join waitlist #'+wait:e.week===s.week?'Enter event':'Register'}</button></>}
+        </div>
+      </article>
+    })}
+    {visible.length>6&&<div className="actions event-pages"><button disabled={!page} onClick={()=>{setOffset(page-6);window.scrollTo(0,0)}}>Previous</button>
+      <span>{page+1}–{Math.min(page+6,visible.length)} of {visible.length}</span>
+      <button disabled={page+6>=visible.length} onClick={()=>{setOffset(page+6);window.scrollTo(0,0)}}>Next</button></div>}
   </>
 }
 

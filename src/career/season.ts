@@ -27,6 +27,8 @@ export interface Finish extends Entry {
 export interface Season {
   stage?:Stage
   stageStart?:number
+  practiceDays?:{version:1;days:Plan[]}
+  practiceQueue?:Record<number,{version:1;days:Plan[]}>
   progress?:Progress
   life:Life
   locker:Locker
@@ -56,6 +58,8 @@ export function nextStage(s:Season){
   if(!s.stage)s.week=Math.max(s.week,graduation(s))
   s.stage=s.stage?'PGA Tour':'College'
   s.stageStart=s.week
+  delete s.practiceDays
+  delete s.practiceQueue
   s.plan=preset('Balanced')
   s.recruiting.hours=0
   delete s.rangeClubs
@@ -64,6 +68,11 @@ export function nextStage(s:Season){
   message(s,s.stage+' membership',s.stage==='College'?'Play eight college events and make three cuts to earn your Tour card.':'Your Tour card is active. Enter a four-round tournament.')
 }
 export const hours = (p:Plan) => activities.reduce((sum,k)=>sum+p[k],0)
+export function weeklyTotals(days:Plan[]):Plan {
+  const totals=preset('Clear')
+  for(const k of activities)totals[k]=days.reduce((n,d)=>n+d[k],0)
+  return totals
+}
 export const cost = (p:Plan) => p['Private lessons']*65+p['Practice rounds']*6
 export const points = (s:Season) => s.results.reduce((n,r)=>n+(r.week>=(s.stageStart??0)&&s.week-r.week<=52?r.points:0),0)
 export const average = (s:Season) => s.results.length ? round(s.results.slice(-8).reduce((n,r)=>n+r.score,0)/Math.min(8,s.results.length)) : null
@@ -271,9 +280,9 @@ export function weekError(s:Season) {
 export function trainToEvent(s:Season) {
   const offers=s.schools.filter(c=>c.award).length
   while(!weekError(s) && !schedule(s.week,s.stage).length && (s.stage||graduation(s)-s.week>1)){
-    const injury=s.injury
+    const injury=s.injury,scheduled=s.practiceQueue?.[s.week+1]
     advance(s)
-    if(s.life.last?.week===s.week || s.injury>injury || s.schools.filter(c=>c.award).length!==offers || s.week%52===0)break
+    if(scheduled || s.life.last?.week===s.week || s.injury>injury || s.schools.filter(c=>c.award).length!==offers || s.week%52===0)break
   }
 }
 export function advance(s:Season,finish?:number) {
@@ -337,6 +346,15 @@ export function advance(s:Season,finish?:number) {
   }
   const update=!s.stage&&evolve(s)
   if(update)message(s,'Class update',update)
+  // A dated change becomes the repeating plan from this week onward.
+  // Only check-in can confirm travel, including any waitlist allocation.
+  const scheduled=s.practiceQueue?.[s.week]
+  if(scheduled?.version===1){
+    s.practiceDays=scheduled
+    s.plan=weeklyTotals(scheduled.days)
+    s.plan['Tournament travel']=0
+    delete s.practiceQueue![s.week]
+  }
   checkIn(s)
   if(!ended(s))updateLife(s,cost(s.plan))
   if(!s.stage&&s.week===graduation(s)) message(s,'Graduation day','Your junior career is complete. Review your results and trophies.')

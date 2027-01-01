@@ -65,12 +65,13 @@ function ProfileCard(props:Props & {i:number}){
   const needs=requirements(s,i,stats)
   return <section id="program">
     <div className="school-head"><Crest p={p}/><div><small>{label(p)}</small><h3>{p.name}</h3></div>
-      <button disabled={unavailable(s)||s.recruiting.verbal===i} onClick={()=>edit(d=>target(d,i))}>{c.target?'★ Targeted':'+ Target'}</button></div>
+      <button disabled={unavailable(s)||s.recruiting.verbal===i} onClick={()=>edit(d=>target(d,i))}>{c.target?'Remove target':'+ Add to targets'}</button></div>
     <div className="bar"><div>Coach interest · reviewed weekly<b>{c.interest} / 100</b></div><meter min={0} max={100} value={c.interest}/></div>
-    <div className="ratings">{[
+    <details><summary>Program ratings &amp; available spots</summary><div className="ratings">{[
       ['Prestige',p.prestige],['Academics',p.academic],['Facilities',p.facilities],
       ['Coaching',p.coaching],['Development',p.development],['Spots left',room(s,i)+' / '+p.needs]
     ].map(([k,v])=><div key={k}>{k} <b>{v}</b></div>)}</div>
+    </details>
     <b>{opportunity(p,stats.avg)} · {money(p.tuition)} / year</b>
     <small>{rules(i).athletic?'Athletic aid available up to '+Math.min(100,aid(s,i))+'% of tuition':'Academic aid only'} · {p.years} years</small>
     <details><summary>Roster & competing recruits</summary>
@@ -97,6 +98,7 @@ function Search(props:Props & {targets:boolean}){
   const chosen=visible.find(p=>p.id===selected)??visible[0]
   return <div className="scouting">
     <section className="directory">
+      <h3>{targets?"Your schools":"Find a program"}</h3>
       <div className="filters">
         <input aria-label="College search" placeholder="Search schools, cities or coaches" type="search" value={query} onChange={e=>{setQuery(e.target.value);from(0)}}/>
         <select aria-label="Division" value={div} onChange={e=>{setDiv(e.target.value);from(0)}}><option value="">All divisions</option>{divisions.map(d=><option key={d}>{d}</option>)}</select>
@@ -107,7 +109,7 @@ function Search(props:Props & {targets:boolean}){
       {!chosen&&<p>{targets?'Add a school in Discover or broaden your search.':'No matches. Try fewer filters.'}</p>}
       {visible.map(p=><button key={p.id} className="pick" aria-pressed={chosen===p} onClick={()=>{
         select(p.id)
-        if(window.innerWidth<1020)document.getElementById('program')?.scrollIntoView({block:'start'})
+        if(window.innerWidth<=1120)document.getElementById('program')?.scrollIntoView({block:'start'})
       }}><Crest p={p}/><span>{s.schools[p.id].target?'★ ':''}{p.name}<small>{label(p)}</small></span>
         <b>{s.schools[p.id].interest}%</b></button>)}
       <div className="line"><button disabled={start===0} onClick={()=>from(start-6)}>Previous</button>
@@ -188,15 +190,29 @@ export function Recruiting(props:Props){
   const {s,initial}=props
   const [page,go]=useState<Page>(s.recruiting.verbal!=null&&initial==null?'Timeline & signing':'Discover')
   const targets=s.schools.filter(c=>c.target).length,offers=s.schools.filter(c=>c.award).length
+  const introduced=s.schools.filter(c=>c.target&&c.intro!=null).length
+  const [next,hint]:[Page,string]=s.signed!=null?['Timeline & signing','Signed with '+schools[s.signed].name]:
+    ended(s)?['Timeline & signing','Recruiting is complete. Review your timeline.']:
+    s.recruiting.verbal!=null?['Timeline & signing','Check the signing window for '+schools[s.recruiting.verbal].name+'.']:
+    offers?['Offers','Compare costs, playing time and scholarships before committing.']:
+    !s.recruiting.resume?['Résumé','Write a short player profile so coaches can get to know you.']:
+    !targets?['Discover','Choose a school below, then add it to your targets.']:
+    introduced<targets?['Targets','Introduce yourself to your target coaches.']:
+    ['Targets','Send fresh tournament results to build coach interest.']
   return <div className="recruit">
-    <RecordLine {...props}/>
-    <nav aria-label="Recruiting">{pages.map(k=><button key={k} aria-pressed={page===k} onClick={()=>go(k)}>
+    <div className="recruit-guide">
+      <div><small>Class of {s.profile.graduation} · {introduced} of {targets} target coaches contacted</small>
+        <b>{hint}</b></div>
+      {page!==next&&<button className="cta" onClick={()=>go(next)}>{next} →</button>}
+    </div>
+    <details><summary>Your recruiting profile</summary><RecordLine {...props}/></details>
+    <nav className="subnav" aria-label="Recruiting">{pages.map(k=><button key={k} aria-pressed={page===k} onClick={()=>go(k)}>
       {k}{k==='Offers'?' · '+offers:k==='Targets'?' · '+targets:''}</button>)}</nav>
-    <small className="notice">Fictional recruiting rules for this game, independent of NCAA regulations. All messages stay in your career.</small>
     {(page==='Discover'||page==='Targets')&&<Search key={page} {...props} targets={page==='Targets'}/>}
     {page==='Résumé'&&<Resume {...props}/>}
     {page==='Offers'&&<Offers {...props} go={go}/>}
     {page==='Timeline & signing'&&<Signing {...props}/>}
+    <small className="notice">Fictional recruiting rules. Messages stay within your career.</small>
   </div>
 }
 
