@@ -55,9 +55,10 @@ export function Controls({ game, state }: { game: Game; state: GameState }) {
   const elevation = Math.round((hole.terrain.sample(hole.pin.x,hole.pin.z).height -
     hole.terrain.sample(ball.position.x,ball.position.z).height)/FOOT)
   const locked = swing.stage !== 'idle'
-  const arrow = (mode: 'aim' | 'club', dir: number, label: string) =>
-    <button aria-label={label} title={label} disabled={locked} onClick={() => change(game,mode,dir)}>
-      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+  const arrow = (mode: 'aim' | 'club', dir: number, label: string, key: string) =>
+    <button aria-label={label} title={label+" ("+key+")"} aria-keyshortcuts={key} disabled={locked} onClick={() => change(game,mode,dir)}>
+      <kbd aria-hidden="true">{key}</kbd>
+      <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
         <path d="M7 3l7 7-7 7" transform={dir<0 ? 'rotate(180 10 10)' : undefined} stroke="currentColor" strokeWidth="2" fill="none"/>
       </svg>
     </button>
@@ -65,29 +66,29 @@ export function Controls({ game, state }: { game: Game; state: GameState }) {
   return <section className="controls plate">
     <div className="setup">
       <div className="club">
-        {arrow('club',-1,'Previous club (Q)')}
+        {arrow('club',-1,'Previous club','Q')}
         <div><strong>{club.name}</strong><span>{putt ? 'Roll' : 'Carry'} · {display(putt?state.estimate.total:state.estimate.carry,putt)}</span></div>
-        {arrow('club',1,'Next club (E)')}
+        {arrow('club',1,'Next club','E')}
       </div>
       <div><small>To pin</small><b>{display(distance(ball.position,hole.pin))}</b>
         <span>{elevation ? (elevation>0 ? '+' : '')+elevation+' ft' : 'Level'}</span></div>
       <div><small>Lie</small><b>{ball.surface}</b></div>
-      <div><small>Shot</small><b>{swing.shotType}</b><span>{!shot.shape?'Straight':shot.shape<0?'Draw':'Fade'}</span></div>
+      <button className="cycle-shot" aria-label="Change shot type" aria-keyshortcuts="C" onClick={game.cycleShot} disabled={locked}>
+        <b>{swing.shotType} <kbd>C</kbd></b>
+        {!putt&&<span>{!shot.shape?'Straight':shot.shape<0?'Draw':'Fade'}</span>}
+      </button>
     </div>
     <div className="adjust">
-      {locked ? <button className="cancel" onClick={game.cancelSwing}>Cancel swing · Esc</button> : <>
-        {arrow('aim',-1,'Aim left')}
-        <button title="Aim at flag" aria-label="Aim at flag" onClick={() => game.configure({bearing:pin})}>
-          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7">
-            <circle cx="10" cy="10" r="7"/><path d="M10 0v6m0 8v6M0 10h6m8 0h6"/>
-          </svg>
-          {Math.abs(aim)<.01 ? 'Aim' : Math.abs(aim).toFixed(2)+'° '+(aim<0?'L':'R')}
+      {locked ? <button className="cancel" aria-keyshortcuts="Escape" onClick={game.cancelSwing}>Cancel swing <kbd>Esc</kbd></button> : <>
+        {arrow('aim',-1,'Aim left','A')}
+        <button title="Reset aim (R)" aria-label="Reset aim" aria-keyshortcuts="R" onClick={game.resetAim}>
+          <kbd>R</kbd>Aim{Math.abs(aim)>=.01&&<span>{Math.abs(aim).toFixed(1)}°{aim<0?'L':'R'}</span>}
         </button>
-        {arrow('aim',1,'Aim right')}
-        <label>Target <input type="range" min={Math.ceil(100*MIN_PRESS_MS*MAX_POWER/swing.backswingMs)}
+        {arrow('aim',1,'Aim right','D')}
+        <label><span>Target</span><kbd title="Shorter target">S</kbd><input type="range" min={Math.ceil(100*MIN_PRESS_MS*MAX_POWER/swing.backswingMs)}
           max={Math.round(100*MAX_POWER)} aria-label="Target power" onPointerUp={e => e.currentTarget.blur()}
           value={Math.round(shot.power*100)} onChange={e => game.configure({power:+e.target.value/100})}/>
-          <b>{Math.round(shot.power*100)}%</b></label>
+          <kbd title="Longer target">W</kbd><b>{Math.round(shot.power*100)}%</b></label>
       </>}
     </div>
   </section>

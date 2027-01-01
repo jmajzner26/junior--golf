@@ -5,7 +5,7 @@ import { bestScore } from '../engine/records.ts'
 import { bindSwingInput } from '../engine/swingInput.ts'
 import { mountView as demoView } from '../engine/demo/view.ts'
 import { display, distance } from '../shared/units.ts'
-import { type Scores, record, signed, totals } from '../career/round.ts'
+import { type Scores, record, resultName, signed, totals } from '../career/round.ts'
 import { Controls, useKeys } from './Controls.tsx'
 import { HoleMap } from './HoleMap.tsx'
 import { SwingDial } from './SwingDial.tsx'
@@ -48,7 +48,26 @@ export function Hud({ game: initial, mountView = demoView, position, exit, caree
   const left = display(distance(ball.position,hole.pin))
   const relative = eventScore ?? totals(course.holes,scores).relative
 
+  const nextAction=nextHole?'Next hole':careerRound?'Return to career':
+    course.holes.indexOf(hole)<course.holes.length-1?'Next hole':'Play again'
   useKeys(game,card || error)
+  // New navigation shortcuts activate the same buttons as touch and mouse.
+  // Only the open dialog gets shortcuts when it has the player's focus.
+  useEffect(()=>{
+    function navigate(e:KeyboardEvent){
+      if(e.repeat||e.isComposing||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||
+        !(e.target instanceof Element)||e.target.closest('input,select,textarea,[contenteditable=true]'))return
+      const key=e.code.slice(3)
+      if(!e.code.startsWith('Key')||!['H','I','J','L','N','T'].includes(key))return
+      const scope=document.querySelector('dialog[open]')??root.current
+      const button=scope?.querySelector<HTMLButtonElement>('button[aria-keyshortcuts="'+key+'"]:enabled')
+      if(!button)return
+      e.preventDefault()
+      button.click()
+    }
+    window.addEventListener('keydown',navigate)
+    return ()=>window.removeEventListener('keydown',navigate)
+  },[])
   useEffect(() => {
     if (!card && !error) return bindSwingInput(game,root.current!)
   }, [game,card,error])
@@ -75,7 +94,7 @@ export function Hud({ game: initial, mountView = demoView, position, exit, caree
     save()
     const done = game.on('holeCompleted',result => {
       setScores(prev => record(prev,result))
-      setCard(true)
+      setCard(false)
       save(result.strokes)
     })
     const reset = game.on('restarted',() => {
@@ -98,26 +117,24 @@ export function Hud({ game: initial, mountView = demoView, position, exit, caree
     }
   }
 
-  return <main className="d1" ref={root}>
+  return <main className="d1" ref={root} data-phase={phase} data-swinging={!idle}>
     <div className="course-scene" ref={host} data-swing=""/>
     {saveWarning && <div className="save-warning plate" role="alert">Autosave failed · Keep this tab open</div>}
-    {exit && <button className="plate leave" disabled={careerRound && !error && !idle && !complete}
+    {exit && <button className="plate leave" aria-label={careerRound?'Career':'Menu'} aria-keyshortcuts="L" disabled={careerRound && !error && !idle && !complete}
       onClick={()=>{
         if(inTournament && !complete && strokes>0 && !window.confirm('Leave this hole? Only completed holes are saved.'))return
         exit()
-      }}>{careerRound ? 'Career' : 'Menu'}</button>}
+      }}>{careerRound ? 'Career' : 'Menu'} <kbd aria-hidden="true">L</kbd></button>}
     <div className="pin-tag plate" ref={label}><i/> {left}</div>
     {error ? <div role="alert" className="plate">Enable WebGL 2 and reload to play.</div> : <>
       {rangeClubs?<aside className="scorebug plate" aria-live="polite">
         <span className="event">Driving range · {strokes} {strokes===1?'ball':'balls'}</span>
         <span className="player"><strong>{rangeClubs.length===3?'Challenge complete':'Center lane'}</strong><b>{rangeClubs.length}/3</b></span>
         <span className="hole-line">{rangeClubs.length===3?'+2 confidence · '+rangeClubs.join(' / '):'50+ yd · '+(rangeClubs.length?'Landed '+rangeClubs.join(' / '):'3 different clubs')}</span>
-      </aside>:<button className="scorebug plate" aria-label="Open scorecard" title="Scorecard"
+      </aside>:<button className="scorebug plate" aria-label="Open scorecard" aria-keyshortcuts="H" title="Scorecard (H)"
         disabled={!idle} onClick={() => setCard(true)}>
-        <span className="event"><em>ROAD TO <b>D1</b></em><span>{tournament?.name ?? course.name}</span>
-          <svg viewBox="0 0 20 16" width="17" height="14" stroke="currentColor" fill="none" strokeWidth="1.5">
-            <path d="M1 1h18v14H1zM1 6h18M1 11h18M8 6v9M14 6v9"/>
-          </svg></span>
+        <span className="event"><span>{tournament?.name ?? course.name}</span>
+          <span className="score-hint">Scorecard <kbd>H</kbd></span></span>
         <span className="player"><small>{position ?? (tournament ? 'Pos —' : 'Practice')}</small>
           <strong>{golfer.name}</strong><b>{signed(relative)}</b></span>
         <span className="hole-line"><span>Hole <b>{String(hole.number).padStart(2,'0')}</b></span>
@@ -125,12 +142,13 @@ export function Hud({ game: initial, mountView = demoView, position, exit, caree
           <span>{complete ? 'Final' : 'Shot'} <b>{strokes + Number(phase==='ready')}</b></span></span>
       </button>}
       <Conditions weather={weather} heading={shot.bearing}/>
-      {!careerRound && <button className="restart plate" title="Restart hole" aria-label="Restart hole" onClick={game.restart}>
-        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" strokeWidth="2">
-          <path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/>
-        </svg>
+      {!careerRound && !complete && <button className="restart plate" title="Restart hole (T)" aria-label="Restart hole" aria-keyshortcuts="T"
+        disabled={!idle||phase!=='ready'} onClick={()=>{
+          if(!strokes||window.confirm('Restart this hole and clear its strokes?'))game.restart()
+        }}>
+        Restart <kbd>T</kbd>
       </button>}
-      <HoleMap {...state}/>
+      {!complete && <HoleMap {...state}/>}
       {phase === 'ready' && <>
         {idle && !card && <div className="match-setup">
           <ShotPanel game={game}/>
@@ -156,10 +174,14 @@ export function Hud({ game: initial, mountView = demoView, position, exit, caree
       {phase === 'moving' && <div className="live-shot plate" role="status">
         {swing.strike && <b>{swing.strike.grade} · {swing.strike.shape}</b>}
         {ball.motion === 'roll' ? 'Rolling' : 'In flight'} · {left} to pin
-        <button className="skip-flight" onClick={()=>game.advance(90)}>Skip flight</button>
+        <button className="skip-flight" aria-keyshortcuts="Space" onClick={()=>game.advance(90)}>Skip flight <kbd aria-hidden="true">Space</kbd></button>
       </div>}
-      {complete && !card && <button className="live-shot primary" onClick={() => setCard(true)}>View scorecard</button>}
-      {card && <Scorecard saveWarning={saveWarning} round={round} continuing={!!nextHole} state={state} scores={scores} best={best} next={next} careerRound={careerRound} close={() => setCard(false)}/>}
+      {complete && !card && <section className="hole-finish plate" aria-label="Hole result">
+        <div role="status"><small>Hole {hole.number} · {strokes} {strokes===1?'stroke':'strokes'}</small>
+          <strong>{resultName(strokes,hole.par)}</strong></div>
+        <button className="primary" aria-keyshortcuts="N" onClick={next}>{nextAction} <kbd aria-hidden="true">N</kbd></button>
+      </section>}
+      {card && <Scorecard saveWarning={saveWarning} round={round} nextAction={nextAction} state={state} scores={scores} best={best} next={next} close={() => setCard(false)}/>}
     </>}
   </main>
 }

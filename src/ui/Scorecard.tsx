@@ -3,7 +3,6 @@ import { layout } from '../data/fields.ts'
 import type { EventSpec } from '../data/career.ts'
 import type { GameState, Hole } from '../shared/index.ts'
 import { resultName, signed, totals, type Scores } from '../career/round.ts'
-import { Feedback } from './Telemetry.tsx'
 
 export interface RoundCard {spec:EventSpec;scores:number[]}
 function Nine({ holes, scores, label }: { holes: readonly Hole[]; scores: Scores; label: string }) {
@@ -23,11 +22,10 @@ function Nine({ holes, scores, label }: { holes: readonly Hole[]; scores: Scores
   </table>
 }
 
-export function Scorecard({ state, scores, close, next, best, careerRound, continuing, round, saveWarning }: {
+export function Scorecard({ state, scores, close, next, best, nextAction, round, saveWarning }: {
   saveWarning?: boolean
   round?: RoundCard
-  continuing?: boolean
-  careerRound?: boolean
+  nextAction: string
   state: GameState; scores: Scores; close: () => void; next: () => void; best?: number | null
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -36,7 +34,7 @@ export function Scorecard({ state, scores, close, next, best, careerRound, conti
     dialog.showModal()
     return () => dialog.close()
   }, [])
-  const { course, hole, golfer, phase, strokes, lastShot } = state
+  const { course, hole, golfer, phase, strokes } = state
   const complete = phase === 'complete'
   let holes=course.holes
   if(round){
@@ -55,17 +53,16 @@ export function Scorecard({ state, scores, close, next, best, careerRound, conti
     <header>
       <div><small>{course.name} · Hole {hole.number}</small>
         <h2>{complete ? resultName(strokes,hole.par) : 'Scorecard'}</h2></div>
-      <button aria-label="Close scorecard" onClick={close}>×</button>
+      <button aria-label="Close scorecard" title="Close (H or Esc)" aria-keyshortcuts="H" onClick={close}>Close <kbd>H</kbd></button>
     </header>
     <div className="round-line"><b>{golfer.name}</b>
-      <span>{total.strokes} strokes &nbsp; · &nbsp; {signed(total.relative)}</span></div>
+      <span>{total.strokes} {total.strokes===1?'stroke':'strokes'} &nbsp; · &nbsp; {signed(total.relative)}</span></div>
     <Nine holes={holes.slice(0,9)} scores={scores} label={holes.length < 9 ? 'Total' : 'Out'}/>
     {holes.length > 9 && <Nine holes={holes.slice(9,18)} scores={scores} label="In"/>}
-    {lastShot && <Feedback result={lastShot} pin={hole.pin}/>}
     <footer>
       <span>{saveWarning ? 'Autosave failed · Keep this tab open' : best === null ? 'Practice save unavailable' : best ? 'Hole best · ' + best : ''}</span>
-      <button className="primary" onClick={complete ? next : close}>
-        {complete ? continuing ? 'Next hole' : careerRound ? 'Return to career' : holes.indexOf(hole) < holes.length - 1 ? 'Next hole' : 'Play again' : 'Resume'}
+      <button className="primary" aria-keyshortcuts={complete?'N':'Escape'} onClick={complete ? next : close}>
+        {complete?nextAction:'Resume'} <kbd aria-hidden="true">{complete?'N':'Esc'}</kbd>
       </button>
     </footer>
   </dialog>

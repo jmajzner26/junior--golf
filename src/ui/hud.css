@@ -91,12 +91,10 @@
 .d1 .scorecard {width:min(94vw,630px); padding:clamp(12px,3vw,28px); background:#091e30; border-top:4px solid var(--gold); max-height:94dvh; animation:reveal .26s ease-out}
 .d1 dialog::backdrop {background:#03142289; backdrop-filter:blur(5px)}
 .d1 .scorecard header, .d1 .scorecard footer, .d1 .round-line {display:flex; align-items:center; justify-content:space-between; gap:8px}
-.d1 .scorecard header button {font-size:26px; width:36px; height:36px}
+.d1 .scorecard header button {padding:0 9px; font-size:13px; white-space:nowrap; height:36px}
 .d1 h2 {margin:4px 0 0; font-size:25px}
 .d1 .scorecard footer {margin-top:18px; color:var(--soft)}
 .d1 .scorecard footer button {color:white}
-.d1 .scorecard .feedback {margin-top:18px}
-.d1 .scorecard dl {grid-template-columns:repeat(4,1fr)}
 .d1 .round-line {background:var(--green); margin-top:17px; padding:10px 12px}
 .d1 table {width:100%; color:white; border-collapse:collapse; text-align:center; margin-top:10px; font-size:14px}
 .d1 th, .d1 td {height:35px; border:1px solid var(--line)}
@@ -133,7 +131,6 @@
   .d1 .setup {padding:6px 0}
   .d1 .setup span, .d1 .adjust label {font-size:11px}
   .d1 .adjust label {padding:0 7px; gap:4px}
-  .d1 kbd {display:none}
 }
 @media(max-width:680px) and (min-height:481px) {
   .d1 .controls {width:calc(100% - 18px); left:50%}
@@ -150,7 +147,6 @@
   .d1 dt {font-size:9px; letter-spacing:0}
 }
 @media(max-width:550px) {
-  .d1 .scorecard dl {grid-template-columns:repeat(2,1fr)}
   .d1 table {font-size:11px}
   .d1 .mark {width:17px; height:17px}
   .d1 .adjust button:nth-child(2) {min-width:70px}

@@ -43,11 +43,11 @@ export function cameraControls(host:HTMLElement,rig:CameraRig,game:Game,openPlay
   }
   @keyframes mapFade{from{opacity:0}to{opacity:1}}
   </style><div class="mapInfo"><b>HOLE OVERVIEW</b><span>● Ball</span><b>◎ Target</b><span>M to return</span></div><nav aria-label="Camera views">
-  <button title="Sky View (V)" aria-label="Sky View" aria-keyshortcuts="V"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M2 15l10 5 10-5M2 11l10 5 10-5M7 8l5-5 5 5M12 3v9"/></svg><span>Sky View</span></button>
+  <button title="Sky View (V)" aria-label="Sky View" aria-keyshortcuts="V"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M2 15l10 5 10-5M2 11l10 5 10-5M7 8l5-5 5 5M12 3v9"/></svg><kbd>V</kbd><span>Sky View</span></button>
   <button title="Inspect landing area (F)" aria-label="Target inspection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M5 20V3l13 4-13 5M2 21h6"/></svg><kbd>F</kbd><span>Target</span></button>
-  <button title="Entire hole (M)" aria-label="Course overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg><kbd>M</kbd><span>Overview</span></button>
+  <button title="Entire hole (M)" aria-label="Course overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg><kbd>M</kbd><span>Map</span></button>
   <button title="Broadcast coverage (B)" aria-label="Broadcast camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M3 6h13v12H3zM16 10l5-3v10l-5-3"/></svg><kbd>B</kbd><span>TV</span></button>
-  <button title="Graphics and sound (G)" aria-label="Graphics and sound settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9M13 5v4h4V5zM7 15v4h4v-4z"/></svg></button>
+  <button title="Graphics and sound (G)" aria-label="Graphics and sound settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9M13 5v4h4V5zM7 15v4h4v-4z"/></svg><kbd>G</kbd><span>Graphics</span></button>
   <button title="Customize golfer (P)" aria-label="Customize golfer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M7 20H3v-2a6 6 0 0 1 6-5h6a6 6 0 0 1 6 5v2h-4M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M7 6h12"/></svg><kbd>P</kbd><span>Golfer</span></button></nav>
   <section hidden><strong>COURSE VIEW</strong>
   <label>Graphics<select><option>Low</option><option>Medium</option><option selected>High</option><option>Ultra</option></select></label>
@@ -59,6 +59,11 @@ export function cameraControls(host:HTMLElement,rig:CameraRig,game:Game,openPlay
   <small>Sky and light affect appearance only. TV follows your next shot. V for Sky View, F for Target, M for Overview. Esc returns to play.</small></section>`
   host.append(root)
   const buttons=Array.from(root.querySelectorAll('button'))
+  const shortcuts=buttons.map(button=>{
+    const key=button.querySelector('kbd')!.textContent!
+    button.setAttribute('aria-keyshortcuts',key)
+    return 'Key'+key
+  })
   const panel=root.querySelector('section')!
   const [quality,light,sky]=root.querySelectorAll('select')
   const [fall,grid,tracer]=root.querySelectorAll('input')
@@ -89,6 +94,7 @@ export function cameraControls(host:HTMLElement,rig:CameraRig,game:Game,openPlay
   }
   function choose(action:typeof actions[number]){
     const s=game.store.getState()
+    if(s.phase==='complete')return
     if(action==='golfer'){panel.hidden=true;rig.view='play';openPlayer()}
     else if(action==='settings')panel.hidden=!panel.hidden
     else{
@@ -113,9 +119,14 @@ export function cameraControls(host:HTMLElement,rig:CameraRig,game:Game,openPlay
       if(e.code==='Escape')choose('play')
       return
     }
-    const i=['KeyV','KeyF','KeyM','KeyB','KeyG','KeyP','Escape'].indexOf(e.code)
+    if(e.code==='Space'&&!panel.hidden){
+      e.preventDefault()
+      choose('play')
+      return
+    }
+    const i=e.code==='Escape'?shortcuts.length:shortcuts.indexOf(e.code)
     if(i>=0&&!e.repeat)choose(actions[i])
-    if(e.code==='Space'){panel.hidden=true;rig.view='play'}
+    if(e.code==='Space'||e.code==='KeyI'||e.code==='KeyJ'){panel.hidden=true;rig.view='play'}
   }
   window.addEventListener('keydown',keyboard,true)
   return {quality,light,sky,fall,grid,tracer,sync,dispose(){

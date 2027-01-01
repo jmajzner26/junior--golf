@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore } from 'zustand'
 import type { Game } from '../game.ts'
 import type { ShotType } from '../../shared/index.ts'
@@ -14,6 +14,27 @@ export function ShotPanel({game}:{game:Game}) {
   const {shot,swing,estimate:e,putting,lastShot}=s
   const [history,setHistory]=useState(false)
   const [expanded,setExpanded]=useState(false)
+  useEffect(()=>{
+    if(!expanded)return
+    function dismiss(e:KeyboardEvent){
+      if(document.querySelector('dialog[open]')||e.repeat)return
+      if(e.altKey||e.metaKey||e.ctrlKey||e.isComposing)return
+      if(e.code==='Space' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement)){
+        e.preventDefault()
+        setExpanded(false)
+      }
+      if(['Escape','KeyV','KeyM','KeyG','KeyF','KeyP','KeyB'].includes(e.code))setExpanded(false)
+    }
+    function outside(e:PointerEvent){
+      if(e.target instanceof Element&&!e.target.closest('.match-setup,.last-shot'))setExpanded(false)
+    }
+    window.addEventListener('keydown',dismiss,true)
+    window.addEventListener('pointerdown',outside,true)
+    return ()=>{
+      window.removeEventListener('keydown',dismiss,true)
+      window.removeEventListener('pointerdown',outside,true)
+    }
+  },[expanded])
   const putt=swing.shotType==='putt'
   const increment=putt?FOOT/2:YARD
   const targetLabel=putt?(e.targetDistance/FOOT).toFixed(1)+' ft':display(e.targetDistance,false)
@@ -27,28 +48,29 @@ export function ShotPanel({game}:{game:Game}) {
   function control(key:'shape'|'trajectory'|'backspin',title:string,low:string,high:string) {
     const value=Math.round(100*(shot[key]??0))
     return <label className="intent">
-      <span>{title}<b>{value===0?(key==='shape'?'Straight':'Stock'):(value<0?low:high)+' '+Math.abs(value)+'%'}</b></span>
+      <span>{title}{key==='shape'&&<i className="shape-keys"><kbd>Z</kbd> <kbd>X</kbd></i>}<b>{value===0?(key==='shape'?'Straight':'Stock'):(value<0?low:high)+' '+Math.abs(value)+'%'}</b></span>
       <input type="range" aria-label={title} min="-100" max="100" step="10" value={value}
         onChange={event=>game.configure({[key]:Number(event.target.value)/100})}
         onPointerUp={event=>event.currentTarget.blur()}/>
     </label>
   }
   return <>
-    <button className="glass open-plan" onClick={()=>setExpanded(!expanded)}>
-      {expanded?'Close':names[swing.shotType]+' · '+targetLabel}
+    <button className="glass open-plan" aria-keyshortcuts="I" aria-expanded={expanded}
+      onClick={()=>{setHistory(false);setExpanded(!expanded)}}>
+      {expanded?'Close':'Setup'} <kbd>I</kbd>
     </button>
     <aside className={'planner glass'+(expanded?' expanded':'')}>
       <div className="plan-tabs"><b>Shot setup</b>{lastShot &&
-        <button onClick={()=>setHistory(!history)}>{history?'Back to setup':'Last shot'}</button>}</div>
+        <button aria-keyshortcuts="J" onClick={()=>{setExpanded(true);setHistory(!expanded||!history)}}>{history?'Setup':'Last shot'} <kbd>J</kbd></button>}</div>
       {history && lastShot ? <Report game={game} result={lastShot}/> : <>
-        <select aria-label="Shot type" value={swing.shotType}
+        <div className="plan-type"><select aria-label="Shot type" value={swing.shotType}
           onChange={event=>{game.changeType(event.target.value as ShotType);event.target.blur()}}>
           {shotTypes.map(type=><option key={type} value={type}>{names[type]}</option>)}
-        </select>
+        </select><kbd>C</kbd></div>
         <div className="range-control">
-          <button aria-label="Shorter target" onClick={()=>game.targetDistance(e.targetDistance-increment)}>−</button>
+          <button aria-keyshortcuts="S" aria-label="Shorter target" onClick={()=>game.targetDistance(e.targetDistance-increment)}>− <kbd>S</kbd></button>
           <div><small>Target</small><b>{targetLabel}</b></div>
-          <button aria-label="Longer target" onClick={()=>game.targetDistance(e.targetDistance+increment)}>+</button>
+          <button aria-keyshortcuts="W" aria-label="Longer target" onClick={()=>game.targetDistance(e.targetDistance+increment)}>+ <kbd>W</kbd></button>
         </div>
         {!e.reachable && <small className="warning">Closest available distance</small>}
         <dl>{stats.map(([name,value])=><div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
@@ -69,7 +91,7 @@ export function ShotPanel({game}:{game:Game}) {
           {control('trajectory','Flight','Low','High')}
           {control('backspin','Backspin','Less','More')}
         </>}
-        <button className="reset-line" onClick={game.resetAim}>Reset aim <kbd>R</kbd></button>
+        <button className="reset-line" aria-keyshortcuts="R" onClick={game.resetAim}>Reset aim <kbd>R</kbd></button>
       </>}
     </aside>
   </>

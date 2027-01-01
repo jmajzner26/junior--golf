@@ -48,6 +48,6 @@ export function SwingDial({ swing, target, press }: {
         <text x="84" y="61" fontSize="10" fill="#ffa87b">MAX</text>
       </g>
     </svg>
-    <button className="primary" data-swing="" onClick={e => { if (!e.detail) press() }}>{label} <kbd>Space</kbd></button>
+    <button className="primary" aria-keyshortcuts="Space" data-swing="" onClick={e => { if (!e.detail) press() }}>{label} <kbd>Space</kbd></button>
   </section>
 }
