@@ -27,6 +27,39 @@ export function tailor(rows:Row[],n=24){
   g.computeVertexNormals()
   return g
 }
+// Subdivide between cut lines so creases can run diagonally around the
+// body without adding joints or changing the position of a cuff.
+function fabric(rows:Row[],folds:number[]){
+  const fine:Row[]=[]
+  for(let i=1;i<rows.length;i++){
+    const [y,x,z,dx=0]=rows[i-1],[h,a,b,offset=0]=rows[i]
+    const steps=Math.ceil((h-y)/.011)
+    for(let j=0;j<steps;j++){
+      const t=j/steps
+      fine.push([y+t*(h-y),x+t*(a-x),z+t*(b-z),dx+t*(offset-dx)])
+    }
+  }
+  fine.push(rows[rows.length-1])
+  const n=32,g=tailor(fine,n),p=g.getAttribute('position')
+  const ao=new Float32Array(p.count)
+  for(let i=0;i<p.count;i++){
+    const a=(i%n)*2*Math.PI/n,y=p.getY(i)
+    let relief=.0015*Math.sin(a*7+y*13),shade=1
+    for(const h of folds){
+      const d=y-h+.009*Math.cos(3*a+h*26)+.019*Math.sin(a+h*16)
+      const trough=Math.exp(-((d/.012)**2))
+      relief+=.003*Math.exp(-(((d-.018)/.014)**2))-.002*trough
+      shade-=.14*trough
+    }
+    const t=(y-fine[0][0])/(fine[fine.length-1][0]-fine[0][0])
+    relief*=T.MathUtils.smoothstep(Math.min(t,1-t),0,.06)
+    p.setXYZ(i,p.getX(i)+Math.cos(a)*relief,y,p.getZ(i)+Math.sin(a)*relief)
+    ao[i]=shade*(.89+.11*Math.abs(Math.cos(a)))*(i%n===8||i%n===24?.88:1)
+  }
+  g.setAttribute('shade',new T.BufferAttribute(ao,1))
+  return g
+}
+
 export function rounded(x:number,y:number,z:number,r:number){
   return new RoundedBoxGeometry(x,y,z,2,r)
 }
@@ -60,12 +93,14 @@ export function golferModel(look:Look){
   const pos:number[]=[],rgb:number[]=[],indices:number[]=[],bi:number[]=[],weights:number[]=[]
   function sew(b:T.Bone,g:T.BufferGeometry,hex:number,blend?:(y:number)=>number){
     const p=g.getAttribute('position'),c=new T.Color(hex),offset=pos.length/3
+    const shade=g.getAttribute("shade")
     const a=bones.indexOf(b),other=bones.indexOf(b.parent as T.Bone)
     const origin=b.getWorldPosition(new V())
     for(let i=0;i<p.count;i++){
       const y=p.getY(i),amount=blend?blend(y):0
       pos.push(origin.x+p.getX(i),origin.y+y,origin.z+p.getZ(i))
-      rgb.push(c.r,c.g,c.b)
+      const light=shade?.getX(i)??1
+      rgb.push(c.r*light,c.g*light,c.b*light)
       bi.push(a,Math.max(0,other),0,0)
       weights.push(1-amount,amount,0,0)
     }
@@ -85,6 +120,7 @@ export function golferModel(look:Look){
   const navy=0x142537,white=0xf6f6ed,gold=0xfac26a
   const pants=[0xd9c6a7,0x22334c,0xcac5b8,0x1c354a][look.bottom]
   const shorts=look.bottom>=2
+  const trouser=(rows:Row[],folds:number[])=>shorts?tailor(rows):fabric(rows,folds)
   const zip=look.top===1
   const trimColor=look.color===3?navy:white
   const ring=(b:T.Bone,color:number,y:number,x:number,z:number,h:number)=>
@@ -95,9 +131,9 @@ export function golferModel(look:Look){
   ring(pelvis,navy,.075,.112*size,.152*size,.037)
   trim(pelvis,0xc4cdd2,.113*size,.076,0,.009,.029,.052)
   for(const side of [-1,1])trim(pelvis,pants,.089*size,.076,side*.094*size,.015,.045,.013)
-  sew(chest,tailor([[-.242,.104,.142],[-.209,.119,.157],[-.189,.113,.15],[-.15,.108,.145],
+  sew(chest,fabric([[-.242,.104,.142],[-.209,.119,.157],[-.189,.113,.15],[-.15,.108,.145],
     [-.089,.11,.146],[-.025,.116,.156],[.043,.127,.174],[.11,.128,.188],[.151,.109,.191],[.18,.088,.15],[.207,.064,.069]]
-    .map(([y,x,z])=>[y,x*size,z*size])),shirt,y=>T.MathUtils.smoothstep(-y,.025,.218))
+    .map(([y,x,z])=>[y,x*size,z*size]),[-.202,-.155,-.106,.119]),shirt,y=>T.MathUtils.smoothstep(-y,.025,.218))
   oval(neck,skin,.006,.043,0,.059,.108,.061)
   ring(chest,shirt,.21,.076,.081,zip?.085:.046)
   ring(chest,trimColor,zip?.25:.231,.077,.082,.005)
@@ -148,11 +184,11 @@ export function golferModel(look:Look){
   }
   for(const {sign,upper,elbow,hand,hip,knee,foot} of limbs){
     const muscle=size*.97
-    oval(upper,shirt,0,0,0,.067*size,.061,.065*size)
+    oval(upper,shirt,0,0,0,.066*size,.051,.063*size)
     const sleeve=zip?shirt:skin
     const smooth=(y:number)=>.42*T.MathUtils.smoothstep(y,-.065,.011)
     sew(upper,tailor([[-.33,.038,.038],[-.28,.045,.044],[-.188,.054,.052],[-.106,.055,.055],[.008,.057,.055]].map(([y,x,z])=>[y,x*muscle,z*muscle])),sleeve)
-    sew(upper,tailor([[-.183,.059,.059],[-.137,.066,.063],[-.063,.069,.068],[0,.067,.065],[.039,.052,.049],[.058,.024,.023]].map(([y,x,z])=>[y,x*size,z*size])),shirt,smooth)
+    sew(upper,fabric([[-.183,.059,.059],[-.137,.066,.063],[-.063,.069,.068],[0,.067,.065],[.032,.052,.049],[.046,.024,.023]].map(([y,x,z])=>[y,x*size,z*size]),[-.139,-.052]),shirt,smooth)
     if(!zip)ring(upper,trimColor,-.169,.062*size,.062*size,.006)
     oval(elbow,sleeve,0,0,0,.043*size,.044,.043*size)
     sew(elbow,tailor([[-.296,.027,.026],[-.251,.031,.029],[-.14,.041,.039],[-.077,.048,.045],[-.026,.045,.041],[.014,.038,.038]].map(([y,x,z])=>[y,x*muscle,z*muscle])),sleeve,smooth)
@@ -165,11 +201,11 @@ export function golferModel(look:Look){
     oval(hand,palm,-.028,-.008,-.005,.014,.041,.018,.28)
     if(glove)trim(hand,shirt,.032,.012,.014,.008,.02,.021)
     const leg=shorts?skin:pants
-    sew(hip,tailor([[-.46,.054,.051],[-.404,.06,.057],[-.3,.069,.067],[-.179,.081,.076],[-.063,.091,.08],[.03,.094,.077]].map(([y,x,z])=>[y,x*size,z*size])),leg)
+    sew(hip,trouser([[-.46,.054,.051],[-.404,.06,.057],[-.3,.069,.067],[-.179,.081,.076],[-.063,.091,.08],[.03,.094,.077]].map(([y,x,z])=>[y,x*size,z*size]),[-.382,-.335,-.105]),leg)
     if(shorts)sew(hip,tailor([[-.367,.081,.078],[-.317,.083,.077],[-.14,.097,.082],[.036,.105,.081]].map(([y,x,z])=>[y,x*size,z*size])),pants)
     oval(knee,leg,.008,0,0,.056*size,.055,.052*size)
-    sew(knee,tailor([[-.432,.041,.038],[-.393,.045,.04],[-.34,.042,.04],[-.242,.047,.043],[-.135,.062,.055],[-.056,.057,.052],[.016,.052,.051]]
-      .map(([y,x,z])=>[y,x*size,z*size,y<-.06?-.008:0])),leg,smooth)
+    sew(knee,trouser([[-.432,.041,.038],[-.393,.045,.04],[-.34,.042,.04],[-.242,.047,.043],[-.135,.062,.055],[-.056,.057,.052],[.016,.052,.051]]
+      .map(([y,x,z])=>[y,x*size,z*size,y<-.06?-.008:0]),[-.381,-.331,-.088,-.046]),leg,smooth)
     if(shorts)ring(knee,white,-.383,.048,.046,.109)
     trim(foot,navy,.055,-.062,0,.273,.025,.108,.012)
     trim(foot,white,.056,-.047,0,.276,.024,.111,.011)
@@ -193,6 +229,7 @@ export function golferModel(look:Look){
   body.add(pelvis)
   body.bind(new T.Skeleton(bones))
   body.frustumCulled=false
+  body.receiveShadow=true
   body.castShadow=true
   return {body,pelvis,spine,chest,neck,head,limbs,size}
 }

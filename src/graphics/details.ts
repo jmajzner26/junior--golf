@@ -129,19 +129,6 @@ export function details(scene:T.Scene,cast:Cast,layout?:Layout){
     scene.add(wall)
   }
   const ground=new T.MeshLambertMaterial({color:links?0x9b974f:0x45622e,side:T.DoubleSide})
-  for(const sign of [-1,1]){
-    const pos=[],indices=[]
-    for(let s=-32;s<=end;s+=.5){
-      const i=pos.length/3,y=fields(sign*56,s)(0)
-      pos.push(sign*56,y,-s,sign*90,y,-s,sign*225,links?layout!.waterLevel-13:ridge?y+39:y+4*Math.sin(s*.1),-s)
-      if(s<end)for(const j of [i,i+1])indices.push(j,j+1,j+3,j+1,j+4,j+3)
-    }
-    const geo=new T.BufferGeometry()
-    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-    geo.setIndex(indices)
-    geo.computeVertexNormals()
-    scene.add(new T.Mesh(geo,ground))
-  }
   const floor=new T.Mesh(new T.PlaneGeometry(950,1050),ground)
   floor.rotation.x=-Math.PI/2
   floor.position.set(0,layout?-54:-4,-length/2)
@@ -151,6 +138,7 @@ export function details(scene:T.Scene,cast:Cast,layout?:Layout){
     ocean.position.set(465,layout!.waterLevel-.5,-length/2)
     scene.add(ocean)
   }
+  floor.name='surrounds'
   scene.add(floor)
   const material=new T.MeshLambertMaterial()
   batch.forEach((items,k)=>{
@@ -158,15 +146,40 @@ export function details(scene:T.Scene,cast:Cast,layout?:Layout){
     items.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,c)})
     scene.add(m)
   })
-  for(let layer=0;layer<(links||palm?0:3);layer++){
-    const geo=new T.CylinderGeometry(302+layer*48,304+layer*48,1,320,1,true)
-    const p=geo.getAttribute('position')
-    for(let i=0;i<p.count;i++){
-      const a=Math.atan2(p.getZ(i),p.getX(i))
-      p.setY(i,p.getY(i)>0?(ridge?2.25:1)*(23+layer*21+9*Math.sin(9*a+layer)+5*Math.cos(23*a)+2*r()):-70)
+  // Fold several slopes into the skyline. Shared samples at the seam keep
+  // the backdrop continuous even on holes facing away from the clubhouse.
+  if(links||palm)return
+  for(let layer=0;layer<3;layer++){
+    const steps=640,rows=12
+    const geo=new T.BufferGeometry(),positions=[],colors=[],indices=[]
+    const rock=new T.Color(ridge?0x596576:0x415d61)
+    const forest=new T.Color(ridge?0x213f40:0x354f41)
+    const snow=new T.Color(0xeff5ff)
+    const haze=new T.Color(0x94b8ce)
+    for(let i=0;i<=steps;i++){
+      const a=2*Math.PI*i/steps
+      const height=(ridge?1.96:1)*(22+layer*20+10*Math.sin(a*9+layer*3)
+        +6*Math.cos(a*23+layer)+2.8*Math.cos(a*47)+1.25*Math.sin(a*133+layer))
+      for(let j=0;j<=rows;j++){
+        const t=j/rows,b=a+.035*Math.sin(3*a+4*t)+.008*Math.sin(11*a+t*6)
+        const folds=Math.sin(28*b+layer)+.62*Math.cos(54*b)+.28*Math.cos(136*b)+.19*Math.sin(215*b)
+        const radius=265+layer*48+t*79+folds*(ridge?11:5)
+        const y=j===0?-61:height*t+folds*t*(ridge?4:1.2)+Math.sin(a*277+j*7)*t*(ridge?3:.6)
+        positions.push(radius*Math.cos(a),y,radius*Math.sin(a))
+        const c=forest.clone().lerp(rock,T.MathUtils.smoothstep(y,13,ridge?64:46))
+        if(ridge)c.lerp(snow,T.MathUtils.smoothstep(y+folds*15+8*Math.sin(a*170+j),87,101))
+        c.multiplyScalar(1+folds*.19+Math.sin(a*237+j*5)*.13).lerp(haze,.065+layer*.085)
+        colors.push(c.r,c.g,c.b)
+        const k=i*(rows+1)+j
+        if(i<steps&&j<rows)indices.push(k,k+rows+1,k+1,k+1,k+rows+1,k+rows+2)
+      }
     }
-    const m=new T.Mesh(geo,new T.MeshBasicMaterial({color:[0x496960,0x628084,0x889ca9][layer],side:T.BackSide}))
-    m.name="ridge"
+    geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    geo.setIndex(indices)
+    geo.computeVertexNormals()
+    const m=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
+    m.name='ridge'
     m.position.z=-length/2
     scene.add(m)
   }

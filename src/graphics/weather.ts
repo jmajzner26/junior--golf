@@ -21,7 +21,7 @@ export function environment(scene:T.Scene,renderer:T.WebGLRenderer,layout?:Layou
   else details(scene,cast,layout)
   const lods:T.LOD[]=[]
   scene.traverse(o=>{
-    o.layers.enable(1)
+    if(o.name!=='surrounds')o.layers.enable(1)
     if(o instanceof T.LOD)lods.push(o)
     if(o instanceof T.InstancedMesh&&o.count<1000)o.castShadow=true
   })
@@ -46,22 +46,22 @@ export function environment(scene:T.Scene,renderer:T.WebGLRenderer,layout?:Layou
   scene.add(sun.target)
   renderer.shadowMap.type=T.PCFShadowMap
   renderer.shadowMap.autoUpdate=false
-  Object.assign(sun.shadow.camera,{left:-50,right:50,top:50,bottom:-50,near:1,far:240})
+  Object.assign(sun.shadow.camera,{left:-21,right:21,top:21,bottom:-21,near:1,far:240})
   sun.shadow.camera.updateProjectionMatrix()
-  sun.shadow.normalBias=.09
-  sun.shadow.bias=-.0003
-  sun.shadow.radius=3
+  sun.shadow.normalBias=.018
+  sun.shadow.bias=-.00007
+  sun.shadow.radius=1.8
   let q=-1,lastReflection=-10,lastShadow=-10
   const fog=scene.fog as T.FogExp2
   function draw(camera:T.PerspectiveCamera,prefs:ReturnType<typeof cameraControls>,weather:Weather,t:number,dt:number,map:number){
     if(q!==prefs.quality.selectedIndex){
       q=prefs.quality.selectedIndex
       renderer.setPixelRatio(Math.min(devicePixelRatio,[.75,1,1.35,2][q]))
-      water.setSize(q===3?768:384,q===3?432:216)
+      water.setSize(q===3?960:512,q===3?540:288)
       sun.castShadow=renderer.shadowMap.enabled=q>=2
       sun.shadow.map?.dispose()
       sun.shadow.map=null
-      sun.shadow.mapSize.setScalar(q===3?2048:1024)
+      sun.shadow.mapSize.setScalar(q===3?2048:1536)
       lastShadow=lastReflection=-10
       for(const lod of lods)lod.levels[1].distance=[40,62,84,116][q]
       scene.traverse(o=>{if(o instanceof T.Mesh)o.material.needsUpdate=true})
@@ -76,18 +76,19 @@ export function environment(scene:T.Scene,renderer:T.WebGLRenderer,layout?:Layou
     trees.breeze.value=t*1.04
     trees.autumn.value=T.MathUtils.lerp(trees.autumn.value,prefs.fall.checked?1:0,alpha)
     trees.gust.value=.62+Math.min(2,Math.hypot(weather.wind.x,weather.wind.z)*.12)+(wet?.86:0)
-    sun.intensity=(1.95+.08*Math.sin(t*.1))*(1-cloud*.84)
+    sun.intensity=(2.85+.08*Math.sin(t*.1))*(1-cloud*.84)
     sun.color.set(0xfff1d8).lerp(new T.Color(hour<0?0xffcf93:0xff995b),strength)
-    fill.intensity=1.81+cloud*.34-strength*.14
-    fill.color.set(0xfff9ee).lerp(new T.Color(0xbfd4eb),cloud)
+    fill.intensity=1.42+cloud*.87-strength*.13
+    fill.color.set(0xdbeaff).lerp(new T.Color(0xbfd4eb),cloud)
     fog.color.set(0xc1d5de).lerp(new T.Color(0xffcda1),strength*.68).lerp(new T.Color(0x9aafbb),cloud)
-    fog.density=((design?.club.region==='alpine'||design?.club.region==='desert'?.0021:.00285)+.00155*cloud+.0004*strength)*(1-map*.93)
+    fog.density=((layout?.theme==='ridge'||design?.club.region==='alpine'||design?.club.region==='desert'?.0018:.00228)+.00155*cloud+.0004*strength)*(1-map*.93)
     for(const child of scene.children)if(child.name==="ridge")child.visible=map<.38
     for(const lod of lods)lod.levels[2].distance=map>.25?980:325
     const eye=camera.position
-    sun.target.position.set(eye.x,0,eye.z-12)
-    uniforms.sunDir.value.set(-55*Math.cos(azimuth)+hour*111,65-32*strength,
-      26+Math.sin(t*.014)*11+Math.sin(azimuth)*43).normalize()
+    const refresh=t-lastShadow>(q===3?.045:.09)
+    if(refresh)sun.target.position.set(Math.round(eye.x),Math.round(Math.max(-3,eye.y-2)),Math.round(eye.z)-5)
+    uniforms.sunDir.value.set(-67*Math.cos(azimuth)+hour*140,58-36*strength,
+      -31+Math.sin(t*.014)*6+Math.sin(azimuth)*43).normalize()
     sun.position.copy(sun.target.position).addScaledVector(uniforms.sunDir.value,115)
     turf.clock.value=t
     sky.position.copy(eye)
@@ -127,11 +128,11 @@ export function environment(scene:T.Scene,renderer:T.WebGLRenderer,layout?:Layou
       sky.position.copy(eye)
       lastReflection=t
     }
-    if(q>=2&&t-lastShadow>(q===3?.055:.15)){
+    if(q>=2&&refresh){
       renderer.shadowMap.needsUpdate=true
       lastShadow=t
     }
     renderer.render(scene,camera)
   }
-  return {draw,dispose(){tour?.release();texture.dispose();water.dispose();sun.shadow.dispose()}}
+  return {draw,dispose(){tour?.release();texture.dispose();turf.bladeMap.value.dispose();water.dispose();sun.shadow.dispose()}}
 }

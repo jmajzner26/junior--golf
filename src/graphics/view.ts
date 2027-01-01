@@ -14,6 +14,7 @@ import { player } from '../animations/player.ts'
 import { wardrobe } from '../animations/wardrobe.ts'
 import { layoutFor,releaseLayout } from '../world/generator.ts'
 import { releaseBrook } from '../world/course.ts'
+import { foregroundGrass } from './grass.ts'
 import { environment } from './weather.ts'
 
 export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
@@ -29,6 +30,7 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
   const closeKit=(event:PointerEvent)=>{if(kit.visible){event.stopPropagation();kit.close()}}
   renderer.domElement.addEventListener("pointerdown",closeKit)
   const {hole} = game.store.getState()
+  const grass=foregroundGrass(scene,hole.terrain)
   const {x,z} = hole.pin
   const baseline = hole.terrain.sample(x,z).height
 
@@ -84,15 +86,35 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
   flag.position.set(x,baseline,z)
   for(let i=0;i<5;i++) {
     const segment=mesh(new T.CylinderGeometry(.012,.012,.46,8),i%2 ? 0xffffff : 0x202d2a)
+    segment.castShadow=true
     segment.material.fog=false
     segment.position.y=(i+.5)*.46
     flag.add(segment)
   }
-  const cloth = mesh(new T.PlaneGeometry(.62,.38,12,1),0xf34328)
-  cloth.material.fog=false
+  const silk=document.createElement('canvas')
+  silk.width=512
+  silk.height=320
+  const ink=silk.getContext('2d')!
+  ink.fillStyle='#e12e24'
+  ink.fillRect(0,0,512,320)
+  ink.fillStyle='#fff8dc'
+  ink.fillRect(0,0,17,320)
+  ink.strokeStyle='#ffba89'
+  ink.lineWidth=3
+  ink.strokeRect(27,10,474,300)
+  ink.font='italic 900 170px Arial'
+  ink.textAlign='center'
+  ink.fillText('D1',256,219)
+  const fabric=new T.CanvasTexture(silk)
+  fabric.colorSpace=T.SRGBColorSpace
+  const cloth=new T.Mesh(new T.PlaneGeometry(.62,.38,24,8),
+    new T.MeshLambertMaterial({map:fabric,side:T.DoubleSide,fog:false,emissive:0x420400}))
+  cloth.castShadow=true
   cloth.position.set(.31,2.11,0)
   flag.add(cloth)
   const ball=new T.Mesh(new T.SphereGeometry(RADIUS,32,24),new T.MeshStandardMaterial({color:0xffffff,roughness:.45}))
+  ball.material.transparent=true
+  ball.renderOrder=4
   scene.add(ball)
   const occluded=mesh(new T.RingGeometry(.71,1,32),0xffefad)
   occluded.material.depthFunc=T.GreaterDepth
@@ -171,7 +193,7 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     forward.set(Math.sin(shot.bearing),0,-Math.cos(shot.bearing))
     const ground=hole.terrain.sample(p.x,p.z).height
     ball.position.copy(p)
-    const scale=avatar.atImpact?1:Math.max(plan.putt?1.18:1.51,range*(moving?.22:.19))
+    const scale=avatar.atImpact?1:Math.max(plan.putt?1.2:1.78,range*(moving?.22:.19))
     ball.scale.setScalar(scale)
     ball.position.y+=RADIUS*(scale-1)
     ball.material.emissive.setHex(0x606060)
@@ -196,15 +218,18 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     pinDot.scale.setScalar(camera.position.distanceTo(pinDot.position)*.009)
     flag.visible=!preview&&map<.66&&(!near||!play)
     const flagScale=Math.max(1,camera.position.distanceTo(pin)/140)
-    flag.scale.set(flagScale*1.8,flagScale,flagScale)
+    flag.scale.set(flagScale,flagScale,flagScale)
     const speed=Math.hypot(weather.wind.x,weather.wind.z)
     flag.rotation.y=speed>.1?Math.atan2(-weather.wind.z,weather.wind.x):-.24
     const verts=cloth.geometry.getAttribute('position')
     for(let i=0;i<verts.count;i++){
-      const u=verts.getX(i)+.31
-      verts.setZ(i,u*(.10+Math.min(.2,speed*.025))*Math.sin(time*(4+speed)-u*11))
+      const u=verts.getX(i)+.31,v=cloth.geometry.getAttribute('uv').getY(i)
+      const wave=time*(3+Math.min(speed,12))-u*12+v*.73
+      verts.setY(i,(v-.5)*.38+u*(.043*Math.sin(wave)-.16/(1+speed)))
+      verts.setZ(i,u*(.065+Math.min(.13,speed*.023))*(Math.sin(wave)+.23*Math.sin(wave*2.27)))
     }
     verts.needsUpdate=true
+    cloth.geometry.computeVertexNormals()
     guide.visible=!preview&&phase==='ready'&&plan.putt&&(play||showSky)
     if(guide.visible&&previousGuide!==estimate){
       previousGuide=estimate
@@ -225,6 +250,7 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     const minTop=host.clientWidth<680?235:175
     label.style.left=(screen.x+1)*50+'%'
     label.style.top=Math.max(minTop,(1-screen.y)*.5*host.clientHeight-10)+'px'
+    grass(p.x,p.z,phase==='ready',controls.quality.selectedIndex,time)
     world.draw(camera,controls,weather,time,dt,Math.max(map,sky*.65))
   }
   renderer.setAnimationLoop(draw)

@@ -1,3 +1,4 @@
+import {canopy,foliageAtlas} from './foliage.ts'
 import type { TourTerrain } from '../gameplay/courseTerrain.ts'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -36,10 +37,12 @@ export type Cast=ReturnType<typeof shadows>['cast']
 
 function tree(kind:number,low:boolean){
   const r=randomSource(537+kind),parts:T.BufferGeometry[]=[]
-  const pine=kind===2
+  if(kind<3)return canopy(kind,low,r)
   function part(g:T.BufferGeometry,x:number,y:number,z:number,color:number,tilt=0){
     if(g.index)g=g.toNonIndexed()
-    g.deleteAttribute('uv')
+    const solid=new Float32Array(g.getAttribute('position').count*2)
+    for(let i=0;i<solid.length;i+=2){solid[i]=.25;solid[i+1]=.75}
+    g.setAttribute('uv',new T.BufferAttribute(solid,2))
     g.rotateZ(tilt).translate(x,y,z)
     const c=new T.Color(color),rgb=[]
     const pos=g.getAttribute('position')
@@ -72,13 +75,15 @@ function tree(kind:number,low:boolean){
     for(let i=0;i<(low?9:15);i++){
       const angle=i*2.399,y=8+r()*.27,lift=1.1+(i%4)*.63
       const points:number[]=[]
-      for(let j=0;j<14;j++){
-        const t=j/14,u=t+1/14,width=.69*Math.sin(Math.PI*u)**.58
+      const ribs=low?12:30
+      for(let j=0;j<ribs;j++){
+        const t=j/ribs,u=t+1/ribs,width=(.54+r()*.22)*Math.sin(Math.PI*u)**.58
         const Y=(v:number)=>v*lift-3.1*v*v+.68*Math.sin(v*Math.PI)
         for(const side of [-1,1]){
           const x=3.9*t,b=3.9*u
-          points.push(x,Y(t),0,b,Y(u),0,b+.085,Y(u)-.23,side*width,
-            b+.085,Y(u)-.23,side*width,b,Y(u),0,x,Y(t),0)
+          const droop=.15+width*.52,reach=width*.61
+          points.push(x,Y(t),0,b,Y(u),0,b+reach,Y(u)-droop,side*width,
+            x,Y(t),0,b+reach,Y(u)-droop,side*width,x+reach+.04,Y(t)-droop*.86,side*width*.92)
         }
       }
       const g=new T.BufferGeometry()
@@ -88,41 +93,7 @@ function tree(kind:number,low:boolean){
     }
     return mergeGeometries(parts)
   }
-  part(new T.CylinderGeometry(.11,.38,7,low?4:8),0,3.5,0,0x57402e)
-  if(pine){
-    for(let i=0;i<(low?4:9);i++){
-      const k=i/(low?4:9)
-      const g=new T.ConeGeometry(2.8-2*k,4.7-k,low?6:15,low?1:2)
-      const p=g.getAttribute('position')
-      for(let j=0;j<p.count;j++){
-        const a=sinHash(p.getX(j),p.getZ(j))
-        p.setXYZ(j,p.getX(j)*(1+.14*a),p.getY(j)+.35*a,p.getZ(j)*(1+.14*a))
-      }
-      part(g,0,4.2+9*k,0,0x315836,i%2?.06:-.06)
-    }
-  }else{
-    const wide=kind===0?1:.73
-    for(let i=0;i<(low?8:19);i++){
-      const a=i*2.4,y=5.6+r()*4.9
-      const radius=(i===0?0:3.1*Math.sqrt(1-((y-7.4)/3.6)**2))*wide
-      const x=radius*Math.cos(a),z=radius*Math.sin(a)
-      if(!low&&i<8){
-        const end=new T.Vector3(x,y,z),root=new T.Vector3(0,2.7,0)
-        const branch=new T.CylinderGeometry(.06,.17,root.distanceTo(end),5)
-        branch.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),end.clone().sub(root).normalize()))
-        part(branch,x/2,(y+2.7)/2,z/2,0x604838)
-      }
-      const size=low?2.99:1.66+r()*1.25
-      const g=new T.IcosahedronGeometry(1,1)
-      const p=g.getAttribute('position')
-      for(let j=0;j<p.count;j++){
-        const scale=size*(1+.18*sinHash(p.getX(j)+a,p.getZ(j)))
-        p.setXYZ(j,p.getX(j)*scale*wide,p.getY(j)*scale*.92,p.getZ(j)*scale*wide)
-      }
-      part(g,x,y,z,kind?0x789139:0x527531)
-    }
-  }
-  return mergeGeometries(parts)
+  throw new Error('Unknown species')
 }
 
 export function grove(scene:T.Scene,cast:Cast,layout?:Layout,tour?:TourTerrain){
@@ -131,7 +102,9 @@ export function grove(scene:T.Scene,cast:Cast,layout?:Layout,tour?:TourTerrain){
   const r=randomSource(tour?.design.seed??layout?.seed??829),dummy=new T.Object3D()
   const species=new Map<number,T.BufferGeometry[]>()
   const breeze={value:0},autumn={value:0},gust={value:1}
-  const leaves=new T.MeshLambertMaterial({vertexColors:true})
+  const leaves=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,
+    map:foliageAtlas(randomSource(579)),alphaTest:.38})
+  leaves.shadowSide=T.DoubleSide
   leaves.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{breeze,autumn,gust})
     shader.vertexShader='uniform float breeze,gust; varying vec3 leafPos;\n'+shader.vertexShader.replace('#include <begin_vertex>',
@@ -141,8 +114,8 @@ export function grove(scene:T.Scene,cast:Cast,layout?:Layout,tour?:TourTerrain){
       vec3 c=diffuseColor.rgb;
       float deciduous=smoothstep(1.5,3.4,c.g/max(.001,c.b))*smoothstep(.3,.62,c.r/max(.001,c.g));
       diffuseColor.rgb=mix(c,vec3(c.g*1.48,c.g*(.49+.21*sin(c.r*32.+c.g*5.)),c.b*.51),autumn*deciduous);
-      float detail=sin(leafPos.x*37.+leafPos.z*18.)*sin(leafPos.y*52.+leafPos.x*20.);
-      diffuseColor.rgb*=1.+.24*detail*(1.-smoothstep(28.,115.,length(vViewPosition)));`)
+      float detail=sin(leafPos.x*3.2+leafPos.z*2.9)*sin(leafPos.y*2.5+leafPos.x*1.7);
+      diffuseColor.rgb*=1.+.15*detail*(1.-smoothstep(28.,115.,length(vViewPosition)));`).replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal *= faceDirection;')
   }
   const region=tour?.design.club.region
   const pine=region==='alpine'?.96:region==='boreal'?.84:region==='forest'?.56:region==='park'?.09:0
@@ -184,7 +157,25 @@ export function grove(scene:T.Scene,cast:Cast,layout?:Layout,tour?:TourTerrain){
     scene.add(lod)
   }
   if(tour)return {breeze,autumn,gust}
-  const bush=new T.MeshLambertMaterial()
+  // Additional low-detail planting beyond the palm course's playing
+  // corridor. Keep the foreground palms exactly on the course tree data.
+  if(layout?.theme==='palm'){
+    const back=randomSource(layout.seed+561)
+    const line=new T.InstancedMesh(tree(3,true),leaves,240)
+    for(let i=0;i<line.count;i++){
+      const flank=i<190
+      const x=flank?(i%2?1:-1)*(58+back()*18):back()*110-55
+      const s=flank?back()*end:end-2-back()*7
+      dummy.position.set(x,fields(x,s)(0)-1,-s)
+      dummy.rotation.set(0,back()*6,back()*.2-.1)
+      dummy.scale.setScalar(.51+back()*.96)
+      dummy.updateMatrix()
+      line.setMatrixAt(i,dummy.matrix)
+      line.setColorAt(i,new T.Color().setRGB(.58+back()*.3,.64+back()*.41,.8))
+    }
+    scene.add(line)
+  }
+  const bush=new T.MeshLambertMaterial({side:T.DoubleSide})
   bush.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{breeze,gust})
     shader.vertexShader='uniform float breeze,gust;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
@@ -192,7 +183,7 @@ export function grove(scene:T.Scene,cast:Cast,layout?:Layout,tour?:TourTerrain){
       float sway=sin(breeze*2.+instanceMatrix[3].x*1.7+instanceMatrix[3].z*.54);
       transformed.x+=gust*.064*sway*smoothstep(-.5,.55,position.y);`)
   }
-  const batches=[new T.IcosahedronGeometry(1,1),new T.ConeGeometry(.024,1,3),new T.IcosahedronGeometry(.044,0)]
+  const batches=[canopy(0,true,randomSource(276)).translate(0,-7,0).scale(.2,.19,.2),new T.ConeGeometry(.024,1,3),new T.IcosahedronGeometry(.044,0)]
   for(let block=0;block<Math.ceil((end-24)/42);block++){
     const mats:T.Matrix4[][]=[[],[],[]],colors:T.Color[][]=[[],[],[]]
     for(let i=0;i<(links?770:350);i++){
@@ -209,7 +200,7 @@ export function grove(scene:T.Scene,cast:Cast,layout?:Layout,tour?:TourTerrain){
         dummy.updateMatrix()
         const k=shrub?0:1
         mats[k].push(dummy.matrix.clone())
-        colors[k].push(new T.Color(shrub?0x547233:links?0xd2b160:0x889848).multiplyScalar(.6+r()*.6))
+        colors[k].push(new T.Color(shrub?0xd4ebba:links?0xd2b160:0x889848).multiplyScalar(.6+r()*.6))
         if(bloom&&!shrub&&j<4){
           dummy.position.y+=dummy.scale.y*.45
           dummy.scale.set(1,.6,1)
@@ -221,7 +212,7 @@ export function grove(scene:T.Scene,cast:Cast,layout?:Layout,tour?:TourTerrain){
       if(shrub)cast(x,s,2,1.3)
     }
     mats.forEach((items,k)=>{
-      const m=new T.InstancedMesh(batches[k],bush,items.length)
+      const m=new T.InstancedMesh(batches[k],k===0?leaves:bush,items.length)
       items.forEach((v,i)=>{m.setMatrixAt(i,v);m.setColorAt(i,colors[k][i])})
 
       scene.add(m)
