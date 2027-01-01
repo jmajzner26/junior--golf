@@ -20,10 +20,10 @@ main.d1 .controls .setup:has(+.shot-bar) b {font-size:15px}
 main.d1 .controls .setup:has(+.shot-bar) strong {font-size:17px}
 main.d1 .controls .setup .lie-read b {display:flex;justify-content:center;gap:4px;color:var(--gold)}
 main.d1 .controls .setup .lie-read span {display:block}
-main.d1 .shot-bar {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:5px 0;
+main.d1 .shot-bar {display:grid;grid-template-columns:1.1fr 1.25fr 1fr 1fr 1fr;padding:5px 0;
   background:#021b23a6;border-radius:10px;margin:0 0 4px}
-main.d1 .shot-bar label {padding:0 9px;min-width:0;color:#b5d4d2;font-size:11px;font-weight:600;cursor:pointer}
-main.d1 .shot-bar label+label {border-left:1px solid #b0d8d938}
+main.d1 .shot-bar :is(label,.target-step) {padding:0 9px;min-width:0;color:#b5d4d2;font-size:11px;font-weight:600;cursor:pointer}
+main.d1 .shot-bar > *+* {border-left:1px solid #b0d8d938}
 main.d1 .shot-bar kbd {display:inline;color:#ffe2a3;font:600 10px monospace;padding:0 3px;margin-left:3px}
 main.d1 .controls .shot-bar :is(select,button,b) {
   display:block;color:white;background:transparent;border:0;border-radius:3px;width:100%;height:24px;
@@ -70,13 +70,13 @@ main.d1 .scorecard.shot-details button {padding:10px 16px;margin:4px 0}
   main.d1 .controls .setup:has(+.shot-bar) :is(strong,b) {font-size:13px}
   main.d1 .controls .setup:has(+.shot-bar) small {letter-spacing:.3px;font-size:9px}
   main.d1 .controls .shot-bar :is(select,button,b) {font-size:12px}
-  main.d1 .shot-bar label {padding:0 5px}
+  main.d1 .shot-bar :is(label,.target-step) {padding:0 5px}
 }
 @media(max-width:680px) and (min-height:481px){
   main.d1 .controls.plate:has(.shot-bar) {padding:6px 5px 3px;bottom:7px}
   main.d1:has(.shot-bar) :is(.swing-dial.plate,.hole-map.plate,.green-read) {bottom:158px}
   main.d1 .controls .setup:has(+.shot-bar) :is(strong,b) {font-size:12px}
-  main.d1 .shot-bar label {font-size:10px;padding:0 3px}
+  main.d1 .shot-bar :is(label,.target-step) {font-size:10px;padding:0 3px}
   main.d1 .shot-bar kbd {font-size:9px;padding:0 1px}
   main.d1 .controls .shot-bar :is(select,button,b) {font-size:11px}
   main.d1 .plate.leave.board-link {font-size:11px;padding:0 6px}
@@ -98,4 +98,31 @@ main.d1 .controls.plate:has(.shot-bar) .setup .club strong {max-width:100%;overf
   main.d1 .controls .setup .club div {min-width:0}
   main.d1 .controls.plate:has(.shot-bar) .setup .club strong {font-size:12px}
   main.d1 .controls.plate:has(.shot-bar) .setup .club button {min-width:23px}
+}
+
+main.d1 .shot-bar:has([aria-label="Green speed"]) {grid-template-columns:1fr 1.25fr 1fr 1fr}
+main.d1 .controls:has(.shot-bar) {container-type:inline-size}
+main.d1 .controls .shot-bar .target-step {text-align:center;cursor:default;padding:0 3px;white-space:nowrap}
+main.d1 .target-step div {display:flex;align-items:center;justify-content:space-between}
+main.d1 .target-step output {font:600 13px/24px "Segoe UI",sans-serif;color:white}
+main.d1 .controls .target-step button {
+  min-width:0;width:24px;text-align:center;color:#ffe2a3;background:#bce7dd17;font-size:16px
+}
+main.d1 .controls .target-step button:hover {background:#bce7dd35}
+@container (max-width:525px) {
+  main.d1 .controls .shot-bar label {padding:0 4px}
+  main.d1 .controls .shot-bar select {font-size:12px}
+  main.d1 .controls .target-step button {width:21px}
+  main.d1 .target-step output {font-size:12px}
+}
+@container (max-width:459px) {
+  main.d1 .controls .shot-bar select {appearance:none;font-size:11px;color:#fff4d4}
+  main.d1 .controls .shot-bar label {padding:0 2px}
+  main.d1 .target-step output {font-size:11px}
+  main.d1 .controls .target-step button {width:19px}
+}
+@container (max-width:355px) {
+  main.d1 .controls .shot-bar select,main.d1 .target-step output {font-size:10px}
+  main.d1 .controls .shot-bar kbd {display:none}
+  main.d1 .controls .target-step button {width:16px}
 }

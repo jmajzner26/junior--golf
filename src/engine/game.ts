@@ -132,10 +132,10 @@ export function createGame(course:Course, golfer:Golfer, index=0, weather:Weathe
     const current=store.getState().swing.shotType
     return changeType(shotTypes[(shotTypes.indexOf(current)+1)%shotTypes.length])
   }
-  function targetDistance(meters:number) {
+  function targetDistance(meters:number, basis:'total'|'carry'='total') {
     const s=store.getState()
     if(!canEdit(s) || !Number.isFinite(meters)) return false
-    store.setState(plan(s,clamp(meters,.05,500)))
+    store.setState(plan(s,clamp(meters,.05,500),basis))
     return true
   }
   function setPutting(patch:Partial<PuttingSettings>) {

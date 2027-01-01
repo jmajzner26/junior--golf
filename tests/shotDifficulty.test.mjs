@@ -73,3 +73,22 @@ test('putts, tee boxes and flat lies receive no sidehill launch adjustment',()=>
     assert.ok(result.offset===0)
   }
 })
+
+test('carry controls target touchdown in still air and leave rollout to the player',()=>{
+  for(const wind of [0,8]){
+    const {game,read}=round(0,wind)
+    game.setConditions({manualWind:true})
+    game.configure({clubId:'7I',bearing:0,power:1})
+    assert.ok(game.targetDistance(125,'carry'))
+    const {estimate}=read()
+    assert.ok(estimate.reachable)
+    assert.ok(Math.abs(estimate.carry-125)<.2)
+    assert.ok(estimate.total>estimate.carry+.5)
+    assert.ok(Math.abs(estimate.landing.x)<.001)
+    game.targetDistance(450,'carry')
+    assert.equal(read().estimate.reachable,false)
+    game.changeType('putt')
+    game.targetDistance(3,'carry')
+    assert.ok(Math.abs(read().estimate.total-3)<.05)
+  }
+})

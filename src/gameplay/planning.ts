@@ -34,7 +34,7 @@ export function previewWeather({conditions,weather}:SwingSetup){
   return conditions.manualWind?{...weather,wind:{x:0,z:0}}:weather
 }
 
-export function plan(s:Setup, requested?:number) {
+export function plan(s:Setup, requested?:number, basis:'total'|'carry'='total') {
   const {ball,hole,golfer,conditions,putting}=s
   const weather=previewWeather(s)
   const club=golfer.clubs.find(c=>c.id===s.shot.clubId)!
@@ -52,7 +52,9 @@ export function plan(s:Setup, requested?:number) {
   // Search with the selected forecast and the same terrain and collisions as the shot.
   // Retain the closest attainable distance across hazard/lie discontinuities.
   let best=preview(shot.power)
-  const target=requested ?? best.result.distance
+  // The shot bar targets first contact. Putts and existing total-distance plans use roll.
+  const metric=basis==='carry' && !puttingNow?'carry':'distance'
+  const target=requested ?? best.result[metric]
   if(requested!==undefined) {
     // Never suggest a power that needs a click faster than the input guard.
     let low=MIN_PRESS_MS*1.1/meter({...s,shot}).backswingMs+.001, high=1.10
@@ -60,8 +62,8 @@ export function plan(s:Setup, requested?:number) {
     for(let i=0;i<12;i++) {
       const power=i===0?high:(low+high)/2
       const trial=preview(power)
-      const diff=trial.result.distance-target
-      if(Math.abs(diff)<Math.abs(best.result.distance-target)) best=trial
+      const diff=trial.result[metric]-target
+      if(Math.abs(diff)<Math.abs(best.result[metric]-target)) best=trial
       if(Math.abs(diff)<(puttingNow?.003:.025)) break
       if(i===0 && diff<0) continue
       if(diff<0) low=power
@@ -78,7 +80,7 @@ export function plan(s:Setup, requested?:number) {
     rollout:distance(landingPoint,finish),landing:landingPoint,finish,
     dispersion:{lateral:Math.tan(error)*result.distance,
       longitudinal:result.distance*swing.difficulty*(puttingNow?.07:.045)*(grass?.depth??1),bearing:shot.bearing},
-    reachable:Math.abs(result.distance-target)<(puttingNow?.05:.5),
+    reachable:Math.abs(result[metric]-target)<(puttingNow?.05:.5),
     elevation:hole.terrain.sample(hole.pin.x,hole.pin.z).height-hole.terrain.sample(ball.position.x,ball.position.z).height
   }
   return {shot,swing,estimate}

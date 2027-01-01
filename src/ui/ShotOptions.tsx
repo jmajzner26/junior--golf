@@ -6,7 +6,7 @@ import type { Game } from '../engine/game.ts'
 import { shotTypes } from '../gameplay/planning.ts'
 import { stance } from '../physics/stance.ts'
 import type { GameState, ShotDifficulty, ShotType } from '../shared/index.ts'
-import { display } from '../shared/units.ts'
+import { FOOT, YARD } from '../shared/units.ts'
 import './shotOptions.css'
 
 export function DifficultyMenu({prefs,change}:{prefs:ShotDifficulty;change:(d:ShotDifficulty)=>void}){
@@ -78,9 +78,31 @@ const values=Array.from({length:21},(_,i)=>i-10)
 const names:Record<ShotType,string>={normal:'Normal',knockdown:'Knockdown',punch:'Punch',stinger:'Stinger',
   chip:'Chip',pitch:'Pitch',flop:'Flop',explosion:'Bunker',putt:'Putt'}
 
+function targetValue({swing,estimate}:GameState){
+  return swing.shotType==='putt'?Math.round(estimate.total/FOOT*10)/10:Math.round(estimate.carry/YARD)
+}
+
+export function stepTarget(game:Game,dir:1|-1){
+  const state=game.store.getState()
+  const putt=state.swing.shotType==='putt'
+  const current=targetValue(state)
+  if(putt) game.targetDistance(Math.max(.2,current+dir*.5)*FOOT)
+  else game.targetDistance(Math.max(1,current+dir)*YARD,'carry')
+}
+
 export function ShotBar({game,state}:{game:Game;state:GameState}){
   const {swing,shot,putting}=state
   const locked=swing.stage!=='idle'
+  const putt=swing.shotType==='putt'
+  const target=targetValue(state)
+  function step(dir:1|-1){
+    const key=dir<0?'S':'W'
+    const label=dir<0?'Shorter target':'Longer target'
+    return <button type="button" aria-label={label} aria-keyshortcuts={key} title={label+' ('+key+')'}
+      disabled={locked || (dir<0&&target<=(putt?.2:1))} onClick={e=>{e.currentTarget.blur();stepTarget(game,dir)}}>
+      {dir<0?'\u2212':'+'}
+    </button>
+  }
   function intent(key:'shape'|'trajectory'|'backspin',title:string,low:string,mid:string,high:string){
     return <label>{title}{key==='shape'&&<kbd>Z/X</kbd>}
       <select aria-label={title} value={Math.round((shot[key]??0)*10)} disabled={locked}
@@ -89,18 +111,22 @@ export function ShotBar({game,state}:{game:Game;state:GameState}){
       </select>
     </label>
   }
-  return <div className="shot-bar">
+  return <div className="shot-bar" role="group" aria-label="Shot setup">
     <label>Shot <kbd>C</kbd><select aria-label="Shot type" disabled={locked} value={swing.shotType}
       onChange={e=>{game.changeType(e.target.value as ShotType);e.target.blur()}}>
       {shotTypes.map(t=><option key={t} value={t}>{names[t]}</option>)}</select></label>
-    {swing.shotType==='putt'?<>
+    <div className="target-step" role="group" aria-label={putt?'Putt distance':'Target carry'}
+      title={putt?'Putt distance in feet':'Carry to first landing in yards'}>
+      Target <kbd>S/W</kbd>
+      <div>{step(-1)}<output>{target}{putt?' ft':' yd'}</output>{step(1)}</div>
+    </div>
+    {putt?<>
       <label>Green speed<select aria-label="Green speed" value={putting.stimp} disabled={locked}
         onChange={e=>{game.setPutting({stimp:+e.target.value});e.target.blur()}}>
         {Array.from({length:13},(_,i)=>8+i/2).map(n=><option key={n}>{n}</option>)}</select></label>
       <label>Tap-in<button disabled={locked} aria-pressed={putting.autoTapIn} onClick={e=>{
         e.currentTarget.blur();game.setPutting({autoTapIn:!putting.autoTapIn})
       }}>{putting.autoTapIn?'Auto 2 ft':'Off'}</button></label>
-      <label>Target<b>{display(state.estimate.targetDistance,true)}</b></label>
     </>:<>
       {intent('shape','Shape','Draw','Straight','Fade')}
       {intent('trajectory','Flight','Low','Stock','High')}

@@ -1,16 +1,15 @@
-import { LieRead, ShotBar } from './ShotOptions.tsx'
+import { LieRead, ShotBar, stepTarget } from './ShotOptions.tsx'
 import { MAX_POWER, MIN_PRESS_MS } from '../gameplay/swing.ts'
 import { useEffect } from 'react'
 import type { Game } from '../engine/game.ts'
 import type { GameState } from '../shared/index.ts'
-import { bearing, DEG, display, distance, FOOT, YARD } from '../shared/units.ts'
+import { bearing, DEG, display, distance, FOOT } from '../shared/units.ts'
 
-function change(game: Game, action: 'club' | 'aim' | 'power', dir: number) {
-  const { golfer, shot, estimate } = game.store.getState()
+function change(game: Game, action: 'club' | 'aim', dir: number) {
+  const { golfer, shot } = game.store.getState()
   const bag = golfer.clubs
   const i = bag.findIndex(c => c.id === shot.clubId)
   if (action === 'club') return game.configure({ clubId: bag[(i+dir+bag.length)%bag.length].id })
-  if (action === 'power') return game.targetDistance(estimate.targetDistance+dir*(bag[i].kind==='putter'?FOOT/2:YARD))
   return game.configure({ bearing: shot.bearing + dir * (bag[i].kind === 'putter' ? .25 : .5) * DEG })
 }
 
@@ -33,8 +32,8 @@ export function useKeys(game: Game, blocked: boolean) {
         case 'KeyD': case 'ArrowRight': change(game,'aim',1); break
         case 'KeyQ': if (!e.repeat) change(game,'club',-1); break
         case 'KeyE': if (!e.repeat) change(game,'club',1); break
-        case 'KeyW': case 'ArrowUp': change(game,'power',1); break
-        case 'KeyS': case 'ArrowDown': change(game,'power',-1); break
+        case 'KeyW': case 'ArrowUp': stepTarget(game,1); break
+        case 'KeyS': case 'ArrowDown': stepTarget(game,-1); break
         default: return
       }
       e.preventDefault()
@@ -68,7 +67,7 @@ export function Controls({ game, state }: { game: Game; state: GameState }) {
     <div className="setup">
       <div className="club">
         {arrow('club',-1,'Previous club','Q')}
-        <div><strong>{club.name}</strong><span>{putt ? 'Roll' : 'Carry'} · {display(putt?state.estimate.total:state.estimate.carry,putt)}</span></div>
+        <div><strong>{club.name}</strong><span>{putt ? 'Roll' : 'Stock'} · {putt?(state.estimate.total/FOOT).toFixed(1)+' ft':display(club.range,false)}</span></div>
         {arrow('club',1,'Next club','E')}
       </div>
       <div><small>To pin</small><b>{display(distance(ball.position,hole.pin))}</b>
@@ -85,10 +84,10 @@ export function Controls({ game, state }: { game: Game; state: GameState }) {
         <button className="reset-aim" title="Reset aim (R)" aria-keyshortcuts="R" onClick={game.resetAim}>
           Reset aim <kbd aria-hidden="true">R</kbd>
         </button>
-        <label><span>Target</span><kbd title="Shorter target">S</kbd><input type="range" min={Math.ceil(100*MIN_PRESS_MS*MAX_POWER/swing.backswingMs)}
+        <label><span>Power</span><input type="range" min={Math.ceil(100*MIN_PRESS_MS*MAX_POWER/swing.backswingMs)}
           max={Math.round(100*MAX_POWER)} aria-label="Target power" onPointerUp={e => e.currentTarget.blur()}
           value={Math.round(shot.power*100)} onChange={e => game.configure({power:+e.target.value/100})}/>
-          <kbd title="Longer target">W</kbd><b>{Math.round(shot.power*100)}%</b></label>
+          <b>{Math.round(shot.power*100)}%</b></label>
       </>}
     </div>
   </section>
