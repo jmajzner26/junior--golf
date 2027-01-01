@@ -1,6 +1,7 @@
 import { schools, windows, type Program } from '../data/colleges.ts'
 import { activities, firstYear, limit } from '../data/career.ts'
 import { random, type Junior } from '../data/fields.ts'
+import { formatHandicap } from '../shared/handicap.ts'
 import { clamp } from '../shared/units.ts'
 import type { Season } from './season.ts'
 
@@ -74,6 +75,13 @@ function note(s:Season,i:number|undefined,title:string,body:string,coach=false) 
   s.recruiting.timeline.unshift({week:s.week,program:i,title,body:text})
   if(coach && p)s.inbox.unshift({week:s.week,program:i,subject:p.name+' · '+title,body:text,read:false})
 }
+// Older saves embedded the numeric value in the generated résumé footer.
+export function timelineText(item:Pick<Recruiting['timeline'][number],'title'|'body'>) {
+  if(item.title!=='Introduction')return item.body
+  return item.body.replace(/( · GPA \d+\.\d{2} · Handicap )(-?\d+(?:\.\d+)?)(?= · \d+ starts(?: · Recent average [\d.]+)?$)/,
+    (_,prefix,value)=>prefix+formatHandicap(Number(value)))
+}
+
 export function saveResume(s:Season,bio:string,goal:string){
   if(locked(s)||!goal.trim())return
   s.recruiting.resume={week:s.week,bio:bio.trim().slice(0,360),goal:goal.trim().slice(0,120)}
@@ -134,7 +142,7 @@ export function outreach(s:Season,i:number,action:Action,body=''){
   if(action==='Introduction'){
     c.intro=s.week
     text=(text||'I would like to join your '+s.profile.graduation+' class.')+(resume?' Résumé attached · '+resume.goal+' · '+resume.bio+
-      ' · GPA '+s.gpa.toFixed(2)+' · Handicap '+s.handicap+' · '+s.results.length+' starts'+
+      ' · GPA '+s.gpa.toFixed(2)+' · Handicap '+formatHandicap(s.handicap)+' · '+s.results.length+' starts'+
       (s.results.length?' · Recent average '+performance(s).avg.toFixed(1):''):'')
   }
   if(action==='Send results'&&last){

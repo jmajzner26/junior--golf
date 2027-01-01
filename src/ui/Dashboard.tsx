@@ -9,6 +9,7 @@ import { activities,budgets,equipment,focus,limit,schedule,skills } from '../dat
 import { advance,age,average,buy,cost,date,ended,event,
   graduation,hours,money,overall,points,preset,rankTable,round,skill,speed,toGolfer,trainToEvent,weekError,year,
   type Season } from '../career/season.ts'
+import { formatHandicap as handicap } from '../shared/handicap.ts'
 import { display } from '../shared/units.ts'
 import { golfer } from '../engine/demo/fixture.ts'
 import { Avatar, Landscape } from './ClubArt.tsx'
@@ -17,7 +18,6 @@ const tabs=['Home','Calendar','Practice','Tournaments','Rankings','Recruiting','
 type Tab=typeof tabs[number]
 type Edit=(change:(draft:Season)=>void)=>void
 type Props={s:Season;edit:Edit;play:(tournament:boolean)=>void;range:()=>void;menu:()=>void;confirmWeek:boolean;status:string}
-const handicap=(n:number)=>n<0?'+'+Math.abs(n):n
 const sum=(a:number[])=>a.reduce((v,n)=>v+n,0)
 
 function Bar({label,value}:{label:string;value:number}){

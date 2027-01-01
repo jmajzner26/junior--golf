@@ -1,9 +1,10 @@
+import { formatHandicap } from '../shared/handicap.ts'
 import { useState } from 'react'
 import { divisions, schools, windows, type Program } from '../data/colleges.ts'
 import { average,date,ended,graduation,money,type Season } from '../career/season.ts'
 import { activeEvent,nameOf } from '../career/circuit.ts'
 import { actions,aid,blocked,duration,fees,opportunity,outreach,performance,release,remaining,
-  requirements,room,rules,saveResume,sign,target,verbal,type Action } from '../career/recruiting.ts'
+  requirements,room,rules,saveResume,sign,target,timelineText,verbal,type Action } from '../career/recruiting.ts'
 import './recruiting.css'
 
 type Props={s:Season; edit:(fn:(draft:Season)=>void)=>void; rank:number; initial?:number}
@@ -57,7 +58,7 @@ function Log({s,program}:{s:Season;program?:number}){
   const items=s.recruiting.timeline.filter(item=>program==null||item.program===program)
   return <>{!items.length && <p>Add a target or introduce yourself to start your recruiting history.</p>}
     {items.map((item,k)=><div className="entry" key={k}><small>{date(item.week)} {item.program!=null?' · '+schools[item.program].name:''}</small>
-      <b>{item.title}</b><div>{item.body}</div></div>)}</>
+      <b>{item.title}</b><div>{timelineText(item)}</div></div>)}</>
 }
 function ProfileCard(props:Props & {i:number}){
   const {s,edit,i}=props,p=schools[i],c=s.schools[i],stats=performance(s)
@@ -127,7 +128,7 @@ function Resume({s,edit}:Props){
     <div className="actions"><button className="cta" disabled={unavailable(s)||!goal.trim()||(goal.trim()===r?.goal&&bio.trim()===r?.bio)}
       onClick={()=>edit(d=>saveResume(d,bio,goal))}>Save résumé</button>{r&&<small>Saved {date(r.week)}</small>}</div>
   </section><section><small>{p.town}, {p.state} · Class of {p.graduation}</small><h3>{p.first} {p.last}</h3>
-    <p>{p.hand}-handed · {p.strength} specialist · {s.handicap} handicap</p>
+    <p>{p.hand}-handed · {p.strength} specialist · {formatHandicap(s.handicap)} handicap</p>
     <b>{goal}</b><p>{bio}</p>
     <h3>Recent finishes</h3>
     {!s.results.length&&<p>No tournament finishes yet.</p>}
@@ -167,7 +168,7 @@ function Signing({s,edit}:Props){
       <h2>{s.profile.first} {s.profile.last} → {p.name}</h2>
       <p>{a.role} · {a.athletic}% athletic + {a.academic}% academic · {money(a.net)} / year</p>
       {final?<><b>{s.results.length} starts · {wins} wins · {top} top tens · {s.history.length} weeks on tour</b>
-        <p>From {s.profile.town} to {p.city}. You started with a {s.profile.handicap} handicap and signed at {s.handicap} with a {s.gpa.toFixed(2)} GPA. Your junior record is complete.</p></>:
+        <p>From {s.profile.town} to {p.city}. You started with a {formatHandicap(s.profile.handicap)} handicap and signed at {formatHandicap(s.handicap)} with a {s.gpa.toFixed(2)} GPA. Your junior record is complete.</p></>:
         <><small>Signing · {when(s,rules(p.id).signing)} · Minimum GPA {p.gpa} · Signing ends your junior career.</small>
           <div className="actions"><button className="cta" disabled={unavailable(s)||remaining(s)>rules(p.id).signing||s.gpa<p.gpa}
             onClick={()=>{if(window.confirm('Sign with '+p.name+' and finish your junior career? This decision is final.'))edit(d=>sign(d,p.id))}}>Finalize commitment</button>

@@ -1,3 +1,4 @@
+import { formatHandicap } from '../shared/handicap.ts'
 import { useState } from 'react'
 import { schedule, skills, tours, type EventSpec } from '../data/career.ts'
 import { layout, weather, type Junior } from '../data/fields.ts'
@@ -158,7 +159,7 @@ function ProfilePanel({p,s}:{p:Junior;s:Season}){
   const h=s.tour.rivals[p.id]
   return <section><small>{s.stage&&!p.graduated?s.stage+' · Simulated profile':<>{p.graduated?'Graduate':'Class of '+p.graduation} · {p.age} years</>}</small>
     <h2>{p.first} {p.last}</h2>{!s.stage&&<p>{p.town}, {p.state} · {p.style} · {p.personality}</p>}
-    <b>HCP {p.handicap} · Potential {p.potential} · Confidence {Math.round(p.confidence)}</b>
+    <b>HCP {formatHandicap(p.handicap)} · Potential {p.potential} · Confidence {Math.round(p.confidence)}</b>
     {!s.stage&&<p>{p.commitment?'Committed to '+p.commitment:'College preferences · '+p.preferences.join(', ')}</p>}
     {h&&<p>Your record · {h.won} W / {h.lost} L / {h.tied} T</p>}
     <details><summary>Attributes</summary>{skills.map(k=><div className="line" key={k}>{k}<b>{round(p.ratings[k])}</b></div>)}</details>
