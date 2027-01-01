@@ -1,6 +1,7 @@
 import {TourTerrain} from '../gameplay/courseTerrain.ts'
 import {tourDetails} from './tourDetails.ts'
-import type {Hole} from '../shared/index.ts'
+import {garden} from './garden.ts'
+import type {Hole,Point} from '../shared/index.ts'
 import * as T from 'three'
 import {atmosphere,land} from './land.ts'
 import {shadows,grove,randomSource} from './grove.ts'
@@ -25,6 +26,7 @@ export function environment(scene:T.Scene,renderer:T.WebGLRenderer,layout?:Layou
     if(o instanceof T.LOD)lods.push(o)
     if(o instanceof T.InstancedMesh&&o.count<1000)o.castShadow=true
   })
+  const updateGarden=hole&&garden(scene,hole,cast,trees)
   const turf=land(scene,texture,layout,tour)
   const mirror=new T.PerspectiveCamera()
   mirror.layers.set(1)
@@ -53,7 +55,7 @@ export function environment(scene:T.Scene,renderer:T.WebGLRenderer,layout?:Layou
   sun.shadow.radius=1.8
   let q=-1,lastReflection=-10,lastShadow=-10
   const fog=scene.fog as T.FogExp2
-  function draw(camera:T.PerspectiveCamera,prefs:ReturnType<typeof cameraControls>,weather:Weather,t:number,dt:number,map:number){
+  function draw(camera:T.PerspectiveCamera,prefs:ReturnType<typeof cameraControls>,weather:Weather,t:number,dt:number,map:number,ball:Point){
     if(q!==prefs.quality.selectedIndex){
       q=prefs.quality.selectedIndex
       renderer.setPixelRatio(Math.min(devicePixelRatio,[.75,1,1.35,2][q]))
@@ -66,6 +68,7 @@ export function environment(scene:T.Scene,renderer:T.WebGLRenderer,layout?:Layou
       for(const lod of lods)lod.levels[1].distance=[40,62,84,116][q]
       scene.traverse(o=>{if(o instanceof T.Mesh)o.material.needsUpdate=true})
     }
+    updateGarden?.(ball,q)
     const skyIndex=prefs.sky.selectedIndex
     const wet=skyIndex===3||skyIndex===0&&(weather.rain??0)>0
     const alpha=1-Math.exp(-dt*3)

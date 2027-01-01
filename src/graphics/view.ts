@@ -252,7 +252,7 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     label.style.left=(screen.x+1)*50+'%'
     label.style.top=Math.max(minTop,(1-screen.y)*.5*host.clientHeight-10)+'px'
     grass(p.x,p.z,phase==='ready',controls.quality.selectedIndex,time)
-    world.draw(camera,controls,weather,time,dt,Math.max(map,sky*.65))
+    world.draw(camera,controls,weather,time,dt,Math.max(map,sky*.65),p)
   }
   renderer.setAnimationLoop(draw)
   return ()=>{
