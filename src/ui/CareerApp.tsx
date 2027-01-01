@@ -38,6 +38,17 @@ export function CareerApp(){
   const [match,setMatch]=useState<{game:Game;mode:Mode}>()
   const saves=useRef(Promise.resolve())
   const revision=useRef(0)
+  // One Vercel page-view tracker per hosted session, including during matches.
+  useEffect(()=>{
+    if(location.protocol!=='https:' || ['localhost','127.0.0.1','[::1]'].includes(location.hostname))return
+    const src='/_vercel/insights/script.js'
+    if(document.querySelector('script[src="'+src+'"]'))return
+    const script=document.createElement('script')
+    script.src=src
+    script.defer=true
+    document.head.append(script)
+    return ()=>script.remove()
+  },[])
   useEffect(()=>{
     let live=true
     Promise.all([loadSlots(),loadPrefs().catch(()=>defaults)]).then(([{saved,reserved},settings])=>{
