@@ -124,10 +124,8 @@ export function details(scene:T.Scene,cast:Cast){
       p.setY(i,p.getY(i)>0?23+layer*21+9*Math.sin(9*a+layer)+5*Math.cos(23*a)+2*r():-70)
     }
     const m=new T.Mesh(geo,new T.MeshBasicMaterial({color:[0x496960,0x628084,0x889ca9][layer],side:T.BackSide}))
+    m.name="ridge"
     m.position.z=-200
     scene.add(m)
   }
 }
-
-
-

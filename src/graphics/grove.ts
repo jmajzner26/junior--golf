@@ -89,12 +89,17 @@ function tree(kind:number,low:boolean){
 export function grove(scene:T.Scene,cast:Cast){
   const r=randomSource(829),dummy=new T.Object3D()
   const species=[0,1,2].map(k=>[tree(k,false),tree(k,true)])
+  const breeze={value:0},autumn={value:0},gust={value:1}
   const leaves=new T.MeshLambertMaterial({vertexColors:true})
   leaves.onBeforeCompile=shader=>{
-    shader.vertexShader='varying vec3 leafPos;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\nleafPos=position;')
-    shader.fragmentShader='varying vec3 leafPos;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+    Object.assign(shader.uniforms,{breeze,autumn,gust})
+    shader.vertexShader='uniform float breeze,gust; varying vec3 leafPos;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nleafPos=position; float wave=sin(breeze+instanceMatrix[3].x*.18+position.y*.23); transformed.x+=gust*wave*pow(max(0.,position.y)*.082,2.)*.13; transformed.z+=gust*.06*sin(breeze*1.7+position.x)*smoothstep(3.,10.,position.y);')
+    shader.fragmentShader='uniform float autumn; varying vec3 leafPos;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
+      vec3 c=diffuseColor.rgb;
+      float deciduous=smoothstep(1.5,3.4,c.g/max(.001,c.b))*smoothstep(.3,.62,c.r/max(.001,c.g));
+      diffuseColor.rgb=mix(c,vec3(c.g*1.48,c.g*(.49+.21*sin(c.r*32.+c.g*5.)),c.b*.51),autumn*deciduous);
       float detail=sin(leafPos.x*37.+leafPos.z*18.)*sin(leafPos.y*52.+leafPos.x*20.);
       diffuseColor.rgb*=1.+.24*detail*(1.-smoothstep(28.,115.,length(vViewPosition)));`)
   }
@@ -131,6 +136,13 @@ export function grove(scene:T.Scene,cast:Cast){
     scene.add(lod)
   }
   const bush=new T.MeshLambertMaterial()
+  bush.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,{breeze,gust})
+    shader.vertexShader='uniform float breeze,gust;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      float sway=sin(breeze*2.+instanceMatrix[3].x*1.7+instanceMatrix[3].z*.54);
+      transformed.x+=gust*.064*sway*smoothstep(-.5,.55,position.y);`)
+  }
   const batches=[new T.IcosahedronGeometry(1,1),new T.ConeGeometry(.024,1,3),new T.IcosahedronGeometry(.044,0)]
   for(let block=0;block<10;block++){
     const mats:T.Matrix4[][]=[[],[],[]],colors:T.Color[][]=[[],[],[]]
@@ -166,6 +178,5 @@ export function grove(scene:T.Scene,cast:Cast){
       scene.add(m)
     })
   }
+  return {breeze,autumn,gust}
 }
-
-

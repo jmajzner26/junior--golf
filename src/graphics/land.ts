@@ -39,24 +39,34 @@ turf=mix(turf,sand*(.71+.29*smoothstep(.0,.65,-cuts.z)),1.-smoothstep(-softness,
 turf=mix(turf,vec3(.25,.22,.096),1.-smoothstep(.0,.55,bank.x+shift));
 if(bank.x<softness){
 float ripple=fb(p*vec2(2.5,18.)+vec2(clock*.65,clock*.98));
-float reflection=smoothstep(.12,.98,1.-abs(normalize(vViewPosition).y));
+vec3 world=vec3(p.x,-1.65,-p.y);
+float reflection=pow(1.-abs(normalize(cameraPosition-world).y),2.);
 vec3 pond=mix(vec3(.017,.119,.128),vec3(.245,.491,.64),reflection*.76+ripple*.25);
-pond+=vec3(.44)*smoothstep(.81,.99,ripple);
+if(hasMirror>.5){
+  vec4 uvh=mirrorVP*vec4(world,1.);
+  vec2 st=uvh.xy/uvh.w*.5+.5;
+  st+=vec2(.005,.021)*(ripple-.5);
+  if(uvh.w>0.&&all(greaterThan(st,vec2(.0)))&&all(lessThan(st,vec2(1.))))
+    pond=mix(pond,texture2D(mirrorMap,st).rgb,reflection*.68);
+}
+pond+=vec3(.31)*smoothstep(.86,.99,ripple);
 turf=mix(turf,pond,1.-smoothstep(-softness,softness,bank.x));
 }
 float shade=texture2D(shadeMap,(p+vec2(56.,32.))/vec2(112.,480.)).r;
-diffuseColor.rgb=turf*(1.-shade*.53);
+float border=smoothstep(45.,56.,abs(p.x));
+diffuseColor.rgb=mix(turf*(1.-shade*.53),vec3(.0595,.122,.027),border);
 `
 
 export function land(scene:T.Scene,shadeMap:T.Texture){
   const clock={value:0}
+  const mirrorMap={value:null as T.Texture|null},mirrorVP={value:new T.Matrix4()},hasMirror={value:0}
   const mat=new T.MeshLambertMaterial()
   mat.onBeforeCompile=shader=>{
-    shader.uniforms.clock=clock
+    Object.assign(shader.uniforms,{clock,mirrorMap,mirrorVP,hasMirror})
     shader.uniforms.shadeMap={value:shadeMap}
     shader.vertexShader=vary+'attribute vec4 field; attribute vec2 bounds;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>','#include <begin_vertex>\ncuts=field; bank=bounds; atXZ=vec2(position.x,-position.z);')
-    shader.fragmentShader=vary+noise+'uniform float clock; uniform sampler2D shadeMap;\n'+shader.fragmentShader.replace(
+    shader.fragmentShader=vary+noise+'uniform mat4 mirrorVP; uniform sampler2D mirrorMap; uniform float hasMirror; uniform float clock; uniform sampler2D shadeMap;\n'+shader.fragmentShader.replace(
       '#include <color_fragment>',paint)
   }
   // Share edge normals between chunks, so culling cannot leave a lighting seam.
@@ -77,35 +87,45 @@ export function land(scene:T.Scene,shadeMap:T.Texture){
     for(const [key,arr,size] of [['position',pos,3],['normal',norm,3],['field',cuts,4],['bounds',bank,2]] as const)
       geo.setAttribute(key,new T.Float32BufferAttribute(arr,size))
     geo.setIndex(tri)
-    scene.add(new T.Mesh(geo,mat))
+    const tile=new T.Mesh(geo,mat)
+    tile.receiveShadow=true
+    scene.add(tile)
   }
-  return clock
+  return {clock,mirrorMap,mirrorVP,hasMirror}
 }
 
 export function atmosphere(scene:T.Scene){
   scene.fog=new T.FogExp2(0xc1d5de,.0031)
-  scene.add(new T.HemisphereLight(0xfff9ed,0xa6b684,1.85))
+  const fill=new T.HemisphereLight(0xfff9ed,0xa6b684,1.85)
+  scene.add(fill)
+  const uniforms={cloud:{value:0},hour:{value:0},seconds:{value:0},sunDir:{value:new T.Vector3()}}
   const sun=new T.DirectionalLight(0xffefd3,1.93)
   sun.position.set(-55,64,27)
   scene.add(sun)
   const sky=new T.Mesh(new T.SphereGeometry(880,48,24),new T.ShaderMaterial({
-    side:T.BackSide,depthWrite:false,
+    side:T.BackSide,depthWrite:false,uniforms,
     vertexShader:`varying vec3 dir;
     void main(){dir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:noise+`varying vec3 dir;
+    fragmentShader:noise+'uniform float cloud,hour,seconds; uniform vec3 sunDir;'+`varying vec3 dir;
     void main(){
       vec3 d=normalize(dir);
-      vec2 p=d.xz/max(.04,d.y+.035)*2.4;
+      vec2 p=d.xz/max(.04,d.y+.035)*2.4+vec2(seconds*.009,0.);
       float clouds=fb(p)*.56+fb(p*2.7)*.26+fb(p*6.5)*.12+fb(p*16.)*.06;
       vec3 sky=mix(vec3(.85,.897,.86),vec3(.106,.42,.78),smoothstep(-.1,.51,d.y));
       sky=mix(sky,vec3(1.,.985,.949),smoothstep(.51,.74,clouds)*smoothstep(.0,.19,d.y)*.87);
+      float glow=pow(max(0.,dot(d,sunDir)),14.);
+      float warm=abs(hour);
+      vec3 amber=mix(vec3(1.,.69,.44),vec3(1.,.38,.18),smoothstep(-1.,1.,hour));
+      sky=mix(sky,amber,warm*.72*exp(-max(0.,d.y)*4.));
+      sky+=glow*vec3(.69,.47,.24);
+      float density=smoothstep(.42,.79,clouds)*smoothstep(.01,.21,d.y);
+      float edge=clamp((clouds-fb(p+vec2(.14,.03)))*1.6+.63,.1,1.);
+      sky=mix(sky,mix(vec3(.46,.58,.72),vec3(1.,.98,.89),edge),density*.84);
+      sky=mix(sky,vec3(.46,.54,.63)*(.67+clouds*.63),cloud*.88);
       gl_FragColor=vec4(sky,1.);
       #include <colorspace_fragment>
     }`
   }))
   scene.add(sky)
-  return sky
+  return {sky,fill,sun,uniforms}
 }
-
-
-

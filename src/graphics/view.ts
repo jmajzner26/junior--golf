@@ -2,22 +2,19 @@ import * as T from 'three'
 import type { Game } from '../engine/game.ts'
 import { CUP, RADIUS } from '../physics/shot.ts'
 import { distance } from '../shared/units.ts'
-import { atmosphere,land } from './land.ts'
-import { shadows,grove } from './grove.ts'
-import { details } from './details.ts'
+import { CameraRig, forecast } from './camera.ts'
+import { guides } from './guides.ts'
+import { cameraControls } from './controls.ts'
+import { environment } from './weather.ts'
 
 export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
-  const scene = new T.Scene()
-  const sky=atmosphere(scene)
-  const {texture,cast}=shadows()
-  grove(scene,cast)
-  details(scene,cast)
-  const clock=land(scene,texture)
-  
-  const camera = new T.PerspectiveCamera(49,1,.025,1200)
-  const renderer = new T.WebGLRenderer({antialias:true})
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.35))
+  const scene=new T.Scene()
+  const rig=new CameraRig()
+  const camera=rig.camera
+  const renderer=new T.WebGLRenderer({antialias:true})
+  const world=environment(scene,renderer)
   host.append(renderer.domElement)
+  const controls=cameraControls(host,rig,game)
   const {hole} = game.store.getState()
   const {x,z} = hole.pin
   const baseline = hole.terrain.sample(x,z).height
@@ -36,6 +33,17 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
   const target=mesh(new T.RingGeometry(.94,1,48),0xecff9a)
   target.rotation.copy(cup.rotation)
   target.position.set(x,baseline+.003,z)
+  const pointer=mesh(new T.ConeGeometry(.55,.89,3),0xffdf87)
+  pointer.material.depthTest=false
+  pointer.material.transparent=true
+  pointer.material.opacity=.95
+  pointer.rotation.z=Math.PI
+  pointer.renderOrder=7
+  const pinDot=mesh(new T.CircleGeometry(1,28),0xff523d)
+  pinDot.material.depthTest=false
+  pinDot.material.fog=false
+  pinDot.renderOrder=6
+  pinDot.position.set(x,baseline+1,z)
   const flag = new T.Group()
   scene.add(flag)
   flag.position.set(x,baseline,z)
@@ -51,6 +59,12 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
   flag.add(cloth)
   const ball=new T.Mesh(new T.SphereGeometry(RADIUS,32,24),new T.MeshStandardMaterial({color:0xffffff,roughness:.45}))
   scene.add(ball)
+  const occluded=mesh(new T.RingGeometry(.71,1,32),0xffefad)
+  occluded.material.depthFunc=T.GreaterDepth
+  occluded.material.transparent=true
+  occluded.material.depthWrite=false
+  occluded.material.opacity=.7
+  occluded.renderOrder=8
   const shadow=mesh(new T.CircleGeometry(1,24),0x152f1c)
   shadow.material.transparent=true
   shadow.material.opacity=.57
@@ -61,13 +75,18 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
   guide.frustumCulled=false
   let previousGuide=''
   scene.add(guide)
-  const trail = new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xe2ff68}))
-  const coords=new T.BufferAttribute(new Float32Array(180*3),3)
-  trail.geometry.setAttribute('position',coords)
-  trail.frustumCulled=false
-  scene.add(trail)
-  const path:T.Vector3[]=[]
-  const reset=game.on('shotStarted',()=>{path.length=0})
+  const aids=guides(scene,hole)
+  let plan=forecast(game.store.getState())
+  aids.paint(plan)
+  let planKey='',touch=-10,hop=0
+  const subscriptions=[
+    game.on('shotStarted',()=>{aids.reset();hop=0}),
+    game.on('restarted',()=>{aids.reset();rig.view='play';hop=0}),
+    game.on('landed',b=>{
+      touch=performance.now()*.001
+      hop=['water','out','sand'].includes(b.surface)?0:Math.min(.27,Math.hypot(b.velocity.x,b.velocity.z)*.034)
+    })
+  ]
   const resize = new ResizeObserver(()=>{
     camera.aspect=host.clientWidth/Math.max(1,host.clientHeight)
     camera.updateProjectionMatrix()
@@ -77,50 +96,73 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
   const forward=new T.Vector3()
   const pin=new T.Vector3(x,baseline,z)
   const screen=new T.Vector3()
-  const eye=new T.Vector3()
+
   let last=performance.now()
   function draw(now:number) {
     const dt=Math.min(.1,(now-last)/1000)
     last=now
-    clock.value=now*.001
-    game.advance(dt*1.5)
-    const {shot,ball:b,phase}=game.store.getState()
+    const time=now*.001
+    game.advance(dt*(rig.mode==='Landing'?1:1.35))
+    const state=game.store.getState()
+    const {shot,ball:b,phase,weather}=state
     const p=b.position
     const moving=phase==='moving', done=phase==='complete'
     const left=distance(p,hole.pin)
     const near=left<14
-    const zoom=1-T.MathUtils.smoothstep(left,14,25)
+    const key=[p.x,p.z,shot.bearing,shot.clubId,shot.power,weather.wind.x,weather.wind.z,state.golfer.handedness].join()
+    if(!moving&&!done&&state.swing.stage==='idle'&&key!==planKey){
+      planKey=key
+      plan=forecast(state)
+      aids.paint(plan)
+    }
+    const {map,fly,range}=rig.update(state,plan,dt)
+    controls.sync()
+    const play=map<.05&&fly<.05
     forward.set(Math.sin(shot.bearing),0,-Math.cos(shot.bearing))
     const ground=hole.terrain.sample(p.x,p.z).height
-    const height=Math.max(0,p.y-ground-RADIUS)
-    const chase=moving ? Math.min(1,height/6) : 0
-    const back=3.85-zoom*1.9+chase*9
-    eye.set(p.x,ground+1.48-zoom*.23+height+chase*2,p.z).addScaledVector(forward,-back)
-    camera.position.copy(eye)
-    camera.lookAt(eye.clone().add(forward).add(new T.Vector3(0,-.157-.24*zoom-.26*chase,0)))
-    sky.position.copy(camera.position)
     ball.position.copy(p)
-    ball.scale.setScalar((2.12-.87*zoom)+chase*2.4)
-    ball.position.y += RADIUS*(ball.scale.x-1)
-    ball.visible=!done
+    const scale=Math.max(plan.putt?1.24:2.05,range*(moving?.22:.19))
+    ball.scale.setScalar(scale)
+    ball.position.y+=RADIUS*(scale-1)
+    // A short visual hop uses the engine's landing event. It never changes
+    // the collision sample, roll distance or cup test.
+    const elapsed=time-touch
+    if(moving&&b.motion==='roll'&&elapsed>=0&&elapsed<.62){
+      const u=elapsed<.38?elapsed/.38:(elapsed-.38)/.24
+      ball.position.y+=hop*4*u*(1-u)*(elapsed<.38?1:.26)
+    }
+    ball.material.emissive.setHex(0x606060)
+    ball.material.fog=false
+    ball.visible=!done&&(fly<.5||map>.5)
+    occluded.visible=moving&&play
+    occluded.position.copy(ball.position)
+    occluded.scale.setScalar(RADIUS*scale*1.42)
+    occluded.quaternion.copy(camera.quaternion)
     shadow.position.set(p.x+.008,ground+.003,p.z+.003)
-    shadow.scale.setScalar(RADIUS*ball.scale.x*1.22)
-    shadow.visible=!done
-    target.visible=near && !done && left>1
+    shadow.scale.setScalar(RADIUS*scale*1.22)
+    shadow.visible=!done&&play
+    target.visible=near&&!done&&left>1&&play
     target.scale.setScalar(.11+.012*left)
-    flag.visible=!near
-    // Keep the distant pole and pennant visible without changing cup collision.
-    const flagScale=Math.max(1,left/140)
+    pointer.visible=target.visible&&phase==='ready'
+    const size=Math.max(.075,camera.position.distanceTo(pin)*.018)
+    pointer.scale.setScalar(size)
+    pointer.position.set(x,baseline+size*.88,z)
+    pointer.rotation.y=shot.bearing
+    pinDot.visible=map>.66
+    pinDot.quaternion.copy(camera.quaternion)
+    pinDot.scale.setScalar(camera.position.distanceTo(pinDot.position)*.009)
+    flag.visible=map<.66&&(!near||!play)
+    const flagScale=Math.max(1,camera.position.distanceTo(pin)/140)
     flag.scale.set(flagScale*1.8,flagScale,flagScale)
-    flag.rotation.y=-shot.bearing
+    const speed=Math.hypot(weather.wind.x,weather.wind.z)
+    flag.rotation.y=speed>.1?Math.atan2(-weather.wind.z,weather.wind.x):-.24
     const verts=cloth.geometry.getAttribute('position')
-    for(let i=0;i<verts.count;i++) {
+    for(let i=0;i<verts.count;i++){
       const u=verts.getX(i)+.31
-      verts.setZ(i,u*.15*Math.sin(now*.004-u*10))
+      verts.setZ(i,u*(.10+Math.min(.2,speed*.025))*Math.sin(time*(4+speed)-u*11))
     }
     verts.needsUpdate=true
-    guide.visible=phase==='ready'
-    const key=p.x+','+p.z+','+shot.bearing
+    guide.visible=phase==='ready'&&play
     if(guide.visible&&previousGuide!==key){
       previousGuide=key
       const len=Math.max(.01,Math.min(near?left-.15:14,near?6:14))
@@ -131,27 +173,23 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
       points.needsUpdate=true
       guide.computeLineDistances()
     }
-    trail.visible=moving && !near
-    if(trail.visible) {
-      path.push(ball.position.clone())
-      if(path.length>180) path.shift()
-      path.forEach((v,i)=>coords.setXYZ(i,v.x,v.y,v.z))
-      coords.needsUpdate=true
-      trail.geometry.setDrawRange(0,path.length)
-    }
+    aids.trail(time,ball.position,b.motion==='flight'&&controls.tracer.checked,camera)
+    aids.update(time,camera,phase==='ready'&&(!plan.putt||!play),
+      controls.grid.checked&&play&&!done&&(plan.putt||near),map>.5)
     pin.y=baseline+(near?0:2.4*flagScale)
     screen.copy(pin).project(camera)
-    label.hidden=moving || done || Math.abs(screen.x)>.87 || screen.z>1 || near
+    label.hidden=!play || moving || done || Math.abs(screen.x)>.87 || screen.z>1 || near
     const minTop=host.clientWidth<680?235:175
     label.style.left=(screen.x+1)*50+'%'
     label.style.top=Math.max(minTop,(1-screen.y)*.5*host.clientHeight-10)+'px'
-    renderer.render(scene,camera)
+    world.draw(camera,controls,weather,time,dt,map)
   }
   renderer.setAnimationLoop(draw)
   return ()=>{
     renderer.setAnimationLoop(null)
     resize.disconnect()
-    reset()
+    subscriptions.forEach(off=>off())
+    controls.dispose()
     scene.traverse(obj=>{
       if(obj instanceof T.Mesh || obj instanceof T.Line) {
         obj.geometry.dispose()
@@ -160,9 +198,8 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
         if(obj instanceof T.InstancedMesh) obj.dispose()
       }
     })
-    texture.dispose()
+    world.dispose()
     renderer.dispose()
     renderer.domElement.remove()
   }
 }
-
