@@ -3,16 +3,16 @@ import { clubs, courseCard, type Club, type Design } from '../gameplay/venues.ts
 import { TourTerrain } from '../gameplay/courseTerrain.ts'
 import './courseBook.css'
 
-function Preview({hole}:{hole:Design}){
+export function Preview({hole,terrain}:{hole:Design;terrain?:(hole:Design)=>TourTerrain}){
   const canvas=useRef<HTMLCanvasElement>(null)
   useEffect(()=>{
     const ctx=canvas.current!.getContext('2d')!
-    const field=new TourTerrain(hole)
+    const field=terrain?terrain(hole):new TourTerrain(hole)
     const [fairway,rough,green]=hole.club.grass
     const palette={tee:'#d5efad',fairway,green,rough,fringe:'#82a356',sand:'#f3dcac',water:'#327c99',out:'#203c35'}
     const {width,height}=ctx.canvas
     const pixels=ctx.createImageData(width,height)
-    const scale=Math.min((width-18)/250,(height-64)/hole.run)
+    const scale=Math.min((width-18)/(terrain?102:250),(height-72)/hole.run)
     const x=width/2,y=(height+hole.run*scale)/2
     for(let j=0;j<height;j++)for(let i=0;i<width;i++){
       const g=field.sample((i-x)/scale,(j-y)/scale)
@@ -36,7 +36,7 @@ function Preview({hole}:{hole:Design}){
     ctx.fillStyle='#fa654a'
     ctx.beginPath();ctx.moveTo(px,py-26);ctx.lineTo(px+17,py-21);ctx.lineTo(px,py-15);ctx.fill()
     field.release()
-  },[hole])
+  },[hole,terrain])
   return <canvas width={260} height={450} ref={canvas} aria-label={'Hole '+hole.number+' layout'}/>
 }
 

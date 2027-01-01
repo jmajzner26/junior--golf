@@ -1,0 +1,75 @@
+.clubhouse .iconic {
+  min-height:100dvh;
+  padding:clamp(14px,3vh,36px) max(3vw,14px);
+  background:#061b2a;
+}
+.clubhouse .iconic header,.clubhouse .iconic-body {max-width:1260px;margin:auto;display:flex;gap:16px;align-items:center}
+.clubhouse .iconic header {margin-bottom:22px}
+.clubhouse .iconic header h1 {margin-right:auto;font-size:25px;font-style:italic;text-transform:uppercase}
+.clubhouse .iconic header button {background:transparent;border-radius:5px}
+.clubhouse .iconic-body {align-items:stretch;gap:0;border:1px solid var(--rule);background:#0a2537}
+.clubhouse .iconic-list {background:#0a2537;border:0;border-radius:0;width:29%;padding:24px 0 0;position:relative;min-width:270px}
+.clubhouse .iconic-list h2,.clubhouse .iconic-list>small {margin:0 22px}
+.clubhouse .iconic-list>small,.clubhouse .iconic article small {color:var(--gold);letter-spacing:1.1px;text-transform:uppercase;font-size:11px}
+.clubhouse .iconic-list input {margin:18px 6% 12px;width:88%;background:var(--field);border:1px solid var(--edge);border-radius:4px;padding:10px;font-size:14px}
+.clubhouse .iconic-scroll {position:absolute;inset:155px 0 0;overflow:auto;scrollbar-color:#618586 #0a2537}
+.clubhouse .iconic-scroll button {display:flex;gap:14px;align-items:center;background:none;text-align:left;width:100%;border:0;border-top:1px solid var(--rule);padding:13px 18px;border-radius:0}
+.clubhouse .iconic-scroll button b {color:var(--sky);font-size:13px;font-weight:600}
+.clubhouse .iconic-scroll p {padding:12px}
+.clubhouse .iconic-scroll button[aria-pressed=true] {background:#0c5547;box-shadow:inset 4px 0 var(--gold)}
+.clubhouse .iconic-scroll button[aria-pressed=true] b {color:var(--gold)}
+.clubhouse .iconic-card {margin-top:0;padding:0;border:0;border-radius:0;display:flex;flex:1;background:#092f2e;min-width:0}
+.clubhouse .iconic article {width:61%;padding:clamp(18px,3.1vw,46px);align-self:center}
+.clubhouse .iconic article h2 {font:500 clamp(28px,3vw,46px)/1.08 Georgia,serif;letter-spacing:-1px;margin:12px 0}
+.clubhouse .iconic article h3 {font-size:23px;margin:4px 0}
+.clubhouse .iconic article strong {color:#aff3cb;font-size:15px}
+.clubhouse .iconic article p,.clubhouse .iconic article div[aria-live] span {color:#c6dcd3;font-size:14px}
+.clubhouse .iconic-tees {display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--rule);padding:19px 0 9px;font-size:13px}
+.clubhouse .iconic-holes {display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;margin-bottom:22px}
+.clubhouse .iconic-holes button {border-radius:3px;padding:10px 0;background:#154643;border-color:transparent}
+.clubhouse .iconic-holes button[aria-pressed=true],.clubhouse .iconic article .cta {background:var(--gold);color:#062824}
+.clubhouse .iconic article .cta {display:flex;justify-content:space-between;width:100%;border-radius:4px;padding:13px 19px;margin:22px 0 14px;font-size:16px}
+.clubhouse .iconic article .cta:enabled:hover {background:#ffebb8}
+.clubhouse .iconic article footer {font-size:12px;color:#a7c8be}
+.clubhouse .iconic article footer div {display:flex;gap:14px;flex-wrap:wrap;margin-top:5px}
+.clubhouse .iconic article a {color:#c5e5de;text-underline-offset:3px}
+.clubhouse .iconic figure {position:relative;margin:0;flex:1;overflow:hidden;background:#092f2e}
+.clubhouse .iconic figure canvas {display:block;position:absolute;width:100%;height:100%;object-fit:contain}
+.clubhouse .iconic figcaption {position:absolute;top:12px;left:12px;padding:6px 11px;background:#041f29dc;font-size:12px;font-weight:700}
+@media(max-width:960px) {
+  .clubhouse .iconic-body {display:block}
+  .clubhouse .iconic-list {width:100%;padding:12px 0 0}
+  .clubhouse .iconic-list h2 {font-size:21px}
+  .clubhouse .iconic-list input {position:absolute;right:14px;top:12px;margin:0;width:44%}
+  .clubhouse .iconic-scroll {display:flex;position:static;margin-top:10px}
+  .clubhouse .iconic-scroll button {flex-shrink:0;width:auto;padding:10px 15px}
+  .clubhouse .iconic article {width:58%}
+}
+@media(max-width:650px) {
+  .clubhouse .iconic header {gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .clubhouse .iconic header h1 {font-size:20px;order:-1;width:100%}
+  .clubhouse .iconic header button {font-size:12px;padding:8px;flex-grow:1}
+  .clubhouse .iconic article {padding:14px 10px;width:62%}
+  .clubhouse .iconic-holes {grid-template-columns:repeat(6,1fr);margin-bottom:14px}
+  .clubhouse .iconic-holes button {min-width:0;padding:8px 0;font-size:13px}
+  .clubhouse .iconic article h2 {font-size:25px}
+  .clubhouse .iconic article h3 {font-size:17px}
+  .clubhouse .iconic article strong,.clubhouse .iconic article p,.clubhouse .iconic article div[aria-live] span,.clubhouse .iconic-tees {font-size:12px}
+  .clubhouse .iconic article .cta {font-size:14px;padding:10px;margin-top:14px}
+  .clubhouse .iconic figure canvas {object-fit:contain}
+  .clubhouse .iconic-list input {font-size:12px;width:39%}
+  .clubhouse .iconic-list h2,.clubhouse .iconic-list>small {margin-left:12px}
+  .clubhouse .iconic-list h2 {font-size:18px}
+  .clubhouse .iconic article small,.clubhouse .iconic-list>small {font-size:10px}
+}
+
+.clubhouse .iconic-body section+section {margin:0}
+.clubhouse .iconic-holes button[aria-pressed=true]:enabled {color:#062824;background:var(--gold)}
+.clubhouse .iconic-scroll button[aria-pressed=true]:enabled {background:#0c5547}
+.clubhouse .iconic article .cta:enabled:hover {color:var(--ink)}
+@media(max-width:480px) {
+  .clubhouse .iconic article {width:64%}
+  .clubhouse .iconic figure {align-self:center;background:#061b2a}
+  .clubhouse .iconic figure canvas {position:static;aspect-ratio:26/45;height:auto}
+  .clubhouse .iconic figcaption {position:static;text-align:center;font-size:11px;padding:6px 2px}
+}

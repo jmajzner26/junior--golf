@@ -7,6 +7,8 @@ import { course } from '../world/course.ts'
 import { mountView } from '../graphics/view.ts'
 import { drivingRange,tourCourse } from '../gameplay/courseTerrain.ts'
 import { CoursePicker } from '../graphics/courses.tsx'
+import { iconicCourse,type IconicVenue } from '../data/iconic.ts'
+import { IconicCourses } from './IconicCourses.tsx'
 import { CourseBook } from './CourseBook.tsx'
 import { clubs, type Club } from '../gameplay/venues.ts'
 import { advancedBag } from '../gameplay/bag.ts'
@@ -22,7 +24,7 @@ import { NewGolfer } from './NewGolfer.tsx'
 import { Dashboard } from './Dashboard.tsx'
 import './career.css'
 
-type Screen='menu'|'new'|'career'|'settings'|'slots'|'courses'|'featured'
+type Screen='menu'|'quick'|'new'|'career'|'settings'|'slots'|'courses'|'featured'
 type Mode='Quick play'|'Practice'|'Tournament'|'Training'|'Range'
 const ids=[1,2,3,4]
 const settings={
@@ -100,13 +102,13 @@ export function CareerApp(){
     setSlots(prev=>prev.filter(v=>v.id!==slot.id))
     if(slot.id===id)setId(0)
   }
-  function play(mode:Mode,club?:Club,startHole=0){
+  function play(mode:Mode,club?:Club|IconicVenue,startHole=0){
     const career=mode==='Tournament'||mode==='Training'||mode==='Range'
     const s=career?active?.season:undefined
     const player=s?toGolfer(s,golfer):{...golfer,clubs:advancedBag(),handedness:prefs.left?'left' as const:'right' as const}
     const live=s&&mode==='Tournament'?activeEvent(s):undefined
     const index=live?nextIndex(live):0
-    const venueCourse=mode==='Range'?drivingRange():live?venue(course,live.spec,index):club?tourCourse(club):course
+    const venueCourse=mode==='Range'?drivingRange():live?venue(course,live.spec,index):club?('holes' in club?iconicCourse(club):tourCourse(club)):course
     const breeze=mode==='Quick play'&&prefs.wind
     const conditions=live?weather(live.spec,index):{wind:breeze?{x:2.3,z:-1.4}:{x:0,z:0},temperatureC:20}
     const game=createGame(venueCourse,player,startHole,conditions)
@@ -157,7 +159,7 @@ export function CareerApp(){
           <button className={!active?'chosen':''} disabled={!ready} onClick={()=>show(free.length?'new':'slots')}>New Career <span>↗</span></button>
           <button className={active?'chosen':''} disabled={!active} onClick={()=>open(active.id)}>Continue Career
             {active && <small>{active.season.profile.first} · Slot {active.id}</small>}</button>
-          <button onClick={()=>play('Quick play')}>Quick Play <small>{course.name}</small></button>
+          <button onClick={()=>show('quick')}>Quick Play <small>Iconic Courses · World top 20</small></button>
           <button onClick={()=>show('featured')}>Play 18 holes <small>Choose tees and pins</small></button>
           <button onClick={()=>show('courses')}>Tour Courses <small>{clubs.length} courses · 18 holes each</small></button>
           <button onClick={()=>play('Practice')}>Practice <small>Calm conditions</small></button>
@@ -168,6 +170,8 @@ export function CareerApp(){
       </div>
     </main>}
     {screen==='featured' && <CoursePicker prefs={prefs} close={back} play={game=>{setScreen('menu');setMatch({game,mode:'Quick play'})}}/>}
+    {screen==='quick' && <IconicCourses back={back} play={(v,i)=>play('Quick play',v,i)}
+      originalName={course.name} original={()=>play('Quick play')} tour={()=>show('courses')}/>}
     {screen==='courses' && <CourseBook back={back} play={(club,index)=>play('Quick play',club,index)}/>}
     {screen==='new' && <NewGolfer left={prefs.left} available={free} back={back} create={(profile,n)=>{
       persist(n,start(profile,crypto.getRandomValues(new Uint32Array(1))[0]));open(n)
