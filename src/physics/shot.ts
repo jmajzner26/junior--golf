@@ -32,7 +32,7 @@ export function simulate(hole:Hole,ball:GolfBall,club:GolfClub,input:ShotInput,w
   const p={...start}
   let g=terrain.sample(p.x,p.z)
   const timing=input.timing ?? 0
-  const strike=measured ?? deliver(contact(club,g,weather,input.power,input.bearing,input.hand??'right',timing,
+  let strike=measured ?? deliver(contact(club,g,weather,input.power,input.bearing,input.hand??'right',timing,
     timing*125,Math.abs(timing)>.64?'Poor':Math.abs(timing)>.36?'Good':Math.abs(timing)>.16?'Excellent':'Perfect'),club,input,g)
   const {launchAngle,launchDirection,ballSpeed,spinAxis}=strike
   const spinRate=strike.spinRate ?? club.spinRate ?? 0
@@ -116,6 +116,17 @@ export function simulate(hole:Hole,ball:GolfBall,club:GolfClub,input:ShotInput,w
     end.position.y-=.11
   }
   const lateralMiss=(p.x-start.x)*Math.cos(input.bearing)+(p.z-start.z)*Math.sin(input.bearing)
+  // Only report a big miss when it actually bent away from the launch line.
+  // Short, low shots and a countering wind can take most of that curve out.
+  if(strike.shape==='hook'||strike.shape==='slice'){
+    const bend=((landingPoint.x-start.x)*Math.cos(launchDirection)
+      +(landingPoint.z-start.z)*Math.sin(launchDirection))*Math.sign(spinAxis)
+    if(bend<Math.max(3,carry*.065)){
+      const shape=bend>Math.max(.5,carry*.015) ? (strike.shape==='hook'?'draw':'fade')
+        : (launchDirection-input.bearing)*(input.hand==='left'?-1:1)<0?'pull':'push'
+      strike={...strike,shape}
+    }
+  }
   const result:ShotResult={
     input,start,end,landing:landingPoint,holed,cupOutcome,penalty:drop?.penalty ?? 0,relief,duration:steps*STEP,
     carry,distance:distance(start,p),apex,lateralMiss,landingAngle,launchAngle,

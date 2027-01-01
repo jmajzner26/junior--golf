@@ -16,6 +16,16 @@ function fullSpeed(club:GolfClub,spin:number) {
   return speed
 }
 
+// Classify the net curve after combining swing error and intended shape.
+// A push/pull describes the start line when very little sidespin remains.
+function shotShape(axis:number,start:number,hand:'left'|'right',mistimed:boolean):Strike['shape'] {
+  const sign=hand==='left'?-1:1
+  if(mistimed && Math.abs(axis)>=14*DEG) return axis*sign<0?'hook':'slice'
+  if(Math.abs(axis)>=3*DEG) return axis*sign<0?'draw':'fade'
+  if(!mistimed || Math.abs(start)<.05*DEG) return 'straight'
+  return start*sign<0?'pull':'push'
+}
+
 export function contact(club:GolfClub, ground:Ground, weather:Weather, power:number,
   bearing:number, hand:'left'|'right', miss:number, errorMs:number, grade:Strike['grade']):Strike {
   const putt=club.kind==='putter'
@@ -29,7 +39,11 @@ export function contact(club:GolfClub, ground:Ground, weather:Weather, power:num
   const dispersion = club.dispersion ?? (putt?1:2.8)*DEG
   const faceAngle = direction*lie.spread*dispersion*(putt?3.7:2.8)*(putt?.64+.36*severity:1-quality*.7)*severityFactor
   const launchDirection = bearing+faceAngle*(putt?.95:.78)
-  const spinAxis = putt ? 0 : direction*severity*42*DEG
+  // Preserve small pushes and pulls, then let a badly open or closed face
+  // tilt the lift force sideways. The ramp is continuous at both ends.
+  const t = clamp((severity-.075)/.275,0,1)
+  const tilt = 42*severity + 28*t*t*(3-2*t)
+  const spinAxis = putt ? 0 : direction*Math.min(54,tilt)*DEG
   const early = errorMs<0
   const loss = putt?.38:early?.66:.39
   const ballSpeed = fullSpeed(club,spin)*Math.pow(power,putt?.5:club.kind==='wood'?.64:.55)
@@ -38,9 +52,7 @@ export function contact(club:GolfClub, ground:Ground, weather:Weather, power:num
   const spinRate = spin*power**.62*lie.spin*(1-.65*severity)
   const rolloutFactor = putt?1:early?1-.91*severity:1+1.5*severity
   const contact = putt || magnitude<=1 ? 'center':early?'fat':'thin'
-  const shape = magnitude<=.16 ? 'straight'
-    : !putt && Math.abs(spinAxis)>=4*DEG ? (early?'hook':'slice')
-    : early?'pull':'push'
+  const shape = shotShape(spinAxis,launchDirection-bearing,hand,magnitude>.16)
   return {errorMs,grade,quality,contact,shape,faceAngle,launchDirection,launchAngle,
     spinAxis,spinRate,ballSpeed,rolloutFactor,flyer:lie.flyer}
 }
@@ -78,8 +90,8 @@ export function deliver(base:Strike, club:GolfClub, input:ShotInput, ground:Grou
     spinAxis,spinRate:Math.min(13500,(base.spinRate??0)*spin*(1+.38*backspin+.08*height)),
     ballSpeed:base.ballSpeed*speed*(1-.04*Math.abs(height)-.025*Math.abs(backspin)),
     rolloutFactor:base.rolloutFactor*run*(1-.32*backspin-.16*height),
-    shape:curve && Math.abs(base.spinAxis)<Math.abs(handed*22*DEG)
-      ? curve<0?'draw':'fade' : base.shape}
+    shape:curve ? shotShape(spinAxis,base.launchDirection+start-input.bearing,
+      input.hand??'right',base.shape!=='straight') : base.shape}
 }
 
 export function resolveStrike(club:GolfClub, surface:SurfaceType, bearing:number,

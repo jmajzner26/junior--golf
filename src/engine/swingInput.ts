@@ -19,7 +19,8 @@ export function bindSwingInput(game: Game, root: HTMLElement) {
     e.preventDefault()
     if (spaceHeld || e.repeat) return
     spaceHeld = true
-    if (pointer === undefined) game.swingClick()
+    if (game.store.getState().phase === 'moving') game.advance(90)
+    else if (pointer === undefined) game.swingClick()
   }
 
   function keyUp(e: KeyboardEvent) {

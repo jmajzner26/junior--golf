@@ -78,6 +78,10 @@ main.d1 .adjust label {border:none}
 main.d1 .adjust button:hover,main.d1 .club button:hover {background:#215c4c}
 main.d1 .last-shot.plate {padding:16px;background:#06252be3}
 main.d1 .live-shot.plate {border-radius:36px}
+@media (hover:hover) and (min-width:700px) {
+  main.d1 .skip-flight::after {content:"Space";display:inline-block;margin-left:7px;padding:1px 6px;
+    border:1px solid #ffe1a078;border-radius:5px;font-size:11px;vertical-align:1px}
+}
 main.d1 .scorecard.plate {background:#08262b;border:1px solid #ffffff26;border-radius:24px}
 main.d1 .scorecard .round-line {background:#ffffff0d;border-radius:12px}
 main.d1 .scorecard :is(th,td) {border:none}

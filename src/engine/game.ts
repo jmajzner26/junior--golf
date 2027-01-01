@@ -193,6 +193,8 @@ export function createGame(course:Course, golfer:Golfer, index=0, weather:Weathe
     const club = bag.find(c=>c.id===shot.clubId)!
     const active = simulate(hole,ball,club,shot,weather,swing.strike,clubLength())
     if(tapIn && !active.result.holed) return false
+    // Show the same measured curve in flight and on the final shot card.
+    if(swing.strike && active.result.strike!==swing.strike) swing={...swing,strike:active.result.strike}
     if(tapIn) active.result.tapIn=true
     path = active
     elapsed=frame=0
