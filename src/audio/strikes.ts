@@ -42,7 +42,7 @@ const {sin,exp}=Math
 const limits:Record<Sound,[number,number]>={
   Driver:[.96,.54],Wood:[.9,.43],Iron:[.93,.41],Wedge:[.82,.35],Putter:[.54,.105],
   Swing:[.21,.16],Green:[.61,.21],Fairway:[.68,.19],Rough:[.5,.25],Sand:[.52,.32],
-  Water:[.8,.91],Horn:[.32,.36]
+  Water:[.35,.48],Horn:[.32,.36]
 }
 
 export function waveform(sound:Sound,rate:number) {
@@ -85,19 +85,19 @@ export function waveform(sound:Sound,rate:number) {
     return out
   }
   if(sound==='Water'){
-    // Cavity opening, a sheet of spray, then bubbles and scattered droplets.
-    pulse(0,78,186,.036,1.06)
-    pulse(.034,459,-226,.017,.63)
-    pulse(.094,753,-295,.013,.35)
-    burst(0,.001,.055,95,960,.44)
-    burst(.021,.028,.112,850,9200,.25)
-    burst(.065,.034,.163,300,2700,.38)
-    for(let j=0;j<125;j++){
+    // Tiny bubbles rise in pitch as the cavity closes. A few isolated
+    // drops follow the main splash, without a low-frequency impact.
+    burst(0,.0015,.019,930,5300,.24)
+    burst(.012,.012,.065,1400,9700,.20)
+    burst(.044,.008,.056,760,4100,.15)
+    pulse(.011,700,-230,.009,.24)
+    pulse(.057,1085,-376,.008,.18)
+    for(let j=0;j<84;j++){
       const d=random()**1.7
-      const start=.064+.76*d, hz=460+random()**2*3900
-      const size=(.09+.35*random())*(1-d)**1.4
-      pulse(start,hz,-hz*.46,.004+4/hz,size)
-      burst(start,.0003,.006,1200,8800,size*1.22)
+      const start=.016+.418*d, hz=820+random()**2*4300
+      const size=(.035+.15*random())*(1-d)**.8
+      pulse(start,hz,-hz*.16,.0012+3/hz,size)
+      burst(start,.00045,.004,1800,8900,size*1.12)
     }
   }else if(sound==='Swing'){
     burst(0,.008,.07,200,1300,.85)

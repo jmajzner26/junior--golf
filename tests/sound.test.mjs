@@ -29,6 +29,23 @@ test('audio has distinct, finite, unclipped signals with silent tails',()=>{
   }
 })
 
+test('water entry is short and keeps the bass and peak below a heavy impact',()=>{
+  for(const rate of [44100,48000]){
+    const data=waveform('Water',rate)
+    const filter=1-Math.exp(-2*Math.PI*250/rate)
+    let low=0,bass=0,total=0,peak=0
+    for(const v of data){
+      low+=filter*(v-low)
+      bass+=low*low
+      total+=v*v
+      peak=Math.max(peak,Math.abs(v))
+    }
+    assert.ok(data.length<=rate*.5)
+    assert.ok(peak<=.4)
+    assert.ok(bass<total*.08)
+  }
+})
+
 test('a canceled swing is silent and skipping a shot cannot repeat the impact',()=>{
   let now=0
   const game=createGame(course,golfer,0,undefined,()=>now)
