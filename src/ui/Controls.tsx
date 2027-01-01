@@ -80,10 +80,11 @@ export function Controls({ game, state }: { game: Game; state: GameState }) {
     <div className="adjust">
       {locked ? <button className="cancel" aria-keyshortcuts="Escape" onClick={game.cancelSwing}>Cancel swing <kbd>Esc</kbd></button> : <>
         {arrow('aim',-1,'Aim left','A')}
-        <button title="Reset aim (R)" aria-label="Reset aim" aria-keyshortcuts="R" onClick={game.resetAim}>
-          <kbd>R</kbd>Aim{Math.abs(aim)>=.01&&<span>{Math.abs(aim).toFixed(1)}°{aim<0?'L':'R'}</span>}
-        </button>
+        <span className="aim-readout">Aim{Math.abs(aim)>=.01&&<small>{Math.abs(aim).toFixed(1)}°{aim<0?'L':'R'}</small>}</span>
         {arrow('aim',1,'Aim right','D')}
+        <button className="reset-aim" title="Reset aim (R)" aria-keyshortcuts="R" onClick={game.resetAim}>
+          Reset aim <kbd aria-hidden="true">R</kbd>
+        </button>
         <label><span>Target</span><kbd title="Shorter target">S</kbd><input type="range" min={Math.ceil(100*MIN_PRESS_MS*MAX_POWER/swing.backswingMs)}
           max={Math.round(100*MAX_POWER)} aria-label="Target power" onPointerUp={e => e.currentTarget.blur()}
           value={Math.round(shot.power*100)} onChange={e => game.configure({power:+e.target.value/100})}/>

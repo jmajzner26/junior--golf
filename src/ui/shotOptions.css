@@ -34,6 +34,23 @@ main.d1 .shot-bar select:focus-visible {outline:2px solid var(--gold)}
 main.d1 .shot-bar option {background:#0c3035;color:#fff}
 main.d1 .controls .shot-bar+.adjust {background:transparent;padding:0}
 main.d1 .controls .shot-bar+.adjust button {height:32px}
+main.d1 .adjust .aim-readout {
+  display:grid;place-items:center;min-width:42px;font-size:12px;font-weight:600
+}
+main.d1 .adjust .aim-readout small {font-size:10px;line-height:1.1;letter-spacing:0;color:var(--gold)}
+main.d1 .controls .adjust .reset-aim {
+  flex:none;gap:6px;padding:0 8px;border-radius:8px;white-space:nowrap;background:#bce7dd17
+}
+@media(max-width:980px),(max-height:650px) {
+  main.d1 .controls .adjust .reset-aim {font-size:11px;padding:0 5px;gap:4px}
+}
+@media(max-width:375px) and (min-height:481px) {
+  main.d1 .controls .adjust {flex-wrap:wrap}
+  main.d1 .controls .adjust .reset-aim {margin-left:auto}
+  main.d1 .controls .adjust label {flex-basis:100%;height:28px}
+  main.d1 .controls .adjust label span {display:inline}
+  main.d1:has(.shot-bar + .adjust) :is(.swing-dial.plate,.hole-map.plate,.green-read) {bottom:190px}
+}
 main.d1 .plate.leave.board-link {right:var(--edge)}
 main.d1 .standings .actions {display:flex;gap:5px;margin:10px 0}
 main.d1 .standings :is(.actions button,select) {border-radius:9px;padding:8px;background:#16404a;color:white;font-size:13px}
