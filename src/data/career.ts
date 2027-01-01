@@ -42,12 +42,35 @@ export const tours = [
 ]
 import { host, tiers } from '../gameplay/venues.ts'
 const titles = ['Junior Open','Metro Classic','Regional Championship','State Championship','National Qualifier','National Junior Open','National Invitational','National Junior Amateur Championship','International Junior Championship']
-export function schedule(week:number) {
+export type Stage='College'|'PGA Tour'
+const stops=[
+  ['WM Phoenix Open','TPC Scottsdale','Scottsdale',2],
+  ['AT&T Pebble Beach Pro-Am','Pebble Beach Golf Links','Pebble Beach',4],
+  ['Arnold Palmer Invitational','Bay Hill Club & Lodge','Orlando',18],
+  ['THE PLAYERS Championship','TPC Sawgrass','Ponte Vedra Beach',42],
+  ['RBC Heritage','Harbour Town Golf Links','Hilton Head',35],
+  ['Memorial Tournament','Muirfield Village Golf Club','Dublin',41],
+  ['Travelers Championship','TPC River Highlands','Cromwell',1],
+  ['TOUR Championship','East Lake Golf Club','Atlanta',30]
+] as const
+export function schedule(week:number,stage?:Stage) {
+  if(stage){
+    const pro=stage==='PGA Tour'
+    const interval=pro?6:3
+    if((week%52)%interval || week%52>=48)return []
+    const i=Math.floor((week%52)/interval)%8
+    const [title,name,city,course]=stops[i]
+    const id=pro?8:5
+    return [{...tours[id],id,week,deadline:week,org:stage,name:stage,fee:0,travel:5,
+      size:pro?32:36,stars:0,holes:pro?72:54,points:pro?500:200,
+      title:pro?title:host({week:i*3,id:1}).city+' Collegiate Invitational',
+      venue:pro?{name,city,course}:undefined, routingWeek:i*3,stage}]
+  }
   const w=week%52
   return tiers(w).map(id=>{
     const tour=tours[id], holes=id===0&&w%6===3?9:tour.holes
     return {...tour,id,week,holes,deadline:Math.max(0,week-tour.lead),
-      title:host({week,id}).city+' '+titles[id]}
+      stage:undefined,venue:undefined,routingWeek:week,title:host({week,id}).city+' '+titles[id]}
   })
 }
 export type EventSpec = ReturnType<typeof schedule>[number]

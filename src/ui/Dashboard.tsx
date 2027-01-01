@@ -1,3 +1,5 @@
+import { progress,target,upgradeSkill,qualification } from '../career/progression.ts'
+import { gearLock,nextStage } from '../career/season.ts'
 import { schools } from '../data/colleges.ts'
 import { Recruiting } from './Recruiting.tsx'
 import { Tour,Rankings,TourStats } from './Tour.tsx'
@@ -21,9 +23,19 @@ const sum=(a:number[])=>a.reduce((v,n)=>v+n,0)
 function Bar({label,value}:{label:string;value:number}){
   return <div className="bar"><div>{label}<b>{Math.round(value)}</b></div><meter min="0" max="100" value={value}/></div>
 }
-function Skills({s}:{s:Season}){
-  return <section><h3>Player attributes</h3><div className="attributes">{skills.map(k=>
-    <Bar key={k} label={k} value={skill(s,k)}/>)}</div></section>
+function Skills({s,edit}:{s:Season;edit:Edit}){
+  const p=progress(s)
+  return <section>
+    <div className="line"><h3>Level {p.level}</h3><b>{p.available} upgrade points</b></div>
+    <progress value={p.xp} max={target(p.level)}/>
+    <p>{p.xp} / {target(p.level)} XP · Each level gives 3 points. Spend one to add 1 to any attribute.</p>
+    <small>Training earns up to 15 XP per week. Practice hole +15 XP. Range challenge +25 XP. Play tournament holes for more XP than simulation.</small>
+    {skills.map(k=><div className="line" key={k}>
+      <div style={{flex:1}}><Bar label={k} value={skill(s,k)}/></div>
+      <button aria-label={'Upgrade '+k} disabled={!p.available||!!activeEvent(s)||s.ratings[k]>=100}
+        onClick={()=>edit(d=>upgradeSkill(d,k))}>{s.ratings[k]>=100?'Max':'+1'}</button>
+    </div>)}
+  </section>
 }
 function Log({s}:{s:Season}){
   const [all,setAll]=useState(false)
@@ -62,12 +74,15 @@ function Planner({s,edit}:{s:Season;edit:Edit}){
 }
 
 export function Dashboard({s,edit,play,range,menu,confirmWeek,status}:Props) {
-  const [tab,setTab]=useState<Tab>(activeEvent(s)?'Tournaments':s.signed!==undefined?'Recruiting':'Home')
+  const [tab,setTab]=useState<Tab>(activeEvent(s)?'Tournaments':ended(s)&&s.signed!==undefined?'Recruiting':'Home')
   const [focused,setFocused]=useState<number>()
   const [offset,setOffset]=useState(0)
   const p=s.profile, t=event(s), done=ended(s), latest=s.results.at(-1)
   const rankings=rankTable(s), wins=s.results.filter(r=>r.place===1)
-  const weeks=graduation(s)-s.week
+  const weeks=s.stage?52:graduation(s)-s.week
+  const xp=progress(s), q=qualification(s)
+  const stageLabel=s.stage==='College'?(s.signed===undefined?'College · Walk-on':schools[s.signed].name):s.stage??'Junior'
+  function moveUp(){edit(nextStage);switchTab('Home')}
   const switchTab=(key:Tab)=>{setFocused(undefined);setTab(key);setOffset(0);window.scrollTo(0,0)}
   const plan=activeEvent(s)?<section>Weekly plan locked during competition.</section>:<Planner s={s} edit={edit}/>
   const scouts=activeEvent(s)?.observers??[]
@@ -93,13 +108,13 @@ export function Dashboard({s,edit,play,range,menu,confirmWeek,status}:Props) {
     if(t) switchTab('Home')
   }
   const offers=s.schools.filter(c=>c.award).length
-  const upcoming=Array.from({length:12},(_,i)=>s.week+offset+i).filter(w=>w<graduation(s))
+  const upcoming=Array.from({length:12},(_,i)=>s.week+offset+i).filter(w=>s.stage||w<graduation(s))
   return <div className="career">
     <aside className="sidebar">
       <button className="brand" onClick={menu}>ROAD TO <i>D1</i></button>
       <div className="identity"><Avatar profile={p}/><div><b>{p.first} {p.last}</b>
         <small>Age {age(s)} · Class of {p.graduation}</small></div></div>
-      <nav>{tabs.map((k,i)=><button key={k} aria-current={tab===k?'page':undefined} onClick={()=>switchTab(k)}>
+      <nav>{tabs.filter(k=>!s.stage||k!=='Recruiting').map((k,i)=><button key={k} aria-current={tab===k?'page':undefined} onClick={()=>switchTab(k)}>
         <span>{String(i+1).padStart(2,'0')}</span>{k}
         {k==='Inbox' && s.inbox.some(m=>!m.read) && <i aria-label="Unread messages"/>}
       </button>)}</nav>
@@ -108,7 +123,7 @@ export function Dashboard({s,edit,play,range,menu,confirmWeek,status}:Props) {
     <main className="desk">
       <header><div><small>{date(s.week)} · Week {s.week%52+1}</small><h1>{tab}</h1></div>
         <div className="actions"><small role="status">{status}</small>
-          {!done && weeks>1 && !schedule(s.week).length && <button disabled={!!weekError(s)} onClick={()=>{
+          {!done && weeks>1 && !schedule(s.week,s.stage).length && <button disabled={!!weekError(s)} onClick={()=>{
             if(!confirmWeek||window.confirm('Repeat this plan until the next event or a season update?')) {
               edit(trainToEvent)
               setOffset(0)
@@ -117,31 +132,38 @@ export function Dashboard({s,edit,play,range,menu,confirmWeek,status}:Props) {
           {!done && !activeEvent(s) && <button className="cta" onClick={advanceWeek} disabled={!!weekError(s)}>{t?'Simulate event & advance':'Advance week'} →</button>}</div>
       </header>
       {activeEvent(s) && tab!=='Tournaments' && <button className="banner" onClick={()=>switchTab('Tournaments')}>Return to tournament →</button>}
+      {done && <button className="cta" onClick={moveUp}>Start college · {s.signed===undefined?'Walk on':schools[s.signed].name}</button>}
+      {s.stage==='College' && <section className="line"><div><b>{stageLabel} · Earn your PGA Tour card</b>
+        <p>{q.starts} / 8 starts · {q.cuts} / 3 cuts made</p></div>
+        {q.ready && <button disabled={!!activeEvent(s)||s.entered!==null} className="cta" onClick={moveUp}>Join PGA Tour</button>}</section>}
+      {tab==='Home' && <section className="line"><div style={{flex:1}}><b>Level {xp.level} · {xp.xp} / {target(xp.level)} XP</b>
+        <progress max={target(xp.level)} value={xp.xp}/></div><button onClick={()=>switchTab('Practice')}>Upgrade attributes · {xp.available} points</button></section>}
       {done && <div className="banner">{s.signed!==undefined?'Signed with '+schools[s.signed].name+' · '+schools[s.signed].division:'Graduated · Junior career complete'} · {s.results.length} events · {wins.length} wins</div>}
       {!done && !activeEvent(s) && weekError(s) && <button className="banner" onClick={()=>switchTab('Practice')}>{weekError(s)} · Edit practice plan →</button>}
-      {!done && weeks<=5 && <div className="banner">{weeks} weeks until graduation. Accept an offer before the season ends.</div>}
+      {!s.stage && !done && weeks<=5 && <div className="banner">{weeks} weeks until graduation. Accept an offer before the season ends.</div>}
       {tab==='Home' && <>
         <div className="feature"><Landscape/><div>
-          <small>{done?'Career record':t?t.name+' tour · Entered':'Junior season · '+year(s.week)}</small>
-          <h2>{done?p.first+' '+p.last:t?.title??(schedule(s.week).length?'Tournament week':'Training week')}</h2>
-          <p>{done?'Review your time on tour.':t?'Play or simulate your '+t.holes+'-hole event.':(hours(s.plan)+s.recruiting.hours)+' of '+limit+' hours planned · '+weeks+' weeks to graduation'}</p>
-          <button onClick={()=>switchTab(done?'Statistics':schedule(s.week).length?'Tournaments':'Practice')}>
-            {done?'View statistics':t?'Go to event':schedule(s.week).length?'Choose a tournament':'Plan practice'} →</button>
+          <small>{done?'Career record':t?t.name+' tour · Entered':stageLabel+' season · '+year(s.week)}</small>
+          <h2>{done?p.first+' '+p.last:t?.title??(schedule(s.week,s.stage).length?'Tournament week':'Training week')}</h2>
+          <p>{done?'Review your time on tour.':t?'Play or simulate your '+t.holes+'-hole event.':(hours(s.plan)+s.recruiting.hours)+' of '+limit+' hours planned · '+(s.stage??weeks+' weeks to graduation')}</p>
+          <button onClick={()=>switchTab(done?'Statistics':schedule(s.week,s.stage).length?'Tournaments':'Practice')}>
+            {done?'View statistics':t?'Go to event':schedule(s.week,s.stage).length?'Choose a tournament':'Plan practice'} →</button>
         </div></div>
-        <div className="strip">{[['Overall',Math.round(overall(s))],['Handicap',handicap(s.handicap)],['Tour rank','#'+(rankings.findIndex(x=>x.me)+1)],['Points',points(s)],['Offers',offers]].map(([label,value])=>
+        <div className="strip">{[['Overall',Math.round(overall(s))],['Handicap',handicap(s.handicap)],['Tour rank','#'+(rankings.findIndex(x=>x.me)+1)],['Points',points(s)],['Level',xp.level]].map(([label,value])=>
           <div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>
         {latest && latest.week===s.week-1 && <section className="recap">
           <div><small>Final result · {latest.title}</small><h3>#{latest.place} of {latest.field} · {latest.strokes} strokes</h3></div>
           <b>+{latest.points} points</b><button onClick={()=>switchTab('Rankings')}>Standings →</button>
         </section>}
         <div className="columns"><div>
-          <section><h3>Road to a scholarship</h3>
+          {s.stage?<section><h3>{stageLabel}</h3><p>{s.stage==='College'?'Play 54-hole college events. Finish in the top half or tied after 36 holes to make the cut.':'Play four rounds against PGA Tour golfers. Event fields and course layouts are simulated.'}</p>
+            <button onClick={()=>switchTab('Tournaments')}>Tour schedule</button></section>:<section><h3>Road to a scholarship</h3>
             <div className="line"><span>Events played</span><b>{s.results.length}</b></div>
             <div className="line"><span>Recent scoring average</span><b>{average(s)??'No scores'}</b></div>
             <div className="line"><span>Offers open</span><b>{offers}</b></div>
             <div className="line"><span>Target schools</span><b>{s.schools.filter(c=>c.target).length} / {schools.length}</b></div>
             <p>{s.recruiting.verbal!=null?'Committed to '+schools[s.recruiting.verbal].name:offers?'Compare tuition, aid and your projected role before committing.':s.recruiting.resume?'Introduce yourself to coaches and send your latest results.':'Create your recruiting résumé and find a college team.'}</p>
-            <button onClick={()=>switchTab('Recruiting')}>View college targets →</button></section>
+            <button onClick={()=>switchTab('Recruiting')}>View college targets →</button></section>}
           <section><h3>Tour news</h3>{s.inbox.slice(0,3).map((m,i)=><button className="news" key={i} onClick={()=>switchTab('Inbox')}>{m.subject} →</button>)}</section>
         </div>{summary}</div>
       </>}
@@ -149,12 +171,12 @@ export function Dashboard({s,edit,play,range,menu,confirmWeek,status}:Props) {
         <div className="actions"><button disabled={!offset} onClick={()=>setOffset(offset-12)}>Previous</button>
         <button disabled={offset+12>=weeks} onClick={()=>setOffset(offset+12)}>Next</button></div></div>
         {upcoming.map(w=><div className="line" key={w}><div><b>{date(w)}</b>
-          <small>{schedule(w).map(e=>e.name).join(' / ')||'Training week'}</small></div>
-          {w===s.week && <button onClick={()=>switchTab(schedule(w).length?'Tournaments':'Practice')}>This week →</button>}</div>)}
+          <small>{schedule(w,s.stage).map(e=>e.name).join(' / ')||'Training week'}</small></div>
+          {w===s.week && <button onClick={()=>switchTab(schedule(w,s.stage).length?'Tournaments':'Practice')}>This week →</button>}</div>)}
         </section>{plan}</div>}
-      {tab==='Practice' && <div className="columns">{plan}<div><section>
+      {tab==='Practice' && <div className="columns">{plan}<div><Skills s={s} edit={edit}/><section>
         <h3>Driving range</h3>
-        <p>Land three different clubs between the white lines, at least 50 yards out. Earn +2 confidence once a week.</p>
+        <p>Land three different clubs between the white lines, at least 50 yards out. Earn 25 XP and +2 confidence once a week.</p>
         <button onClick={range} disabled={done || !!activeEvent(s) || !!s.injury}>Enter driving range</button>
         <p>{s.rangeClubs?.length===3?'Challenge complete · +2 confidence':(s.rangeClubs?.length??0)+' / 3 clubs'}</p>
         </section><section><h3>On-course session</h3><p>Complete a practice hole for a weekly course management and confidence bonus. Uses your current bag and fatigue.</p>
@@ -166,11 +188,11 @@ export function Dashboard({s,edit,play,range,menu,confirmWeek,status}:Props) {
       {tab==='Recruiting' && <Recruiting s={s} edit={edit} rank={rankings.findIndex(x=>x.me)+1} initial={focused}/>}
       {tab==='Equipment' && <div className="columns"><section><h3>Pro shop · {money(s.cash)}</h3>
         {equipment.map((item,i)=><div className="line" key={item.name}><div><b>{item.name}</b><small>+{item.boost} {item.effect}</small></div>
-          <button disabled={done||!!activeEvent(s)||s.gear.includes(i)||s.cash<cost(s.plan)+item.cost} onClick={()=>edit(d=>buy(d,i))}>
-            {s.gear.includes(i)?'Equipped':'Buy '+money(item.cost)}</button></div>)}
-          <p>Purchases equip automatically. Your weekly training costs are reserved.</p></section>
+          <button disabled={!!gearLock(s,i)||done||!!activeEvent(s)||s.gear.includes(i)||s.cash<cost(s.plan)+item.cost} onClick={()=>edit(d=>buy(d,i))}>
+            {s.gear.includes(i)?'Equipped':gearLock(s,i)||'Buy '+money(item.cost)}</button></div>)}
+          <p>Unlock gear by leveling up and completing tournament starts. Completing the weekly range challenge unlocks the driver fitting early. Your weekly training costs are reserved.</p></section>
         <section><h3>Fitted bag</h3>{toGolfer(s,golfer).clubs.map(c=><div className="line" key={c.id}><b>{c.name}</b><span>{display(c.range,c.kind==='putter')} {c.kind==='putter'?'roll':'carry'}</span></div>)}</section></div>}
-      {tab==='Statistics' && <div className="columns"><div><Skills s={s}/><TourStats s={s}/>{history}</div><div><section><h3>{p.first} {p.last}</h3>
+      {tab==='Statistics' && <div className="columns"><div><Skills s={s} edit={edit}/><TourStats s={s}/>{history}</div><div><section><h3>{p.first} {p.last}</h3>
         <p>{p.town}, {p.state} · {p.hand}-handed · {p.height} in · Potential {p.potential}</p>
         <p>Started at {handicap(p.handicap)} handicap · Now {handicap(s.handicap)}</p>
         <p>{s.results.length} events · {wins.length} wins · {average(s)??'—'} average over up to eight recent rounds</p>

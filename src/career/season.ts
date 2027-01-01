@@ -1,3 +1,5 @@
+import { changeField, progress, qualification, reward, type Progress } from './progression.ts'
+import type { Stage } from '../data/career.ts'
 import { schools } from '../data/colleges.ts'
 import { activities,budgets,focus,skills,firstYear,equipment,schedule,limit,
   type Skill,type Plan } from '../data/career.ts'
@@ -17,6 +19,9 @@ export interface Finish extends Entry {
   week:number; title:string; score:number; place:number; points:number; field:number; played:boolean; tier:number
 }
 export interface Season {
+  stage?:Stage
+  stageStart?:number
+  progress?:Progress
   tour:Circuit
   profile:Profile; week:number; plan:Plan; ratings:Record<Skill,number>; handicap:number
   confidence:number; fatigue:number; motivation:number; form:number; gpa:number; injury:number
@@ -33,17 +38,33 @@ export const year = (week:number) => firstYear + Math.floor(week/52)
 export const date = (w:number) => new Date(Date.UTC(year(w),0,4+((w%52+52)%52)*7))
   .toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
 export const graduation = (s:Season) => (s.profile.graduation-firstYear)*52+22
-export const ended = (s:Season) => s.signed !== undefined || s.week >= graduation(s)
+export const ended = (s:Season) => !s.stage && (s.signed !== undefined || s.week >= graduation(s))
+export function nextStage(s:Season){
+  if(s.tour.live||s.tour.practice)return
+  if(ended(s))withdraw(s)
+  if(s.entered!==null)return
+  if(!ended(s) && !(s.stage==='College'&&qualification(s).ready))return
+  for(const b of s.tour.pending)cancelBooking(s,b.week)
+  if(!s.stage)s.week=Math.max(s.week,graduation(s))
+  s.stage=s.stage?'PGA Tour':'College'
+  s.stageStart=s.week
+  s.plan=preset('Balanced')
+  s.recruiting.hours=0
+  delete s.rangeClubs
+  delete s.practice
+  changeField(s)
+  message(s,s.stage+' membership',s.stage==='College'?'Play eight college events and make three cuts to earn your Tour card.':'Your Tour card is active. Enter a four-round tournament.')
+}
 export const hours = (p:Plan) => activities.reduce((sum,k)=>sum+p[k],0)
 export const cost = (p:Plan) => p['Private lessons']*65+p['Practice rounds']*6
-export const points = (s:Season) => s.results.reduce((n,r)=>n+(s.week-r.week<=52?r.points:0),0)
+export const points = (s:Season) => s.results.reduce((n,r)=>n+(r.week>=(s.stageStart??0)&&s.week-r.week<=52?r.points:0),0)
 export const average = (s:Season) => s.results.length ? round(s.results.slice(-8).reduce((n,r)=>n+r.score,0)/Math.min(8,s.results.length)) : null
-export const event = (s:Season) => schedule(s.week).find(e=>e.id===s.entered)
+export const event = (s:Season) => schedule(s.week,s.stage).find(e=>e.id===s.entered)
 export const rankTable = rankings
 export const skill = (s:Season,k:Skill) => Math.min(100,s.ratings[k]+s.gear.reduce((v,i)=>v+(equipment[i].effect===k?equipment[i].boost:0),0))
 export const overall = (s:Season) => skills.reduce((v,k)=>v+skill(s,k),0)/skills.length
 const swingSpeed=(drive:number,fitness:number,years:number,height:number)=>
-  round(49+drive*.5+fitness*.09+(years-12)*1.8+(height-65)*.35)
+  round(49+drive*.5+fitness*.09+(Math.min(23,years)-12)*1.8+(height-65)*.35)
 export const speed = (s:Season) => swingSpeed(skill(s,'Driving distance'),skill(s,'Fitness'),age(s),s.profile.height)
 export const money = (n:number) => n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0})
 
@@ -78,7 +99,7 @@ export function preset(kind:'Balanced'|'Intensive'|'Recovery'|'Clear',travel=0):
   return plan
 }
 function initialRatings(profile:Profile) {
-  const base=74-profile.handicap*1.65
+  const base=74-18*1.65
   const ratings=Object.fromEntries(skills.map(k=>[k,clamp(base+(profile.strength===k?10:profile.weakness===k?-10:0),1,100)])) as Record<Skill,number>
   return ratings
 }
@@ -91,6 +112,7 @@ export function previewGolfer(p:Profile) {
 }
 
 export function start(profile:Profile):Season {
+  profile={...profile,handicap:18}
   const ratings=initialRatings(profile)
   const cash=budgets[profile.family]
   const s:Season={tour:createCircuit(),profile:{...profile},week:0,plan:preset('Balanced'),ratings,handicap:profile.handicap,
@@ -115,17 +137,25 @@ export function practiceShot(s:Season,r:ShotResult) {
   clubs.push(r.input.clubId)
   if(clubs.length===3){
     s.confidence=pct(s.confidence+2)
-    message(s,'Range challenge complete','You landed three different clubs in the center lane. Confidence +2. New challenge next week.')
+    reward(s,25)
+    message(s,'Range challenge complete','You landed three different clubs in the center lane. Confidence +2 and 25 XP. New challenge next week.')
   }
+}
+export function gearLock(s:Season,i:number){
+  const level=[2,12,8,6,4][i]
+  if(i===0&&s.rangeClubs?.length===3)return ''
+  if(progress(s).level<level)return 'Level '+level
+  const starts=[0,12,8,5,2][i]
+  return s.results.length<starts?starts+' starts':''
 }
 export function buy(s:Season,i:number) {
   const item=equipment[i]
-  if(!item || ended(s) || s.gear.includes(i) || s.cash<item.cost+cost(s.plan)) return
+  if(!item || gearLock(s,i) || s.tour.live || s.tour.practice || ended(s) || s.gear.includes(i) || s.cash<item.cost+cost(s.plan)) return
   spend(s,item.name,item.cost)
   s.gear.push(i)
 }
 export function entryError(s:Season,i:number,week=s.week) {
-  const t=findSpec(week,i)
+  const t=findSpec(week,i,s.stage)
   if(!t || ended(s) || week<s.week) return 'Season closed'
   if(s.injury) return 'Recover first'
   if(s.entered!==null && week===s.week || s.tour.pending.some(b=>b.week===week)) return 'Already entered'
@@ -137,7 +167,7 @@ export function entryError(s:Season,i:number,week=s.week) {
 }
 export function enter(s:Season,i:number,week=s.week) {
   if(entryError(s,i,week)) return
-  const t=findSpec(week,i)!
+  const t=findSpec(week,i,s.stage)!
   const wait=waitPosition(s,t)
   spend(s,t.title,t.fee)
   if(week>s.week||wait){
@@ -151,13 +181,13 @@ export function enter(s:Season,i:number,week=s.week) {
 export function cancelBooking(s:Season,week:number){
   const b=s.tour.pending.find(b=>b.week===week)
   if(!b)return
-  spend(s,'Entry refund',-findSpec(week,b.tier)!.fee)
+  spend(s,'Entry refund',-findSpec(week,b.tier,s.stage)!.fee)
   s.tour.pending=s.tour.pending.filter(x=>x!==b)
 }
 export function checkIn(s:Season) {
   const b=s.tour.pending.find(b=>b.week===s.week)
   if(!b)return
-  const t=findSpec(b.week,b.tier)!
+  const t=findSpec(b.week,b.tier,s.stage)!
   const openings=Math.floor(noise(s,2000+b.tier)*5)
   if(s.injury||b.wait>openings){
     cancelBooking(s,b.week)
@@ -190,21 +220,28 @@ function noise(s:Season,index:number) {
 function compete(s:Season) {
   const r=s.results.at(-1)!
   const {score,place,field,title,points:earned,stars}=r
-  const before=credits(s.results.slice(0,-1),s.week)
-  const after=credits(s.results,s.week)
-  if(r.tier===4 && place<=5)message(s,'National qualification','You earned entry into the National Junior Open and Amateur for 52 weeks. Register before the deadline.')
-  if(place===1)message(s,'Tournament exemption','Your win gives you entry through level '+(after.exempt+1)+' for 52 weeks.')
-  for(const tier of [6,7,8]){
-    const invitation=Array.from({length:52},(_,i)=>findSpec(s.week+i+1,tier))
-      .find(t=>t&&t.deadline>s.week&&t.week<graduation(s))
-    if(invitation && before.stars<invitation.stars && after.stars>=invitation.stars)
-      message(s,invitation.org+' · Invitation','You reached '+after.stars+' stars. Register for '+invitation.title+' by '+date(invitation.deadline)+' while your stars are active.')
+  const fraction=Math.min(1,(s.tour.last?.played.length??0)/r.holes)
+  const xp=Math.round((30+10*r.holes/18+(place===1?60:place<=5?30:r.cut?0:10))*(.2+.8*fraction))
+  reward(s,xp)
+  message(s,'Tournament development',title+' earned '+xp+' XP. Play more holes yourself for full credit.')
+  if(!s.stage){
+    const before=credits(s.results.slice(0,-1),s.week)
+    const after=credits(s.results,s.week)
+    if(r.tier===4 && place<=5)message(s,'National qualification','You earned entry into the National Junior Open and Amateur for 52 weeks. Register before the deadline.')
+    if(place===1)message(s,'Tournament exemption','Your win gives you entry through level '+(after.exempt+1)+' for 52 weeks.')
+    for(const tier of [6,7,8]){
+      const invitation=Array.from({length:52},(_,i)=>findSpec(s.week+i+1,tier))
+        .find(t=>t&&t.deadline>s.week&&t.week<graduation(s))
+      if(invitation && before.stars<invitation.stars && after.stars>=invitation.stars)
+        message(s,invitation.org+' · Invitation','You reached '+after.stars+' stars. Register for '+invitation.title+' by '+date(invitation.deadline)+' while your stars are active.')
+    }
   }
   const expected=74+(74-overall(s))*.58
   const recent=s.results.slice(-20).map(r=>r.score-72).sort((a,b)=>a-b)
   const best=recent.slice(0,Math.ceil(recent.length*.4))
   const index=best.reduce((a,b)=>a+b,0)/best.length
-  s.handicap=round(clamp((index*best.length+s.profile.handicap*Math.max(0,4-recent.length))/(best.length+Math.max(0,4-recent.length)),-10,36))
+  const measured=round(clamp((index*best.length+s.profile.handicap*Math.max(0,4-recent.length))/(best.length+Math.max(0,4-recent.length)),-10,36))
+  s.handicap=round(clamp(measured,s.handicap-1.5,s.handicap+1.5))
   s.confidence=pct(s.confidence+clamp((expected-score)*2+(place<=3?6:0),-10,12))
   message(s,title+' · '+r.strokes+' strokes',(r.cut?'Missed cut. ':'')+'Finished '+place+' of '+field+'. Earned '+earned+' points and '+stars+' stars.'+(place===1?' A new trophy is in your cabinet.':''))
 }
@@ -221,7 +258,7 @@ export function weekError(s:Season) {
 // Stop before a new decision, even when the player skips several training weeks.
 export function trainToEvent(s:Season) {
   const offers=s.schools.filter(c=>c.award).length
-  while(!weekError(s) && !schedule(s.week).length && graduation(s)-s.week>1){
+  while(!weekError(s) && !schedule(s.week,s.stage).length && (s.stage||graduation(s)-s.week>1)){
     const injury=s.injury
     advance(s)
     if(s.injury>injury || s.schools.filter(c=>c.award).length!==offers || s.week%52===0)break
@@ -234,6 +271,9 @@ export function advance(s:Season,finish?:number) {
   finishWeek(s,finish)
   if(cost(p)) spend(s,'Lessons and rounds',cost(p))
   const load=hours(p)-p.Rest-p.Schoolwork-p['Tournament travel']
+  const oldLevel=progress(s).level
+  const trainingXP=s.injury?0:Math.min(15,Math.max(0,load))+(s.practice!==undefined?15:0)
+  reward(s,trainingXP)
   const readiness=(1-s.fatigue*.006)*(.6+s.motivation*.005)*(s.injury ? .15 : 1)
   const weakest=skills.slice().sort((a,b)=>s.ratings[a]-s.ratings[b])[0]
   const train=(k:Skill,amount:number)=>{
@@ -248,8 +288,9 @@ export function advance(s:Season,finish?:number) {
   s.gpa=clamp(s.gpa+clamp((p.Schoolwork-4)*.012,-.05,.06),0,4)
   s.form=clamp(s.form*.65+(noise(s,9)-.5)*5,-6,6)
   if(t) compete(s)
+  if(progress(s).level>oldLevel)message(s,'Level '+progress(s).level,'Spend your upgrade points in Practice.')
   const rank=rankings(s).findIndex(r=>r.me)+1
-  evaluateWeek(s,rank,!!t)
+  if(!s.stage)evaluateWeek(s,rank,!!t)
   const effort=load*(1.55-skill(s,'Fitness')*.005)+p['Tournament travel']*.9+(t?7:0)
   s.fatigue=pct(s.fatigue+effort-13-p.Rest*3-(limit-hours(p)-s.recruiting.hours)*.5)
   s.motivation=pct(s.motivation+Math.min(4,p.Rest)+Math.min(load,4)-4-(s.fatigue>65?7:0)-(load>16?3:0))
@@ -281,9 +322,9 @@ export function advance(s:Season,finish?:number) {
     s.ledger.unshift({week:s.week,detail:'New annual budget',amount:s.cash})
     message(s,'New season','Your golf budget has reset to '+money(s.cash)+'. Tour points count for 52 weeks.')
   }
-  const update=evolve(s)
+  const update=!s.stage&&evolve(s)
   if(update)message(s,'Class update',update)
   checkIn(s)
-  if(s.week===graduation(s)) message(s,'Graduation day','Your junior career is complete. Review your results and trophies.')
+  if(!s.stage&&s.week===graduation(s)) message(s,'Graduation day','Your junior career is complete. Review your results and trophies.')
 }
 

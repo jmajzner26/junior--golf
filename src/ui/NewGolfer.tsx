@@ -9,7 +9,7 @@ export function NewGolfer({create,back,left,available}:{
   const [slot,setSlot]=useState(available[0])
   const [p,set]=useState<Profile>({first:'',last:'',town:'New York',state:'NY',age:14,
     hand:left?'left':'right',height:66,graduation:firstYear+4,skin:1,shirt:0,
-    family:'Comfortable',handicap:6,strength:'Putting',weakness:'Bunker play',potential:95})
+    family:'Comfortable',handicap:18,strength:'Putting',weakness:'Bunker play',potential:95})
   const preview=previewGolfer(p)
   function field(k:'first'|'last'|'town',name:string){
     return <label>{name}<input required maxLength={26} value={p[k]} onChange={e=>set({...p,[k]:e.target.value})}/></label>
@@ -40,8 +40,7 @@ export function NewGolfer({create,back,left,available}:{
       {select('hand','Handedness',['left','right'],v=>v==='left'?'Left':'Right')}
       {select('height','Height',Array.from({length:33},(_,i)=>48+i),n=>Math.floor(+n/12)+' ft '+(+n%12)+' in')}
       {select('family','Family finances',Object.keys(budgets))}
-      <label>Starting handicap<input type="number" min="-5" max="36" step=".1" required value={p.handicap}
-        onChange={e=>set({...p,handicap:+e.target.value})}/></label>
+      <div>Starting handicap <b>18.0</b></div>
       {select('strength','Strength',skills)}{select('weakness','Weakness',skills)}
       {select('potential','Potential',[85,90,95,100])}
       <label>Save slot<select value={slot} onChange={e=>setSlot(+e.target.value)}>{available.map(n=><option key={n} value={n}>Slot {n}</option>)}</select></label>

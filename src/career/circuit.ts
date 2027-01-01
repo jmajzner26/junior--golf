@@ -1,4 +1,4 @@
-import { firstYear, schedule, skills, tours, equipment, type EventSpec } from '../data/career.ts'
+import { firstYear, schedule, skills, tours, equipment, type Stage, type EventSpec } from '../data/career.ts'
 import { schools } from '../data/colleges.ts'
 import { junior as generateJunior, layout, random, region, weather, type Junior, type Entry } from '../data/fields.ts'
 import { clamp } from '../shared/units.ts'
@@ -25,7 +25,7 @@ export interface Circuit {
 export const scopes=['National','State','Graduation class','Regional','Amateur world'] as const
 export type Scope=typeof scopes[number]
 export const playerId=0
-export const findSpec=(week:number,id:number)=>schedule(week).find(t=>t.id===id)
+export const findSpec=(week:number,id:number,stage?:Stage)=>schedule(week,stage).find(t=>t.id===id)
 export const person=(s:Season,id:number)=>id?s.tour.players[id-1]:s.profile
 export const nameOf=(s:Season,id:number)=>person(s,id).first+' '+person(s,id).last
 // Sample the entire recruiting directory for the inaugural class and new juniors.
@@ -64,12 +64,12 @@ export function credits(history:Entry[],week:number) {
   }
   return {stars,points,exempt,qualified,world:Math.round(world)}
 }
-export const personal=(s:Season)=>credits(s.results,s.week)
+export const personal=(s:Season)=>credits(s.stage?s.results.filter(r=>r.week>=s.stageStart!):s.results,s.week)
 export function rankings(s:Season,scope:Scope='National'){
   const ids=[0,...s.tour.players.filter(p=>!p.graduated).map(p=>p.id)]
   return ids.flatMap(id=>{
     const p=person(s,id)
-    if(scope!=='Amateur world' && region(p.state)==='International')return []
+    if(!s.stage && scope!=='Amateur world' && region(p.state)==='International')return []
     if(scope==='State' && p.state!==s.profile.state)return []
     if(scope==='Graduation class' && p.graduation!==s.profile.graduation)return []
     if(scope==='Regional' && region(p.state)!==region(s.profile.state))return []
@@ -78,6 +78,7 @@ export function rankings(s:Season,scope:Scope='National'){
   }).sort((a,b)=>b.points-a.points||a.id-b.id)
 }
 export function entryRoute(c:ReturnType<typeof credits>,t:EventSpec) {
+  if(t.stage)return 'Tour member'
   if(t.id===0||t.id===1||t.id===4)return 'Open registration'
   if(c.exempt>=t.id)return 'Winner exemption'
   if((t.id===5||t.id===7)&&c.qualified)return 'Qualified'
@@ -86,13 +87,14 @@ export function entryRoute(c:ReturnType<typeof credits>,t:EventSpec) {
 }
 export function restriction(s:Season,t:EventSpec) {
   if(s.week>t.deadline)return 'Registration closed'
+  if(t.stage)return ''
   if(t.week>=(s.profile.graduation-firstYear)*52+22)return 'After graduation'
   if(t.id>=5 && s.profile.age+Math.floor(t.week/52)<13)return 'Ages 13+'
   if(!entryRoute(personal(s),t))return (t.id>=6?'Invite at ':'')+t.stars+' stars'+([5,7].includes(t.id)?' or qualify':'')
   return ''
 }
 export function waitPosition(s:Season,t:EventSpec){
-  if(!t.week || t.id<2 || entryRoute(personal(s),t)!=='Star entry' && t.id!==4)return 0
+  if(t.stage || !t.week || t.id<2 || entryRoute(personal(s),t)!=='Star entry' && t.id!==4)return 0
   const demand=random(t.week,t.id+144)
   return demand>.6?1+Math.floor((demand-.6)*9):0
 }
@@ -123,6 +125,10 @@ export function evolve(s:Season) {
 
 // Build one exclusive draw per week. Stronger events recruit first.
 function draw(s:Season,chosen?:EventSpec) {
+  if(s.stage){
+    const ids=s.tour.players.filter(p=>!p.graduated).map(p=>p.id)
+    return new Map(schedule(s.week,s.stage).map(t=>[t.id,ids.slice(0,t.size-Number(!!chosen))]))
+  }
   const available=s.tour.players.filter(p=>!p.graduated).map(p=>({p,c:credits(p.history,s.week)}))
   const taken=new Set<number>()
   const fields=new Map<number,number[]>()
@@ -171,7 +177,7 @@ function makeLive(spec:EventSpec,ids:number[],mode:Mode,selected:number[]):Live 
   return {spec,mode,selected,field,through:0,groups:pair(ids),playoff:[],playoffHole:0,played:[]}
 }
 export function startEvent(s:Season,mode:Mode,selected:number[]=[],practice=false) {
-  const t=findSpec(s.week,s.entered??-1)
+  const t=findSpec(s.week,s.entered??-1,s.stage)
   if(!t||s.tour.live||s.tour.practice||s.tour.rehearsed===s.week&&practice)return
   if(mode==='Selected holes'&&!selected.some(x=>x>=1&&x<=t.holes))return
   if(practice) {
@@ -181,7 +187,7 @@ export function startEvent(s:Season,mode:Mode,selected:number[]=[],practice=fals
   const ids=draw(s,t).get(t.id)!
   ids.splice(Math.floor(random(s.week,t.id)*ids.length),0,0)
   s.tour.live=makeLive(t,ids,mode,selected)
-  s.tour.live.observers=observers(s,t.id)
+  s.tour.live.observers=s.stage?[]:observers(s,t.id)
 }
 export const activeEvent=(s:Season)=>s.tour.practice??s.tour.live
 export const nextIndex=(l:Live)=>l.through+l.playoffHole
@@ -295,7 +301,7 @@ function publish(s:Season,l:Live,primary=true) {
 
 // Publish each golfer once per competition week, including events the user skips.
 export function finishWeek(s:Season,finish?:number) {
-  const events=schedule(s.week)
+  const events=schedule(s.week,s.stage)
   if(!events.length)return
   if(s.entered!==null&&!s.tour.live)startEvent(s,'Simulate event')
   const live=s.tour.live
@@ -314,7 +320,7 @@ export function finishWeek(s:Season,finish?:number) {
     for(const c of l.field)played.add(c.id)
   }
   // Satellite flights give players outside the featured draw competitive starts.
-  const rest=s.tour.players.filter(p=>!p.graduated&&!played.has(p.id)&&random(p.id,s.week+128)<.43)
+  const rest=s.stage?[]:s.tour.players.filter(p=>!p.graduated&&!played.has(p.id)&&random(p.id,s.week+128)<.43)
   for(let i=0;i<rest.length;i+=24){
     const ids=rest.slice(i,i+24).map(p=>p.id)
     if(ids.length<4)break

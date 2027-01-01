@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { schedule, skills, tours, type EventSpec } from '../data/career.ts'
 import { layout, weather, type Junior } from '../data/fields.ts'
-import { host } from '../gameplay/venues.ts'
+import { courseHost as host } from '../data/fields.ts'
 import { activeEvent,board,entryRoute,historyLabel,isOver,manual,modes,nameOf,nextIndex,personal,position,
   rankings,relative,scopes,skip,startEvent,step,teeTime,waitPosition,type Live,type Mode,type Scope } from '../career/circuit.ts'
 import { advance,cancelBooking,date,enter,entryError,event,graduation,money,round,weekError,withdraw,type Season } from '../career/season.ts'
@@ -116,19 +116,20 @@ export function Tour(props:Props){
   const [level,setLevel]=useState(-1)
   const l=activeEvent(s), t=event(s), c=personal(s)
   if(l)return <Competition {...props} l={l}/>
-  const horizon=Math.min(graduation(s),s.week+52)
+  const horizon=s.stage?s.week+52:Math.min(graduation(s),s.week+52)
   const dates=Array.from({length:Math.max(0,horizon-s.week)},(_,i)=>s.week+i)
-    .flatMap(w=>schedule(w)).filter(e=>level===-1||level===e.id)
+    .flatMap<EventSpec>(w=>schedule(w,s.stage)).filter(e=>level===-1||level===e.id)
   return <>
     {t && <Options s={s} edit={edit} t={t} key={t.week}/>}
     <section className="tour-registration">
       <h3>Tour registration</h3>
+      {s.stage?<p>{s.stage} · Open to members · Entries covered. {s.stage==='PGA Tour'?'Simulated fields and original layouts.':''}</p>:<>
       <p>{c.points} pts · {c.stars} entry stars {c.qualified?' · Qualified for Open & Amateur':''}
         {c.exempt>=0?' · Exempt through '+tours[c.exempt].name:''}</p>
       <details><summary>Entry rules</summary><p>Stars last 52 weeks. Top half earns one, top quarter two, podium three and winners four plus the event tier bonus. Wins exempt you through the next tier. Top five in a qualifier earns an Open and Amateur berth. Invitationals select by stars. National opens and above require age 13.</p>
         <p>Fees are held on registration. Waitlists clear during event week, with automatic refunds for missed spots. Only one entry per week.</p></details>
       <select aria-label="Tour level" value={level} onChange={e=>{setOffset(0);setLevel(+e.target.value)}}>
-        <option value={-1}>All levels</option>{tours.map((v,i)=><option key={i} value={i}>{i+1} · {v.name}</option>)}</select>
+        <option value={-1}>All levels</option>{tours.map((v,i)=><option key={i} value={i}>{i+1} · {v.name}</option>)}</select></>}
       {dates.slice(offset,offset+6).map(e=>{
         const b=s.tour.pending.find(v=>v.week===e.week&&v.tier===e.id)
         const reason=entryError(s,e.id,e.week)
@@ -155,10 +156,10 @@ export function Tour(props:Props){
 
 function ProfilePanel({p,s}:{p:Junior;s:Season}){
   const h=s.tour.rivals[p.id]
-  return <section><small>{p.graduated?'Graduate':'Class of '+p.graduation} · {p.age} years</small>
-    <h2>{p.first} {p.last}</h2><p>{p.town}, {p.state} · {p.style} · {p.personality}</p>
+  return <section><small>{s.stage&&!p.graduated?s.stage+' · Simulated profile':<>{p.graduated?'Graduate':'Class of '+p.graduation} · {p.age} years</>}</small>
+    <h2>{p.first} {p.last}</h2>{!s.stage&&<p>{p.town}, {p.state} · {p.style} · {p.personality}</p>}
     <b>HCP {p.handicap} · Potential {p.potential} · Confidence {Math.round(p.confidence)}</b>
-    <p>{p.commitment?'Committed to '+p.commitment:'College preferences · '+p.preferences.join(', ')}</p>
+    {!s.stage&&<p>{p.commitment?'Committed to '+p.commitment:'College preferences · '+p.preferences.join(', ')}</p>}
     {h&&<p>Your record · {h.won} W / {h.lost} L / {h.tied} T</p>}
     <details><summary>Attributes</summary>{skills.map(k=><div className="line" key={k}>{k}<b>{round(p.ratings[k])}</b></div>)}</details>
     <details open><summary>{p.history.length} starts · {p.history.filter(r=>r.place===1).length} wins</summary>
@@ -178,11 +179,11 @@ export function Rankings({s}:{s:Season}){
   return <div className="columns"><section className="ranking">
     <h3>{archive?'Alumni':scope+' rankings'}</h3>
     <p>{archive?'Graduated players':scope==='Amateur world'?'104 weeks · weighted by field level and recency':'Rolling 52 weeks · Your rank #'+(ranked.findIndex(x=>x.me)+1)}</p>
-    <select aria-label="Ranking type" value={archive?'Alumni':scope} onChange={e=>{
+    {!s.stage&&<select aria-label="Ranking type" value={archive?'Alumni':scope} onChange={e=>{
       setArchive(e.target.value==='Alumni')
       if(e.target.value!=='Alumni')setScope(e.target.value as Scope)
       setPage(0);setQuery('')
-    }}>{[...scopes,'Alumni'].map(k=><option key={k}>{k}</option>)}</select>
+    }}>{[...scopes,'Alumni'].map(k=><option key={k}>{k}</option>)}</select>}
     <input aria-label="Find golfer" placeholder="Find a golfer" value={query} onChange={e=>{setPage(0);setQuery(e.target.value)}}/>
     {found.slice(page,page+20).map(r=><button key={r.id} className={'player-row '+(!r.id?'mine':'')} onClick={()=>setId(r.id)}>
       <span>{r.rank}</span><b>{r.name}</b><span>{personState(s,r.id)}</span><b>{archive?'View':r.points}</b></button>)}
@@ -198,7 +199,7 @@ export function Rankings({s}:{s:Season}){
       <div className="line" key={r.title}><div>{r.title}<small>{nameOf(s,r.id)} · {date(r.week)}</small></div><b>{r.score}</b></div>)}</section>
   </div></div>
 }
-function personState(s:Season,id:number){return id?s.tour.players[id-1].state:s.profile.state}
+function personState(s:Season,id:number){return s.stage?s.stage:id?s.tour.players[id-1].state:s.profile.state}
 
 export function TourStats({s}:{s:Season}){
   const rounds=s.results, cuts=rounds.filter(r=>r.cut).length

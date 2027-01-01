@@ -1,7 +1,7 @@
 import { firstYear, schools, skills, states, type EventSpec, type Skill } from './career.ts'
 import type { Course, Weather } from '../shared/index.ts'
 import { clamp } from '../shared/units.ts'
-import { routing } from '../gameplay/venues.ts'
+import { routing,clubs,host,tiers } from '../gameplay/venues.ts'
 import { playable } from '../gameplay/courseTerrain.ts'
 
 export function random(seed:number, key:number) {
@@ -48,8 +48,16 @@ export function junior(id:number,year=firstYear,fresh=false):Junior {
     preferences:[schools[pref].name,schools[(pref+1+pick(66,3))%schools.length].name],history:[]}
 }
 
+const courseSlots=Array.from({length:48},(_,week)=>tiers(week).map(id=>({week,id}))).flat()
+export function courseHost(t:EventSpec) {
+  if(t.venue)return {...clubs[t.venue.course],name:t.venue.name,city:t.venue.city}
+  return t.stage?host({week:t.routingWeek,id:1}):host(t)
+}
 export function layout(t:EventSpec,index:number) {
-  return routing(t,index)
+  if(!t.stage)return routing(t,index)
+  const club=courseHost(t)
+  const h=routing(t.venue?courseSlots[club.id]:{week:t.routingWeek,id:1},index)
+  return {...h,club}
 }
 export function weather(t:EventSpec,index:number):Weather {
   const seed=t.week*23+t.id, n=Math.floor(index/3)

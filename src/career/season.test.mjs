@@ -25,6 +25,9 @@ test('time, travel, expenses and refunds are bounded',()=>{
   withdraw(s)
   assert.equal(s.cash,4500)
   buy(s,0)
+  assert.equal(s.cash,4500)
+  s.progress={version:1,level:2,xp:0,available:3}
+  buy(s,0)
   buy(s,0)
   assert.equal(s.cash,4200)
   s.plan.Rest=30
@@ -56,6 +59,9 @@ test('a full career stays within bounds, records scores and ends at graduation',
 })
 test('regional play, academics and recruiting lead to a commitment',()=>{
   const s=fresh({age:16,graduation:2029,handicap:0})
+  // Model a developed recruit separately from new career defaults.
+  s.handicap=0
+  for(const k of skills)s.ratings[k]+=29.7
   for(let w=0;w<100 && !s.schools[1].offer;w++){
     enter(s,2,s.week+1)
     enter(s,1)
@@ -90,6 +96,7 @@ test('fatigue and recovery change status and skill gains diminish',()=>{
 test('played finish counts once and player attributes reach the engine',()=>{
   const s=fresh()
   const before=toGolfer(s,golfer)
+  s.progress={version:1,level:2,xp:0,available:3}
   buy(s,0)
   const after=toGolfer(s,golfer)
   assert.equal(after.clubs.length,14)
@@ -106,3 +113,60 @@ test('played finish counts once and player attributes reach the engine',()=>{
   assert.equal(s.results.length,1)
 })
 
+
+import { nextStage,trainToEvent,event } from './season.ts'
+import { progress,upgradeSkill,qualification } from './progression.ts'
+import { startEvent,step,skip,nameOf } from './circuit.ts'
+import { layout } from '../data/fields.ts'
+
+test('fixed handicap, training XP and upgrade spending survive saves',()=>{
+  const s=fresh({handicap:-5,family:'Generous'})
+  assert.equal(s.handicap,18)
+  assert.equal(s.profile.handicap,18)
+  for(let i=0;i<5;i++)buy(s,i)
+  assert.deepEqual(s.gear,[])
+  for(let i=0;i<12;i++)advance(s)
+  const copy=structuredClone(s)
+  assert.equal(progress(copy).level,2)
+  const before=copy.ratings.Wedges
+  for(let i=0;i<4;i++)upgradeSkill(copy,'Wedges')
+  assert.equal(copy.ratings.Wedges,before+3)
+  assert.equal(progress(copy).available,0)
+})
+test('graduation, college cuts, Tour eligibility and four-round competition',()=>{
+  const s=fresh()
+  nextStage(s)
+  assert.equal(s.stage,undefined)
+  s.week=graduation(s)
+  nextStage(s)
+  assert.equal(s.stage,'College')
+  nextStage(s)
+  assert.equal(s.stage,'College')
+  for(let i=0;i<8;i++){
+    trainToEvent(s)
+    if(s.week%52===0)trainToEvent(s)
+    enter(s,5)
+    startEvent(s,'Every shot')
+    const l=s.tour.live
+    assert.equal(l.spec.holes,54)
+    for(let j=0;j<54;j++)step(s,l,2)
+    skip(s,l,true)
+    advance(s)
+  }
+  assert.ok(qualification(s).ready)
+  nextStage(s)
+  assert.equal(s.stage,'PGA Tour')
+  trainToEvent(s)
+  if(s.week%52===0)trainToEvent(s)
+  enter(s,8)
+  const t=event(s)
+  assert.equal(layout(t,1).club.name,t.venue.name)
+  startEvent(s,'Every shot')
+  const l=s.tour.live
+  assert.ok(l.field.some(c=>nameOf(s,c.id)==='Scottie Scheffler'))
+  for(let i=0;i<72;i++)step(s,l,2)
+  skip(s,l,true)
+  advance(s)
+  assert.equal(s.results.at(-1).holes,72)
+  assert.equal(s.tour.archive.length,9)
+})
