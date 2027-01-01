@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import './sunrise.css'
 import './clubhouse.css'
 import './broadcast.css'
 import * as T from 'three'

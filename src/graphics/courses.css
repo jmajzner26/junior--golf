@@ -1,15 +1,15 @@
 .course-book {
   min-height:100dvh;padding:28px 5vw;box-sizing:border-box;display:grid;place-items:center;
-  background:radial-gradient(ellipse at 70% 0,#185348,#061f25 74%);color:#f7f7ef;
+  position:relative;isolation:isolate;background:#061b20;color:#f7f7ef;
   font:15px/1.4 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums
 }
-.course-book section {width:min(1080px,90vw)}
+main.course-book>section {background:none;padding:0;border:0;width:min(1080px,90vw)}
 .course-book header,.course-book footer,.routing-title,.round-setup,.course-book .facts {
   display:flex;align-items:center;justify-content:space-between;gap:16px
 }
-.course-book h1 {margin:3px 0;font:normal clamp(25px,3.4vw,42px)/1.1 Georgia,serif;letter-spacing:-1px}
-.course-book small {color:#f8cf82;letter-spacing:1.4px;font-size:11px;font-weight:bold;text-transform:uppercase}
-.course-book button,.course-book select {
+main.course-book h1 {margin:3px 0;font:italic 900 clamp(23px,3.4vw,42px)/1.1 system-ui,sans-serif;text-transform:uppercase;letter-spacing:-.045em}
+main.course-book small {color:#f8cf82;letter-spacing:1.4px;font-size:11px;font-weight:bold;text-transform:uppercase}
+main.course-book button,main.course-book select {
   border:1px solid #ffffff38;border-radius:30px;background:#113837;color:inherit;padding:10px 13px;
   font:inherit;font-weight:600;cursor:pointer
 }
@@ -17,7 +17,26 @@
 .course-showcase {
   display:grid;grid-template-columns:minmax(285px,1fr) 1.85fr;gap:28px;margin:20px 0
 }
-.course-showcase svg {width:100%;height:100%;max-height:265px;border-radius:22px;align-self:center}
+.course-vista {
+  position:absolute;inset:0 0 auto;height:74%;container-type:size;z-index:-1;overflow:hidden;pointer-events:none
+}
+/* Three stacked panoramas share one WebP. Crop the joins just inside each scene. */
+.course-vista div {
+  width:max(100%,215cqh);aspect-ratio:2.04;position:absolute;top:48%;left:73%;
+  transform:translate(-73%,-50%);background:var(--panoramas) center top/100% 306% no-repeat;
+  opacity:0;transition:opacity .48s ease
+}
+.course-vista [data-course=hudson] {background:var(--sunrise) center 55%/cover}
+.course-vista [data-course=palm] {background-position:center center}
+.course-vista [data-course=ridge] {background-position:center bottom}
+.course-vista div.active {opacity:1}
+.course-vista::after {
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,#041a20fa,#041a20bb 31%,transparent 66%),
+    linear-gradient(180deg,#051a217a,transparent 26%,transparent 50%,#061b20e3 78%,#061b20 94%)
+}
+.course-book header button {background:#082127ca}
+@media(prefers-reduced-motion:reduce){.course-vista div {transition:none}}
 .course-book .venues {display:grid;align-content:center;gap:3px}
 .course-book .venues button {
   text-align:left;padding:11px 16px 11px 40px;border:none;background:none;position:relative;border-radius:18px
@@ -34,7 +53,7 @@
 .round-setup {border-block:1px solid #ffffff25;padding:14px 0;gap:20px}
 .course-book .facts {flex:1;margin-right:5%}
 .course-book .facts strong {display:block;font-size:24px}
-.course-book select {display:block;margin-top:4px;color:white;width:100%}
+main.course-book select {display:block;margin-top:4px;color:white;width:100%}
 .routing-title {margin:16px 0 10px}
 .routing-title span {text-align:right}
 .course-book .routing {display:grid;grid-template-columns:repeat(9,1fr);gap:7px 0}
@@ -45,11 +64,14 @@
 .course-book .routing span {display:block;font-size:12px;margin-top:2px}
 .course-book footer {margin-top:16px}
 .course-book footer button {background:#ffda8b;color:#102939;padding:12px 33px;font-weight:750}
-.course-book footer button:hover {background:#ffe5af}
+.course-book footer button:enabled:hover {background:#ffe5af;color:#102939}
 @media(max-width:800px){
-  .course-book {padding:14px 4vw}
+  .course-book {padding:20px 4vw;align-items:start}
   .course-showcase {grid-template-columns:1fr;gap:10px;margin:14px 0}
-  .course-showcase svg {grid-row:1;height:clamp(104px,26vw,155px);border-radius:16px}
+  .course-vista {height:clamp(330px,41dvh,470px)}
+  .course-vista div {width:max(100%,225cqh);left:68%;top:46%}
+  .course-vista::after {background:linear-gradient(180deg,#031821e0,transparent 40%,#061b2055 56%,#061b20 90%)}
+  .course-book .venues {margin-top:clamp(124px,17vh,186px)}
   .course-book .venues button {padding:10px 9px 10px 32px;display:flex;gap:8px;align-items:center;justify-content:space-between}
   .course-book .venues button::before {left:10px}
   .course-book .venues strong {font-size:14px}

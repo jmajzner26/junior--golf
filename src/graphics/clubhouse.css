@@ -1,12 +1,10 @@
 /* Presentation only. Registration state and scoring stay with the career controller. */
 body .clubhouse {
-  background:
-    radial-gradient(ellipse at 100% 0,#096451 0,transparent 56%),
-    radial-gradient(ellipse at 5% 6%,#174e80 0,transparent 63%),
-    linear-gradient(128deg,#0b2b4c,#081e35 57%,#083c3d);
-  background-attachment:fixed;
-  font-family:"Segoe UI",system-ui,sans-serif
+  --ivory:#f2f7f4;--muted:#bbcfcd;--rule:#d0f0e320;--pine:#95e8c3;--gold:#ffdc91;
+  --night:#061b20;--field:#0c2c31;--shine:linear-gradient(110deg,#ffe6ac,#f2c271);
+  background:var(--night); font-family:"Segoe UI",system-ui,sans-serif
 }
+/* The opening keeps its own artwork and controls. */
 body .clubhouse .opening {background:#08262a}
 body .clubhouse .opening::after {
   background:linear-gradient(90deg,#061e22 0%,#062328 24%,#082827ee 33%,#062a2700 72%),linear-gradient(0deg,#08221c9c,transparent 44%)
@@ -29,40 +27,35 @@ body .clubhouse .menu-panel button span {margin-left:auto}
 body .clubhouse .menu-panel>small:last-child {font-size:10px;letter-spacing:1px;margin:22px 20px 0;color:#a6c1bc}
 body .play-eighteen {border-radius:30px;background:#062829e8;border:1px solid #ffffff6b;box-shadow:0 4px 16px #04231f1c}
 body .play-eighteen:hover {background:#10594b}
-body .clubhouse .career .sidebar {background:linear-gradient(160deg,#09292d,#061a21);color:#d5e8e2}
+body .clubhouse .career .sidebar {background:linear-gradient(160deg,#0a292de6,#05181eef);color:#d5e8e2;box-shadow:inset -1px 0 #b9e7dc15}
 body .career .sidebar .identity {border:none;margin:0 0 12px;padding:16px 23px}
 body .career .sidebar .portrait {outline:2px solid #f8d88f91;outline-offset:3px;width:39px;margin-right:4px}
 body .career .sidebar nav {padding:0 12px}
 body .career .sidebar nav button {padding:10px 12px;margin-bottom:2px;border-radius:25px;letter-spacing:-.1px;font-weight:550}
 body .career .sidebar nav button[aria-current],body .career .sidebar nav button:enabled:hover {
-  background:#1e5049;box-shadow:none;color:#fff
+  background:linear-gradient(90deg,#246055,#12423f);box-shadow:none;color:#fff
 }
 body .career .sidebar nav span {display:none}
 body .clubhouse .menu-panel nav button::before,body .career .sidebar nav button::before {
   content:"";width:19px;height:19px;flex:none;mask:var(--icon) center / contain no-repeat;background:currentColor;opacity:.82
 }
 body .career .sidebar nav button[aria-current]::before {background:#ffda91;opacity:1}
-body .clubhouse .desk header h1 {font:normal clamp(32px,3vw,45px)/1.1 Georgia,serif;letter-spacing:-1.5px}
-body .clubhouse .desk header>div:first-child>small {font-size:10px;letter-spacing:1.3px;color:var(--mint)}
+body .clubhouse .desk header h1 {font:italic 900 clamp(30px,3vw,49px)/1.06 "Segoe UI",system-ui,sans-serif;letter-spacing:-1.6px;text-transform:uppercase}
+body .clubhouse .desk header>div:first-child>small {font-size:10px;letter-spacing:1.3px;color:var(--pine)}
 body .clubhouse .desk :is(.actions,.feature,.recap,.event-strip) button,
 body .clubhouse .desk>header button,body .clubhouse .desk .cta {border-radius:32px}
 body .clubhouse .desk .columns>section:not(.event-strip),body .clubhouse .desk .columns>div>section:not(.event-strip) {border:none;background:transparent;border-radius:0}
-body .clubhouse .desk .feature {border-radius:22px 22px 0 0;background:#084638}
-body .clubhouse .desk .feature::after {background:linear-gradient(90deg,#084638 30%,#09463799 50%,transparent 77%)}
-body .clubhouse .feature h2 {font:normal clamp(28px,3vw,42px)/1.07 Georgia,serif;letter-spacing:-1px}
-body .clubhouse .desk .strip {
-  background:linear-gradient(100deg,#102e52,#123f64 45%,#0b504a);
-  padding:18px 0;border:1px solid var(--rule);border-top:0;
-  border-radius:0 0 22px 22px;box-shadow:0 12px 24px #04162533
-}
-body .clubhouse .desk .strip div {border:0}
+body .clubhouse .desk .feature {background:none;overflow:visible}
+body .clubhouse .desk .feature::after,body .clubhouse .feature .land {display:none}
+body .clubhouse .desk .feature>div {width:min(74%,680px);padding:clamp(42px,6vh,88px) 0 36px}
+body .clubhouse .feature h2 {font:italic 900 clamp(42px,5.2vw,83px)/.98 "Segoe UI",system-ui,sans-serif;letter-spacing:-.055em;max-width:13ch;text-transform:uppercase;text-wrap:balance;margin:8px 0 16px}
+body .clubhouse .desk .strip {border:0;border-block:1px solid #c8eed733;background:linear-gradient(90deg,#061b2040,#061b2070);padding:18px 0;border-radius:0}
+body .clubhouse .desk .strip div {border:0;padding-left:12%}
+body .clubhouse .desk .strip div:first-child {padding-left:0}
 body .clubhouse .desk .strip div+div {border-left:1px solid var(--rule)}
-body .clubhouse .desk .strip small {color:#c9e0eb;letter-spacing:.025em}
-body .clubhouse .desk .strip div:first-child strong {color:var(--mint)}
-body .clubhouse .desk .strip div:nth-child(3) strong {color:var(--gold)}
-body .clubhouse .desk .strip div:nth-child(4) strong {color:var(--sky)}
-body .clubhouse .strip strong {font-weight:600;letter-spacing:-.7px}
-body .clubhouse .desk section.recap {background:var(--selected);border-radius:20px;padding:15px 21px}
+body .clubhouse .strip strong {font-size:clamp(22px,2.4vw,36px);font-weight:800;letter-spacing:-1px;line-height:1.25}
+body .clubhouse .strip small {font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#c1dad7}
+body .clubhouse .desk section.recap {background:linear-gradient(90deg,#1950478a,transparent);border-radius:0;padding:15px 21px;border-left:3px solid var(--gold)}
 body .clubhouse .desk .line {border:0;padding-block:10px}
 body .clubhouse .desk .columns {gap:28px}
 body .clubhouse .desk .columns>section:not(.event-strip),body .clubhouse .desk .columns>div>section:not(.event-strip) {padding:11px 0}
@@ -80,7 +73,7 @@ body .clubhouse .desk .columns:has(.tour-registration)>div+div .line>div+div {te
 body .clubhouse .desk .tour-registration {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:0}
 body .clubhouse .tour-registration>h3 {grid-column:1/-1}
 body .clubhouse .tour-registration>p {grid-column:1/-1;color:var(--muted);font-size:14px;margin:5px 0 12px}
-body .clubhouse .tour-registration>details {grid-column:2;grid-row:3;border:0;color:var(--sky);font-size:13px}
+body .clubhouse .tour-registration>details {grid-column:2;grid-row:3;border:0;color:var(--pine);font-size:13px}
 body .clubhouse .tour-registration>details[open] {grid-column:1/-1;grid-row:4;padding:0 0 14px}
 body .clubhouse .desk .columns .tour-registration>select {grid-column:1;grid-row:3;justify-self:start;border-radius:24px;padding:9px 13px;background:var(--field);font-size:13px;font-weight:600}
 body .clubhouse .tour-registration>.actions {grid-column:1/-1;justify-content:space-between;font-size:13px}
@@ -95,30 +88,30 @@ body .clubhouse .desk .tour-registration .listing::before {
   content:"";grid-column:1;grid-row:1/5;align-self:start;width:48px;height:54px;margin-top:5px;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 54'%3E%3Cpath fill='%230e5848' d='M24 0Q34 6 47 6V28Q45 44 24 54Q3 44 1 28V6Q14 6 24 0'/%3E%3Cpath fill='none' stroke='%23d6c590' d='M24 4Q33 9 43 9V28Q41 41 24 50Q7 41 5 28V9Q15 9 24 4Z'/%3E%3Cellipse cx='22' cy='35' rx='11' ry='3.3' fill='%2394ceaa'/%3E%3Cpath d='M21 35V14' stroke='white' stroke-width='1.8'/%3E%3Cpath fill='%23ffd784' d='M22 14L36 19 22 24Z'/%3E%3C/svg%3E") center/contain no-repeat
 }
-body .clubhouse .desk .tour-registration .listing:has(>button:disabled)::before {filter:grayscale(.75);opacity:.72}
+body .clubhouse .desk .tour-registration .listing:has(>button:disabled)::before {filter:grayscale(1) brightness(1.5);opacity:.65}
 body .clubhouse .desk .tour-registration .listing>:is(small,h4,span) {grid-column:2}
-body .clubhouse .tour-registration .listing small:first-child {color:var(--mint);font-size:11px;letter-spacing:.45px;text-transform:uppercase;font-weight:700}
-body .clubhouse .tour-registration .listing h4 {font:normal clamp(21px,1.7vw,26px)/1.18 Georgia,serif;letter-spacing:-.55px;margin-block:2px 3px}
-body .clubhouse .tour-registration .listing span:first-of-type {font-weight:650;color:var(--sky);text-transform:capitalize}
-body .clubhouse .tour-registration .listing span+span {color:#d4e6ed}
+body .clubhouse .tour-registration .listing small:first-child {color:var(--pine);font-size:11px;letter-spacing:.45px;text-transform:uppercase;font-weight:700}
+body .clubhouse .tour-registration .listing h4 {font:750 clamp(20px,1.7vw,26px)/1.18 "Segoe UI",system-ui,sans-serif;letter-spacing:-.55px;margin-block:2px 3px}
+body .clubhouse .tour-registration .listing span:first-of-type {font-weight:650;color:#e2ede8;text-transform:capitalize}
+body .clubhouse .tour-registration .listing span+span {color:#c3d7d5}
 body .clubhouse .tour-registration .listing small:last-of-type {font-weight:400;color:var(--muted)}
 body .clubhouse .desk .tour-registration .listing>:is(button,.actions) {grid-column:3;grid-row:1/6;border-radius:30px;margin:0}
-body .clubhouse .desk .tour-registration .listing>.actions {display:flex;flex-direction:column;font-size:13px;color:var(--mint)}
+body .clubhouse .desk .tour-registration .listing>.actions {display:flex;flex-direction:column;font-size:13px;color:var(--pine)}
 body .clubhouse .tour-registration .listing>.actions button {padding:7px 11px;font-size:12px}
-body .clubhouse .tour-registration .listing>button:enabled {background:var(--mint);color:var(--ink);border:0;padding:11px 18px}
-body .clubhouse .tour-registration .listing>button:enabled:hover {background:#abffda}
+body .clubhouse .tour-registration .listing>button:enabled {background:var(--shine);color:#07252a;border:0;padding:11px 18px}
+body .clubhouse .tour-registration .listing>button:enabled:hover {background:#fff1c5;color:#062526}
 body .clubhouse .desk .tour-registration .listing>button:disabled {
-  opacity:1;color:var(--gold);border:0;background:none;display:flex;flex-direction:column;
+  opacity:1;color:#fbd7a1;border:0;background:none;display:flex;flex-direction:column;
   align-items:flex-end;gap:5px;font-size:13px;text-align:right;max-width:137px;padding:0;line-height:1.35
 }
 body .clubhouse .desk .tour-registration .listing>button:disabled::before {
   content:"";width:15px;height:17px;background:currentColor;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 20'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' d='M5 9V6a4 4 0 0 1 8 0v3M2 9h14v9H2zM9 12v3'/%3E%3C/svg%3E") center/contain no-repeat
 }
-body .clubhouse .desk .event-strip {border-radius:22px;background:linear-gradient(120deg,#0b393f,#08624e);border:0;padding:24px}
-body .clubhouse .desk .event-strip h2 {font:normal clamp(25px,2.5vw,36px)/1.15 Georgia,serif;letter-spacing:-.7px}
+body .clubhouse .desk .event-strip {border-radius:0;background:linear-gradient(90deg,#16504285,transparent);border:0;border-left:3px solid var(--gold);padding:24px}
+body .clubhouse .desk .event-strip h2 {font:italic 850 clamp(25px,2.5vw,36px)/1.15 "Segoe UI",system-ui,sans-serif;letter-spacing:-.7px}
 body .clubhouse .desk .event-strip label {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-body .clubhouse .desk .event-strip label select {border-radius:22px;background:var(--field);color:var(--text);border:1px solid var(--edge);padding:10px 14px;font-weight:600}
+body .clubhouse .desk .event-strip label select {border-radius:22px;background:var(--field);border:1px solid #ffffff26;padding:10px 14px;font-weight:600}
 body .clubhouse .desk .event-strip .picks {
   display:grid;grid-template-columns:repeat(9,minmax(0,1fr));justify-items:center;max-width:478px;gap:4px 0
 }
@@ -134,7 +127,7 @@ body .clubhouse .book .host-list {background:none}
 body .clubhouse .book .host-list button {border-radius:18px}
 body .clubhouse .book .host-list button span {height:11px;border-radius:50%;flex:none}
 body .clubhouse .book .host-list input {border-radius:40px;padding-inline:16px}
-body .clubhouse .book .book-card {border-radius:24px;margin-top:0;background:linear-gradient(120deg,#09223a,#10534c)}
+body .clubhouse .book .book-card {border-radius:24px;margin-top:0;background:linear-gradient(120deg,#07242ab0,#173d3854)}
 body .clubhouse .book .hole-index {grid-template-columns:repeat(9,1fr);gap:7px 2px}
 body .clubhouse .book .hole-index button {border-radius:50%;aspect-ratio:1;display:grid;place-items:center;padding:0;background:transparent;font-size:14px;color:#e0f1e6}
 body .clubhouse .book .hole-index button[aria-pressed=true] {background:#ffdc94;color:#0e2e29}
@@ -195,3 +188,188 @@ body .clubhouse .book .cta,body .clubhouse .book header button {border-radius:30
 .menu-panel nav button:nth-child(4),.menu-panel nav button:nth-child(5) {--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15'/%3E%3C/svg%3E")}
 .menu-panel nav button:nth-child(7) {--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M4 7h9m4 0h3M4 17h3m4 0h9M13 5v4h4V5zM7 15v4h4v-4z'/%3E%3C/svg%3E")}
 .menu-panel nav button:nth-child(8) {--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M3 5h7l2 3h9v12H3zM7 13h10m-10 3h5'/%3E%3C/svg%3E")}
+
+/* Carry the opening palette through the clubhouse without changing the HUD. */
+body .clubhouse:not(:has(>.opening,>.course-book)) {
+  position:relative;isolation:isolate;color-scheme:dark;
+  scrollbar-color:#557673 transparent;
+  --shade:linear-gradient(90deg,#061b20f7 5%,#061b20bc 46%,#061b2025),
+    linear-gradient(180deg,#041a207d,#061b209e 32%,var(--night) 91%);
+  --horizon:clamp(580px,80vh,930px)
+}
+body .clubhouse:not(:has(>.opening,>.course-book))::before {
+  content:"";position:absolute;inset:0 0 auto;z-index:-1;pointer-events:none;
+  height:min(100%,var(--horizon));background:var(--shade),var(--sunrise) 72% 47%/cover no-repeat
+}
+body .clubhouse:has(.feature) {
+  --shade:linear-gradient(90deg,#051a20f0 5%,#051c20b0 35%,transparent 79%),
+    linear-gradient(180deg,#03191fc2,transparent 28%,transparent 44%,#061b20c7 68%,var(--night) 86%);
+  --horizon:clamp(660px,55vw,850px)
+}
+body .clubhouse :is(.desk,.book,.utility,.create) :is(input:not([type=checkbox]),select,textarea) {
+  background:#0d2c31;color:#f5fbf7;border:1px solid #aacfc334;border-radius:12px;accent-color:var(--gold)
+}
+body .clubhouse :is(.desk,.book,.utility,.create) :is(input,textarea)::placeholder {color:#aac2bd}
+body .clubhouse option {background:var(--field);color:var(--ivory)}
+body .clubhouse :is(.utility,.desk,.create,.book) button:where(:not(.swatches button,.hole-index button,.host-list button,.player-row,.news,.pick,.picks button,td button,nav button)) {
+  color:#eff8f3;background:#153b3fbd;border:1px solid #d6fced30;border-radius:32px
+}
+body .clubhouse :is(.desk,.create,.utility,.book) button:enabled:hover {background:#245a55;color:#fff}
+body .clubhouse :is(.desk,.create,.utility,.book) button.cta,
+body .clubhouse .desk .feature button {
+  color:#092829;border:0;background:var(--shine);font-weight:750;box-shadow:0 6px 26px #04161933
+}
+body .clubhouse :is(.desk,.create,.utility,.book) button.cta:enabled:hover,
+body .clubhouse .desk .feature button:enabled:hover {background:#ffedbd;color:#092829}
+body .clubhouse :is(.desk,.utility,.create) section {background:none;border:0;border-radius:0}
+body .clubhouse .desk>section:not(.event-strip,.recap) {padding-inline:0}
+body .clubhouse .desk header>div:first-child>small {color:var(--gold)}
+body .clubhouse .desk header .actions>small {text-shadow:0 1px 5px #02252b;color:#f4fff8}
+
+body .clubhouse .desk .feature p {font-size:15px;color:#edf6f2;text-shadow:0 1px 6px #001d20;max-width:42ch}
+body .clubhouse .desk .feature button {font-size:16px;padding:13px 23px;margin-top:5px}
+body .clubhouse .desk .columns h3,body .clubhouse .desk>section h3 {color:var(--ivory);font-weight:730}
+body .clubhouse .desk .line {color:#d0e2de}
+body .clubhouse .desk .line b {color:#fff}
+body .clubhouse .desk .step button {border-radius:50%;width:32px;height:32px;padding:0}
+body .clubhouse .desk .banner {background:#22514bde;border:0;border-radius:14px;color:#fff0c6}
+body .clubhouse .desk :is(meter,progress) {height:7px;border:0;border-radius:6px;background:#ffffff14;overflow:hidden;margin-top:5px}
+body .clubhouse .desk meter::-webkit-meter-bar {border:0;background:#ffffff06;height:7px}
+body .clubhouse .desk meter::-webkit-meter-optimum-value {background:linear-gradient(90deg,#37a78c,#a4efbb)}
+body .clubhouse .desk progress::-webkit-progress-bar {background:#ffffff06}
+body .clubhouse .desk progress::-webkit-progress-value {background:linear-gradient(90deg,#37a78c,#a4efbb)}
+body .clubhouse .desk .bar {margin:14px 0}
+body .clubhouse .desk .news {color:var(--pine)}
+body .clubhouse .desk .ranking .player-row {color:var(--ivory);border-radius:0}
+body .clubhouse .desk .ranking .player-row span {color:var(--muted)}
+body .clubhouse .desk :is(.ranking .player-row.mine,.mine) {color:var(--gold);background:#19705e55}
+body .clubhouse .desk :is(.table-scroll,.recruit) thead {background:#154444;color:#d4f7ea}
+body .clubhouse .desk .table-scroll :is(th,td) {border-color:var(--rule)}
+body .clubhouse .desk .table-scroll tr:not(.mine):nth-child(even) {background:#92ccb008}
+body .clubhouse .recruit .record {
+  background:linear-gradient(90deg,#163f4280,transparent);border-block:1px solid var(--rule)
+}
+body .clubhouse .desk .recruit nav {background:none}
+body .clubhouse .desk .recruit nav button {color:var(--muted)}
+body .clubhouse .desk .recruit nav [aria-pressed=true] {color:var(--gold);background:none;border-color:var(--gold)}
+body .clubhouse .desk .recruit .scouting section {padding-inline:0}
+body .clubhouse .desk .recruit .scouting {gap:clamp(22px,3vw,48px)}
+body .clubhouse .desk .recruit .pick {background:none;border-radius:0}
+body .clubhouse .desk .recruit .pick:is([aria-pressed=true],:hover) {
+  background:linear-gradient(90deg,#29725f7a,transparent);box-shadow:inset 3px 0 var(--gold)
+}
+body .clubhouse .desk .recruit :is(.benchmark,.package,.decision) {background:#183d3db3;color:var(--ivory)}
+body .clubhouse .desk .recruit .decision button:not(.cta) {color:#faf7ea}
+body .clubhouse .desk .recruit .package {border-radius:12px;border-top:none}
+body .clubhouse .desk .recruit .filters select {margin:3px 0;background:var(--field);color:var(--ivory)}
+body .clubhouse .book {background:none}
+body .clubhouse:has(>.book) {
+  --shade:linear-gradient(90deg,#03191ff5 8%,#041b20bc 58%,#061c2073),
+    linear-gradient(180deg,#061b2054,transparent 34%,var(--night) 88%)
+}
+body .clubhouse .book header i {color:var(--gold)}
+body .clubhouse .book .host-list small {color:var(--muted)}
+body .clubhouse .book .host-list button:is([aria-pressed=true],:hover) {
+  background:linear-gradient(90deg,#286657b8,#19423d45);color:var(--ivory)
+}
+body .clubhouse .book .host-list button[aria-pressed=true] {color:var(--gold)}
+body .clubhouse .book .book-card canvas {mask-image:radial-gradient(ellipse 75% 68% at 50% 50%,#000 59%,transparent 98%);background:none}
+body .clubhouse .book .hole-info h2 {font:italic 900 clamp(29px,3.5vw,58px)/1 system-ui,sans-serif;text-transform:uppercase;letter-spacing:-.04em}
+body .clubhouse :is(.book .host-list,.utility,.create) h1 {
+  font:italic 900 clamp(32px,3vw,50px)/1.05 "Segoe UI",system-ui,sans-serif;letter-spacing:-.045em;text-transform:uppercase
+}
+body .clubhouse:has(>.utility) {
+  --horizon:100dvh;
+  --shade:linear-gradient(90deg,#041a20 0%,#041a20eb 34%,#041a2061 65%,transparent),
+    linear-gradient(0deg,var(--night),transparent 60%)
+}
+body .clubhouse .utility {margin-left:6vw;width:min(620px,90vw);padding:clamp(36px,10vh,125px) 0}
+body .clubhouse .utility section {padding:0;text-shadow:0 1px 5px #03191f}
+body .clubhouse .utility section>small {color:var(--gold);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px}
+body .clubhouse .utility p {color:#c4d7d4}
+body .clubhouse .utility .line {border-color:#ebfff129;padding:16px 0}
+body .clubhouse .utility .line input {
+  appearance:none;margin:0;cursor:pointer;width:44px;height:25px;
+  border:1px solid #cbeada45;border-radius:22px;background:#072125
+}
+body .clubhouse .utility .line input::before {
+  content:"";display:block;width:17px;height:17px;background:#b1cbc8;border-radius:50%;margin:3px;transition:transform .18s
+}
+body .clubhouse .utility .line input:checked {background:var(--gold)}
+body .clubhouse .utility .line input:checked::before {transform:translateX(19px);background:#11322e}
+body .clubhouse:has(>.create) {
+  --horizon:100dvh;
+  --shade:linear-gradient(90deg,#031a2133 0%,#031a2170 28%,#061b20eb 56%,var(--night) 97%),
+    linear-gradient(0deg,var(--night),#031b219c 29%,transparent 77%);
+}
+body .clubhouse:has(>.create)::before {background-position:center,center,72% center}
+body .clubhouse .create {
+  max-width:1280px;padding:clamp(26px,5vh,70px) 5vw;min-height:100dvh;
+  grid-template-columns:minmax(0,1fr) minmax(475px,1.4fr);gap:6vw;align-items:center
+}
+body .clubhouse .create aside {background:none;padding:0;text-shadow:0 2px 10px #031c22}
+body .clubhouse .create aside h2 {font-size:clamp(25px,3vw,44px);letter-spacing:-.05em;font-weight:850}
+body .clubhouse .create aside p {color:#eff8f5}
+body .clubhouse .create .portrait {
+  width:clamp(130px,14vw,200px);margin:26px 0 22px;outline:2px solid var(--gold);outline-offset:6px;
+  box-shadow:0 15px 36px #02161777
+}
+body .clubhouse .create section {padding:0}
+body .clubhouse .create .fields {gap:15px 27px;margin:24px 0 28px;color:#acc9c2}
+body .clubhouse .create .fields :is(label,div:not(.swatches)) {font-size:11px;text-transform:uppercase;letter-spacing:1px}
+body .clubhouse .create .fields :is(input,select) {
+  color:var(--ivory);background:transparent;border:0;border-radius:0;
+  border-bottom:1px solid #cadfd445;padding:5px 0 8px;font-size:16px;font-weight:550;cursor:pointer
+}
+body .clubhouse .create .fields input {cursor:text}
+body .clubhouse .create .fields :is(input,select):is(:focus-visible,:hover) {border-color:var(--gold);outline:none;box-shadow:0 1px var(--gold)}
+body .clubhouse .create .fields label:focus-within {color:var(--gold)}
+body .clubhouse .create .swatches button {border:1px solid #ffffff40}
+body .clubhouse .create .swatches button[aria-pressed=true] {outline-color:var(--gold)}
+body .clubhouse .create .cta {padding:13px 25px}
+@media(max-width:1000px) {
+  body .clubhouse .desk .feature>div {width:78%}
+  body .clubhouse .create {gap:4vw;padding:25px 3vw}
+  body .clubhouse .create .fields {gap:12px 19px}
+  body .clubhouse .utility {margin-left:4vw;max-width:58vw}
+}
+@media(max-width:760px) {
+  body .clubhouse:not(:has(>.opening,>.course-book))::before {background-position:center,center,78% center}
+  body .clubhouse:has(.feature)::before {background-position:center,center,72% center}
+  body .clubhouse .career .sidebar {background:#061d22e8}
+  body .clubhouse .desk section.recap {padding:12px 14px;gap:10px}
+  body .clubhouse .desk section.recap h3 {font-size:15px}
+  body .clubhouse .desk .feature h2 {text-shadow:0 2px 18px #00212488}
+  body .clubhouse .desk header {margin:4px 0 22px}
+  body .clubhouse .desk .feature>div {padding:36px 0 29px;width:84%}
+  body .clubhouse .feature h2 {font-size:clamp(36px,9vw,54px)}
+  body .clubhouse .desk .feature p {font-size:13px}
+  body .clubhouse .desk .strip div {padding-left:7%}
+  body .clubhouse .desk .strip small {font-size:10px;letter-spacing:0;text-transform:none}
+  body .clubhouse .desk .strip {padding-block:14px}
+  body .clubhouse .desk .strip strong {font-size:20px}
+  body .clubhouse:has(.feature) {
+    --horizon:690px;
+    --shade:linear-gradient(90deg,#031b21b8,transparent),linear-gradient(180deg,#03191fc9,transparent 46%,#061b20b8 63%,var(--night) 80%)
+  }
+  body .clubhouse:has(>.create),body .clubhouse:has(>.utility) {
+    --horizon:560px;
+    --shade:linear-gradient(90deg,#051e24cc,transparent),linear-gradient(180deg,#061b201f,var(--night) 58%)
+  }
+  body .clubhouse .create {padding:24px 5vw}
+  body .clubhouse .create aside {min-height:148px;padding:14px 0}
+  body .clubhouse .create aside h2 {margin-top:7px}
+  body .clubhouse .create aside>small {font-size:10px;letter-spacing:1px}
+  body .clubhouse .create .portrait {width:78px;margin:6px 8px 12px 14px}
+  body .clubhouse .create .fields {margin:20px 0;gap:13px}
+  body .clubhouse .create .fields :is(label,div:not(.swatches)) {font-size:10px;letter-spacing:.55px}
+  body .clubhouse .create .fields :is(input,select) {font-size:14px;padding-bottom:6px}
+  body .clubhouse .create .swatches {flex-wrap:wrap;gap:7px}
+  body .clubhouse .utility {margin:auto;padding:72px 0 28px;max-width:none}
+  body .clubhouse .utility section h1 {margin-bottom:40px}
+  body .clubhouse .utility .line input {flex:none}
+  body .clubhouse .book .hole-info small {font-size:10px;letter-spacing:.7px}
+  body .clubhouse .book .hole-info h2 {font-size:clamp(21px,5vw,32px);overflow-wrap:anywhere}
+  body .clubhouse .book .host-list h1 {font-size:25px}
+  body .clubhouse .book .book-card {margin-top:20px}
+}
