@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+import './clubhouse.css'
+import './broadcast.css'
 import {installCourses} from './courses.tsx'
 import * as T from 'three'
 import type { Game } from '../engine/game.ts'

@@ -52,10 +52,13 @@ export function CoursePicker({close,play}:{close:()=>void;play:(game:Game)=>void
     <section>
       <header><div><small>ROAD TO D1 &nbsp; / &nbsp; 18 HOLES</small><h1>Choose your course</h1></div>
         <button onClick={close} disabled={busy}>Back to menu</button></header>
-      <div className="venues">{routings.map((r,i)=>
-        <button key={r.id} aria-pressed={i===selected} onClick={()=>select(i)}>
-          <Landscape i={i}/><strong>{r.name}</strong><span>{r.setting}</span>
-        </button>)}</div>
+      <div className="course-showcase">
+        <div className="venues">{routings.map((r,i)=>
+          <button key={r.id} aria-pressed={i===selected} onClick={()=>select(i)}>
+            <strong>{r.name}</strong><span>{r.setting}</span>
+          </button>)}</div>
+        <Landscape i={selected}/>
+      </div>
       <div className="round-setup">
         <div className="facts">{[['Yards',course.yards.toLocaleString('en-US')],['Par',course.par],['Rating',course.rating.toFixed(1)],['Slope',course.slope]].map(([k,v])=>
           <div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>

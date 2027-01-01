@@ -1,0 +1,142 @@
+/* Keep match information on the margins and leave the aiming line clear. */
+main.d1 {
+  --navy:#061f26ed; --gold:#ffdf94; --soft:#d8eae4;
+  --glass:linear-gradient(115deg,#071e24ec,#0c3234d9);
+  --line:#ffffff29;
+}
+main.d1 .course-scene::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,#0419229e,transparent 24%,transparent 65%,#00151352 81%,#011518cf)
+}
+main.d1 .plate {border:0;box-shadow:none;border-radius:18px;background:var(--glass)}
+main.d1 button {border-radius:30px}
+main.d1 button:enabled:hover {background-color:#20574f}
+main.d1 button:focus-visible {outline-offset:0}
+main.d1 .plate.scorebug {
+  text-shadow:0 1px 4px #06202470;text-align:left;overflow:visible;
+  background:linear-gradient(110deg,#08272eee,#062624b5);padding:9px 15px 11px
+}
+main.d1 .scorebug > span {padding:0}
+main.d1 .scorebug .event {height:19px;background:none;font-size:12px;color:#deebe5}
+main.d1 .event em {font-size:11px}
+main.d1 .event b {font-size:14px}
+main.d1 .event svg {width:16px;color:var(--gold);flex:none}
+main.d1 .scorebug .player {height:40px;gap:9px}
+main.d1 .scorebug .player strong {font-size:21px;letter-spacing:-.6px}
+main.d1 .player small {border:none;padding:0;order:1;color:#c8e2db;font-size:10px}
+main.d1 .player b {order:2;font-size:16px;border-radius:20px;background:var(--gold);color:#123330;min-width:29px;text-align:center;padding:4px 6px;text-shadow:none}
+main.d1 .scorebug .hole-line {height:25px;border:none;font-size:13px;color:#d8e6e2}
+main.d1 .hole-line b {color:white}
+main.d1 .hole-line span:last-child b {color:inherit}
+main.d1 .conditions.plate {background:transparent;text-shadow:0 2px 5px #001b20,0 0 12px #001b20;padding:0 4px 0 0}
+main.d1 .conditions svg {background:#05272cbe;border-radius:50%;padding:2px}
+main.d1 .conditions strong {font-size:22px}
+main.d1 .conditions span {color:white}
+main.d1 .pin-tag.plate {background:#041a20de;border-radius:26px;padding:6px 13px;font-size:13px}
+main.d1 .pin-tag i {margin-right:3px}
+main.d1 .plate:is(.restart,.leave),main.d1 .match-setup .open-plan,main.d1 .match-setup>select {
+  border:none;border-radius:30px;background:#04252bd9;color:white;font-size:13px;font-weight:600
+}
+main.d1 .match-setup .open-plan {background:#06282ef2;color:var(--gold);padding:10px 15px}
+main.d1 .match-setup .planner {border:0;border-radius:20px;background:#08272cf7;padding:12px 18px}
+main.d1 .match-setup .planner :is(button,select){border-radius:13px}
+main.d1 .match-setup .open-plan:hover,main.d1 .plate:is(.restart,.leave):hover {background:#0b564b}
+main.d1 .lens nav {
+  gap:1px;background:#06252be6;border-radius:99px;box-shadow:0 4px 18px #031e241a;
+  border:0;padding:4px
+}
+main.d1 .lens nav button {font-size:12px;gap:6px;height:34px;border-radius:30px;padding:0 12px}
+main.d1 .lens nav button svg {color:#cce1d9;width:17px;height:17px}
+main.d1 .lens nav button[aria-pressed=true] {background:#226059;color:#ffdf94}
+main.d1 .lens nav kbd {display:none}
+main.d1 .lens section {border:0;border-radius:18px;padding:17px;top:49px}
+main.d1 .lens[data-camera="Overview"] section {top:auto}
+main.d1 .lens section select {border-radius:15px}
+main.d1 .hole-map.plate {background:none;overflow:visible;filter:drop-shadow(0 2px 12px #0018124a)}
+main.d1 .hole-map canvas {mask-image:radial-gradient(ellipse closest-side,#000 66%,transparent 100%)}
+main.d1 .hole-map svg {filter:drop-shadow(0 1px 2px #001e23)}
+main.d1 .swing-dial.plate {
+  border-radius:0;background:radial-gradient(ellipse closest-side at 50% 48%,#08272de8 47%,#061d2499 80%,transparent 100%);
+  text-shadow:0 1px 4px #041d23
+}
+main.d1 .swing-dial svg {filter:drop-shadow(0 2px 3px #051b2077)}
+main.d1 .swing-dial .primary,main.d1 .scorecard .primary {
+  background:var(--gold);color:#0a2929;border-radius:42px;font-weight:750;letter-spacing:.15px
+}
+main.d1 .swing-dial .primary:hover,main.d1 .scorecard .primary:hover {background:#fff0b7}
+main.d1 .swing-dial kbd {border:1px solid #2f423844;border-radius:14px}
+main.d1 .controls.plate {background:none;overflow:visible;text-shadow:0 2px 5px #00140c}
+main.d1 .controls .setup {padding:0 0 13px}
+main.d1 .setup>div+div {border:none}
+main.d1 .setup small {font-size:10px;letter-spacing:1.6px;color:#e6f1eb}
+main.d1 .controls :is(.club strong,.setup b) {font-size:18px;line-height:1.2;letter-spacing:-.35px}
+main.d1 .controls .club strong {font-size:24px}
+main.d1 .controls .setup span {color:#e2eee9}
+main.d1 .controls .club button {background:#0627247a;border-radius:50%;min-width:34px;height:34px}
+main.d1 .controls .adjust {border:0;border-radius:30px;padding:2px 5px;background:#041f23cf;text-shadow:none}
+main.d1 .adjust label {border:none}
+main.d1 .adjust button:hover,main.d1 .club button:hover {background:#215c4c}
+main.d1 .last-shot.plate {padding:16px;background:#06252be3}
+main.d1 .live-shot.plate {border-radius:36px}
+main.d1 .scorecard.plate {background:#08262b;border:1px solid #ffffff26;border-radius:24px}
+main.d1 .scorecard .round-line {background:#ffffff0d;border-radius:12px}
+main.d1 .scorecard :is(th,td) {border:none}
+main.d1 .scorecard thead {color:var(--gold)}
+main.d1 .scorecard tr:last-child {font-size:16px}
+@media(min-width:981px) and (min-height:651px){
+  main.d1 .controls.plate {width:clamp(480px,45vw,640px)}
+  main.d1 .plate:is(.restart,.leave){top:calc(var(--edge) + 69px)}
+  main.d1 .match-setup {top:calc(var(--edge) + 112px)}
+  main.d1 .course-scene .lens:not([data-camera="Overview"]){left:50%;top:var(--edge);right:auto;transform:translateX(-50%)}
+}
+@media(max-width:1080px),(max-height:650px){
+  main.d1 .lens nav span {display:none}
+  main.d1 .lens nav button {padding:0 7px}
+  main.d1 .controls .club strong {font-size:18px}
+  main.d1 .controls .setup b {font-size:15px}
+  main.d1 .controls .setup {padding-bottom:5px}
+  main.d1 .controls .club button {min-width:27px;height:29px}
+  main.d1 .conditions strong {font-size:18px}
+  main.d1 .scorebug .player strong {font-size:18px}
+}
+@media(max-width:980px) and (min-width:681px) and (min-height:651px){
+  main.d1 .course-scene .lens:not([data-camera="Overview"]){right:calc(var(--edge) + 122px)}
+}
+@media(max-width:680px),(max-height:500px){
+  main.d1 .scorebug.plate {padding:7px 9px}
+  main.d1 .scorebug .event {font-size:10px;gap:6px}
+  main.d1 .scorebug .player {height:32px}
+  main.d1 .scorebug .player small {font-size:9px;letter-spacing:.6px}
+  main.d1 .scorebug .player b {font-size:14px;padding:3px 5px}
+  main.d1 .scorebug .hole-line {height:21px;font-size:11px}
+  main.d1 .lens nav button {min-width:30px;height:30px;padding:0 5px}
+  main.d1 .conditions svg {width:42px}
+  main.d1 .controls .setup b {font-size:13px}
+  main.d1 .controls .club strong {font-size:16px}
+  main.d1 .controls .setup span {font-size:10px}
+  main.d1 .controls .setup small {font-size:9px;letter-spacing:.7px}
+  main.d1 .controls .adjust label {padding:0 6px;gap:4px}
+  main.d1 .controls .adjust button {min-width:30px}
+  main.d1 .controls .adjust button:nth-child(2) {min-width:65px}
+  main.d1 .swing-dial .primary {min-height:36px;font-size:14px}
+}
+@media(max-width:680px) and (min-height:481px){
+  main.d1 .course-scene .lens:not([data-camera="Overview"]){left:var(--edge);right:auto}
+  main.d1 .lens:not([data-camera="Overview"]) section {left:0;right:auto}
+  main.d1 .conditions.plate {gap:2px}
+  main.d1 .conditions span {font-size:10px}
+  main.d1 .controls.plate {background:#041f23cc;border-radius:22px;padding-top:8px}
+  main.d1 .controls .adjust {background:transparent;padding-top:0}
+  main.d1 .setup>div+div {min-height:42px}
+  main.d1 .swing-dial.plate {bottom:119px}
+}
+@media(max-height:480px){
+  main.d1 .scorebug .event {display:none}
+  main.d1 .conditions.plate span {display:none}
+  main.d1 .controls.plate {width:min(54vw,460px)}
+  main.d1 .controls .setup>div+div {min-height:33px}
+  main.d1 .controls .setup span {display:none}
+  main.d1 .controls .adjust button {height:32px}
+  main.d1 .swing-dial.plate {width:clamp(115px,18vw,160px)}
+  main.d1 .hole-map.plate {width:min(11vw,25vh)}
+}

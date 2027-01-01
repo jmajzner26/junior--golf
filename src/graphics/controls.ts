@@ -42,11 +42,11 @@ export function cameraControls(host:HTMLElement,rig:CameraRig,game:Game,openPlay
   }
   @keyframes mapFade{from{opacity:0}to{opacity:1}}
   </style><div class="mapInfo"><b>HOLE OVERVIEW</b><span>● Ball</span><b>◎ Target</b><span>M to return</span></div><nav aria-label="Camera views">
-  <button title="Inspect landing area (F)" aria-label="Target inspection"><kbd>F</kbd><span>Target</span></button>
-  <button title="Entire hole (M)" aria-label="Course overview"><kbd>M</kbd><span>Overview</span></button>
-  <button title="Broadcast coverage (B)" aria-label="Broadcast camera"><kbd>B</kbd><span>TV</span></button>
-  <button title="Graphics settings (G)" aria-label="Graphics settings"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 5h5m4 0h9M1 15h10m4 0h4"/><circle cx="8" cy="5" r="2.3"/><circle cx="13" cy="15" r="2.3"/></svg></button>
-  <button title="Customize golfer (P)" aria-label="Customize golfer"><kbd>P</kbd><span>Golfer</span></button></nav>
+  <button title="Inspect landing area (F)" aria-label="Target inspection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M5 20V3l13 4-13 5M2 21h6"/></svg><kbd>F</kbd><span>Target</span></button>
+  <button title="Entire hole (M)" aria-label="Course overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg><kbd>M</kbd><span>Overview</span></button>
+  <button title="Broadcast coverage (B)" aria-label="Broadcast camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M3 6h13v12H3zM16 10l5-3v10l-5-3"/></svg><kbd>B</kbd><span>TV</span></button>
+  <button title="Graphics settings (G)" aria-label="Graphics settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9M13 5v4h4V5zM7 15v4h4v-4z"/></svg></button>
+  <button title="Customize golfer (P)" aria-label="Customize golfer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M7 20H3v-2a6 6 0 0 1 6-5h6a6 6 0 0 1 6 5v2h-4M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M7 6h12"/></svg><kbd>P</kbd><span>Golfer</span></button></nav>
   <section hidden><strong>COURSE VIEW</strong>
   <label>Graphics<select><option>Low</option><option>Medium</option><option selected>High</option><option>Ultra</option></select></label>
   <label>Sunlight<select><option>Morning</option><option selected>Afternoon</option><option>Evening</option></select></label>

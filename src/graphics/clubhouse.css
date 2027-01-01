@@ -1,0 +1,183 @@
+/* Presentation only. Registration state and scoring stay with the career controller. */
+body .clubhouse {
+  --ink:#0c292b;--muted:#526c68;--rule:#dae6de;--pine:#08644e;--gold:#f8d88f;
+  background:#f4f6f1; font-family:"Segoe UI",system-ui,sans-serif
+}
+body .clubhouse .opening {background:#08262a}
+body .clubhouse .opening::after {
+  background:linear-gradient(90deg,#061e22 0%,#062328 24%,#082827ee 33%,#062a2700 72%),linear-gradient(0deg,#08221c9c,transparent 44%)
+}
+body .clubhouse .menu-panel {width:min(425px,44vw);margin-block:32px}
+body .clubhouse .menu-panel h1 {font-size:clamp(44px,5.25vw,75px);line-height:1.1;margin:9px 0}
+body .clubhouse .menu-panel p {color:#ccded7;margin-bottom:clamp(18px,4vh,42px)}
+body .clubhouse .menu-panel nav {display:grid;gap:4px}
+body .clubhouse .menu-panel button {
+  border:0;background:none;color:#f6faf3;border-radius:40px;justify-content:flex-start;gap:15px;
+  text-align:left;line-height:1.25;padding:clamp(9px,1.6vh,16px) 20px;font-size:17px;letter-spacing:-.25px
+}
+body .clubhouse .menu-panel button small {margin-left:auto;font-size:12px;letter-spacing:0;color:#bdd6d0;text-align:right}
+body .clubhouse .menu-panel button.chosen,body .clubhouse .menu-panel button:enabled:hover {
+  color:#092826;background:linear-gradient(102deg,#ffe5a8,#efc677);box-shadow:0 7px 24px #041f1a23
+}
+body .clubhouse .menu-panel button:is(.chosen,:enabled:hover) :is(span,small) {color:#25433c}
+body .clubhouse .menu-panel button:disabled {opacity:.52}
+body .clubhouse .menu-panel button span {margin-left:auto}
+body .clubhouse .menu-panel>small:last-child {font-size:10px;letter-spacing:1px;margin:22px 20px 0;color:#a6c1bc}
+body .play-eighteen {border-radius:30px;background:#062829e8;border:1px solid #ffffff6b;box-shadow:0 4px 16px #04231f1c}
+body .play-eighteen:hover {background:#10594b}
+body .clubhouse .career .sidebar {background:linear-gradient(160deg,#09292d,#061a21);color:#d5e8e2}
+body .career .sidebar .identity {border:none;margin:0 0 12px;padding:16px 23px}
+body .career .sidebar .portrait {outline:2px solid #f8d88f91;outline-offset:3px;width:39px;margin-right:4px}
+body .career .sidebar nav {padding:0 12px}
+body .career .sidebar nav button {padding:10px 12px;margin-bottom:2px;border-radius:25px;letter-spacing:-.1px;font-weight:550}
+body .career .sidebar nav button[aria-current],body .career .sidebar nav button:enabled:hover {
+  background:#1e5049;box-shadow:none;color:#fff
+}
+body .career .sidebar nav span {display:none}
+body .clubhouse .menu-panel nav button::before,body .career .sidebar nav button::before {
+  content:"";width:19px;height:19px;flex:none;mask:var(--icon) center / contain no-repeat;background:currentColor;opacity:.82
+}
+body .career .sidebar nav button[aria-current]::before {background:#ffda91;opacity:1}
+body .clubhouse .desk header h1 {font:normal clamp(32px,3vw,45px)/1.1 Georgia,serif;letter-spacing:-1.5px}
+body .clubhouse .desk header>div:first-child>small {font-size:10px;letter-spacing:1.3px;color:var(--pine)}
+body .clubhouse .desk :is(.actions,.feature,.recap,.event-strip) button,
+body .clubhouse .desk>header button,body .clubhouse .desk .cta {border-radius:32px}
+body .clubhouse .desk .columns>section:not(.event-strip),body .clubhouse .desk .columns>div>section:not(.event-strip) {border:none;background:transparent;border-radius:0}
+body .clubhouse .desk .feature {border-radius:24px;background:#0c352f}
+body .clubhouse .desk .feature::after {background:linear-gradient(90deg,#092d2c 26%,#092d2c99 49%,transparent 73%)}
+body .clubhouse .feature h2 {font:normal clamp(28px,3vw,42px)/1.07 Georgia,serif;letter-spacing:-1px}
+body .clubhouse .desk .strip {border:none;border-bottom:1px solid var(--rule);background:none;padding:22px 0 23px;border-radius:0}
+body .clubhouse .desk .strip div {border:0}
+body .clubhouse .strip strong {font-weight:600;letter-spacing:-.7px}
+body .clubhouse .desk section.recap {background:#deeee4;border-radius:20px;padding:15px 21px}
+body .clubhouse .desk .line {border:0;padding-block:10px}
+body .clubhouse .desk .columns {gap:28px}
+body .clubhouse .desk .columns>section:not(.event-strip),body .clubhouse .desk .columns>div>section:not(.event-strip) {padding:11px 0}
+body .clubhouse .desk .columns h3 {font-size:20px;letter-spacing:-.55px}
+body .clubhouse .desk .columns .line+.line {border-top:1px solid #132e250d}
+body .clubhouse .desk .columns:has(.tour-registration) {
+  grid-template-columns:minmax(0,2.25fr) minmax(258px,1fr);gap:clamp(20px,3vw,50px)
+}
+body .clubhouse .desk .columns:has(.tour-registration)>div+div {
+  padding:12px 0 0 clamp(16px,2.1vw,36px);border-left:1px solid var(--rule)
+}
+body .clubhouse .desk .columns:has(.tour-registration)>div+div h3 {font-size:17px}
+body .clubhouse .desk .columns:has(.tour-registration)>div+div .line {font-size:13px;gap:9px}
+body .clubhouse .desk .columns:has(.tour-registration)>div+div .line>div+div {text-align:right}
+body .clubhouse .desk .tour-registration {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:0}
+body .clubhouse .tour-registration>h3 {grid-column:1/-1}
+body .clubhouse .tour-registration>p {grid-column:1/-1;color:#48645d;font-size:14px;margin:5px 0 12px}
+body .clubhouse .tour-registration>details {grid-column:2;grid-row:3;border:0;color:#0c5947;font-size:13px}
+body .clubhouse .tour-registration>details[open] {grid-column:1/-1;grid-row:4;padding:0 0 14px}
+body .clubhouse .desk .columns .tour-registration>select {grid-column:1;grid-row:3;justify-self:start;border-radius:24px;padding:9px 13px;background:white;font-size:13px;font-weight:600}
+body .clubhouse .tour-registration>.actions {grid-column:1/-1;justify-content:space-between;font-size:13px}
+body .clubhouse .desk .tour-registration .listing {
+  grid-column:1/-1;display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;
+  gap:3px 16px;padding:21px 0;border:0;position:relative
+}
+body .clubhouse .tour-registration .listing+.listing::after {
+  content:"";position:absolute;inset:0 0 auto 64px;height:1px;background:var(--rule)
+}
+body .clubhouse .desk .tour-registration .listing::before {
+  content:"";grid-column:1;grid-row:1/5;align-self:start;width:48px;height:54px;margin-top:5px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 54'%3E%3Cpath fill='%230e5848' d='M24 0Q34 6 47 6V28Q45 44 24 54Q3 44 1 28V6Q14 6 24 0'/%3E%3Cpath fill='none' stroke='%23d6c590' d='M24 4Q33 9 43 9V28Q41 41 24 50Q7 41 5 28V9Q15 9 24 4Z'/%3E%3Cellipse cx='22' cy='35' rx='11' ry='3.3' fill='%2394ceaa'/%3E%3Cpath d='M21 35V14' stroke='white' stroke-width='1.8'/%3E%3Cpath fill='%23ffd784' d='M22 14L36 19 22 24Z'/%3E%3C/svg%3E") center/contain no-repeat
+}
+body .clubhouse .desk .tour-registration .listing:has(>button:disabled)::before {filter:grayscale(1);opacity:.52}
+body .clubhouse .desk .tour-registration .listing>:is(small,h4,span) {grid-column:2}
+body .clubhouse .tour-registration .listing small:first-child {color:#17654d;font-size:11px;letter-spacing:.45px;text-transform:uppercase;font-weight:700}
+body .clubhouse .tour-registration .listing h4 {font:normal clamp(21px,1.7vw,26px)/1.18 Georgia,serif;letter-spacing:-.55px;margin-block:2px 3px}
+body .clubhouse .tour-registration .listing span:first-of-type {font-weight:650;color:#32594f;text-transform:capitalize}
+body .clubhouse .tour-registration .listing span+span {color:#3e5954}
+body .clubhouse .tour-registration .listing small:last-of-type {font-weight:400;color:#526660}
+body .clubhouse .desk .tour-registration .listing>:is(button,.actions) {grid-column:3;grid-row:1/6;border-radius:30px;margin:0}
+body .clubhouse .desk .tour-registration .listing>.actions {display:flex;flex-direction:column;font-size:13px;color:#0b6049}
+body .clubhouse .tour-registration .listing>.actions button {padding:7px 11px;font-size:12px}
+body .clubhouse .tour-registration .listing>button:enabled {background:#0b5949;color:#fff;border:0;padding:11px 18px}
+body .clubhouse .tour-registration .listing>button:enabled:hover {background:#073f34}
+body .clubhouse .tour-registration .listing>button:disabled {
+  opacity:1;color:#74522c;border:0;background:none;display:flex;flex-direction:column;
+  align-items:flex-end;gap:5px;font-size:13px;text-align:right;max-width:137px;padding:0;line-height:1.35
+}
+body .clubhouse .tour-registration .listing>button:disabled::before {
+  content:"";width:15px;height:17px;background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 20'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' d='M5 9V6a4 4 0 0 1 8 0v3M2 9h14v9H2zM9 12v3'/%3E%3C/svg%3E") center/contain no-repeat
+}
+body .clubhouse .desk .event-strip {border-radius:22px;background:linear-gradient(120deg,#0a302f,#105846);border:0;padding:24px}
+body .clubhouse .desk .event-strip h2 {font:normal clamp(25px,2.5vw,36px)/1.15 Georgia,serif;letter-spacing:-.7px}
+body .clubhouse .desk .event-strip label {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+body .clubhouse .desk .event-strip label select {border-radius:22px;background:#eff6f1;border:0;padding:10px 14px;font-weight:600}
+body .clubhouse .desk .event-strip .picks {
+  display:grid;grid-template-columns:repeat(9,minmax(0,1fr));justify-items:center;max-width:478px;gap:4px 0
+}
+body .clubhouse .desk .event-strip .picks b {grid-column:1/-1;justify-self:start;font-size:12px;color:#b6d4ca}
+body .clubhouse .desk .event-strip .picks button {
+  border-radius:50%;border:0;width:min(100%,38px);height:auto;aspect-ratio:1;background:transparent;color:#fff
+}
+body .clubhouse .desk .event-strip .picks button[aria-pressed=true] {background:var(--gold);color:#102e2b}
+body .clubhouse .desk .event-strip .picks button:hover {outline:1px solid #ffdf95}
+body .clubhouse .desk .live-board .table-scroll {border-radius:14px}
+body .clubhouse .book .host-list,body .clubhouse .book .book-card {border:0;padding:0}
+body .clubhouse .book .host-list {background:none}
+body .clubhouse .book .host-list button {border-radius:18px}
+body .clubhouse .book .host-list button span {height:11px;border-radius:50%;flex:none}
+body .clubhouse .book .host-list input {border-radius:40px;padding-inline:16px}
+body .clubhouse .book .book-card {border-radius:24px;margin-top:0;background:linear-gradient(120deg,#07242a,#1a4841)}
+body .clubhouse .book .hole-index {grid-template-columns:repeat(9,1fr);gap:7px 2px}
+body .clubhouse .book .hole-index button {border-radius:50%;aspect-ratio:1;display:grid;place-items:center;padding:0;background:transparent;font-size:14px;color:#e0f1e6}
+body .clubhouse .book .hole-index button[aria-pressed=true] {background:#ffdc94;color:#0e2e29}
+body .clubhouse .book .hole-index button:hover {background:#477e72;color:white}
+body .clubhouse .book .cta,body .clubhouse .book header button {border-radius:30px}
+@media(max-width:1100px){
+  body .clubhouse .desk .columns:has(.tour-registration) {grid-template-columns:minmax(0,1fr)}
+  body .clubhouse .desk .columns:has(.tour-registration)>div+div {border:none;padding:0}
+}
+@media(max-width:760px){
+  body .clubhouse .opening .land {width:100%;height:42%;left:0}
+  body .clubhouse .opening::after {background:linear-gradient(0deg,#072427 58%,#072427ed 65%,#07242700 85%)}
+  body .clubhouse .menu-panel {margin:22vh auto 18px;width:94%}
+  body .clubhouse .menu-panel h1 {font-size:42px}
+  body .clubhouse .menu-panel nav button {font-size:15px;padding:11px 13px;gap:9px}
+  body .clubhouse .menu-panel button small {font-size:11px}
+  body .clubhouse .menu-panel p {font-size:13px;margin:4px 0 15px}
+  body .clubhouse .menu-panel>small:last-child {margin-top:13px}
+  body .career .sidebar .identity {margin:0;padding:0 6px}
+  body .career .sidebar .identity .portrait {width:29px}
+  body .career .sidebar nav {padding:4px 6px}
+  body .career .sidebar nav button {gap:7px;padding:8px 13px;flex:none;width:auto;font-size:13px}
+  body .career .sidebar nav button::before {width:16px;height:16px}
+  body .clubhouse .desk header .actions {gap:6px}
+  body .clubhouse .desk header .actions button {font-size:12px;padding:9px 11px}
+  body .clubhouse .desk .columns {gap:16px}
+  body .clubhouse .book .host-list {margin-bottom:15px}
+  body .clubhouse .book .host-list button {padding:8px}
+}
+@media(max-width:600px){
+  body .clubhouse .desk .tour-registration .listing {grid-template-columns:33px minmax(0,1fr);gap:4px 11px;padding:18px 0}
+  body .clubhouse .desk .tour-registration .listing::before {width:33px;height:38px}
+  body .clubhouse .tour-registration .listing+.listing::after {left:44px}
+  body .clubhouse .desk .tour-registration .listing>:is(button,.actions) {grid-column:2;grid-row:auto;justify-self:start;margin-top:7px;flex-direction:row;align-items:center;text-align:left;max-width:none}
+  body .clubhouse .tour-registration .listing small:first-child {font-size:10px;letter-spacing:.25px}
+  body .clubhouse .tour-registration .listing>button:enabled {font-size:13px;padding:9px 20px}
+  body .clubhouse .desk .columns .tour-registration>select {max-width:58vw}
+  body .clubhouse .desk .event-strip {padding:17px}
+  body .clubhouse .book .hole-index {grid-template-columns:repeat(6,1fr);gap:3px 0}
+  body .clubhouse .book .hole-index button {font-size:12px}
+  body .clubhouse .book .book-card {border-radius:16px}
+}
+.sidebar nav button:nth-child(1) {--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M4 10l8-7 8 7v11h-6v-7h-4v7H4Z'/%3E%3C/svg%3E")}
+.sidebar nav button:nth-child(2) {--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M3 5h18v16H3zM7 3v5m10-5v5M3 11h18M7 15h3m4 0h3'/%3E%3C/svg%3E")}
+.sidebar nav button:nth-child(3),.menu-panel nav button:nth-child(5) {--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M20 5a10 10 0 1 0 1 5M16 9a5 5 0 1 0 1 4M12 12l9-9m-1 1h-4m4 0v4'/%3E%3C/svg%3E")}
+.sidebar nav button:nth-child(4) {--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M5 21V3l14 5-14 4m-3 9h7'/%3E%3C/svg%3E")}
+.sidebar nav button:nth-child(5) {--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M3 20v-9h6v9zm6 0V4h6v16zm6 0v-6h6v6z'/%3E%3C/svg%3E")}
+.sidebar nav button:nth-child(6) {--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M2 9l10-5 10 5-10 5zm4 3v5q6 5 12 0v-5m4-3v8'/%3E%3C/svg%3E")}
+.sidebar nav button:nth-child(7) {--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M7 8h11l-2 13H8zm2 0L8 3H5m10 5 1-6h3M8 13h9'/%3E%3C/svg%3E")}
+.sidebar nav button:nth-child(8) {--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M3 4v16h18M6 15l5-6 3 3 6-8'/%3E%3C/svg%3E")}
+.sidebar nav button:nth-child(9) {--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M4 6l14-3v4M3 7h18v13H3zm18 5h-6v4h6'/%3E%3C/svg%3E")}
+.sidebar nav button:nth-child(10) {--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M3 5h18v14H3zm0 1 9 7 9-7'/%3E%3C/svg%3E")}
+.sidebar nav button:nth-child(11) {--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 6 5 6m9-6h4q0 6-5 6m-4 3v6m-5 1h10'/%3E%3C/svg%3E")}
+.menu-panel nav button:nth-child(1) {--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M9 12a4 4 0 1 0 0-8 4 4 0 1 0 0 8zM2 21q0-6 7-6t7 6m2-14v6m-3-3h6'/%3E%3C/svg%3E")}
+.menu-panel nav button:nth-child(2) {--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M5 5a10 10 0 1 1-3 9M5 1v6H1m11 0v6l4 2'/%3E%3C/svg%3E")}
+.menu-panel nav button:nth-child(3) {--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M6 3v18l14-9z'/%3E%3C/svg%3E")}
+.menu-panel nav button:nth-child(4) {--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15'/%3E%3C/svg%3E")}
+.menu-panel nav button:nth-child(6) {--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M4 7h9m4 0h3M4 17h3m4 0h9M13 5v4h4V5zM7 15v4h4v-4z'/%3E%3C/svg%3E")}
+.menu-panel nav button:nth-child(7) {--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M3 5h7l2 3h9v12H3zM7 13h10m-10 3h5'/%3E%3C/svg%3E")}
