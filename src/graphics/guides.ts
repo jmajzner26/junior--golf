@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type { Hole } from '../shared/index.ts'
+import type { Hole,Point } from '../shared/index.ts'
 import type { Forecast } from './camera.ts'
 
 export function guides(scene:T.Scene,hole:Hole){
@@ -14,7 +14,32 @@ export function guides(scene:T.Scene,hole:Hole){
   const marker=new T.Mesh(new T.RingGeometry(.77,1,40),new T.MeshBasicMaterial({color:0xffd47c,side:T.DoubleSide,depthTest:false,transparent:true}))
   marker.renderOrder=5
   scene.add(marker)
-  function paint(plan:Forecast){
+  // Connect the engine's carry and finish estimates, projected onto the turf.
+  const line=new T.Line(new T.BufferGeometry(),new T.LineDashedMaterial({
+    color:0xffffff,transparent:true,depthWrite:false,depthTest:false,fog:false
+  }))
+  const route=new T.BufferAttribute(new Float32Array(81*3),3)
+  const travelled=new T.BufferAttribute(new Float32Array(route.count),1)
+  line.geometry.setAttribute('position',route).setAttribute('lineDistance',travelled)
+  line.frustumCulled=false
+  line.renderOrder=3
+  const finish=new T.Mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({
+    color:0xffde8f,transparent:true,depthTest:false,depthWrite:false,fog:false
+  }))
+  finish.renderOrder=4
+  scene.add(line,finish)
+  function paint(plan:Forecast,ball:Point,end:Point){
+    const pathPoint=(a:Point,b:Point,t:number)=>point(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t,.12)
+    let previous=point(ball.x,ball.z,.12),length=0
+    for(let i=0;i<route.count;i++){
+      const v=i<=64?pathPoint(ball,plan.aim,i/64):pathPoint(plan.aim,end,(i-64)/16)
+      route.setXYZ(i,v.x,v.y,v.z)
+      length+=v.distanceTo(previous)
+      travelled.setX(i,length)
+      previous=v
+    }
+    route.needsUpdate=travelled.needsUpdate=true
+    finish.position.copy(point(end.x,end.z,.12))
     const pts:T.Vector3[]=[]
     for(let i=0;i<=120;i++){
       const a=i*Math.PI/60
@@ -84,11 +109,23 @@ export function guides(scene:T.Scene,hole:Hole){
     pos.needsUpdate=fade.needsUpdate=true
     trace.geometry.setDrawRange(0,(history.length-1)*6)
   }
-  function update(time:number,camera:T.PerspectiveCamera,aim:boolean,read:boolean,overview:boolean){
+  function update(time:number,camera:T.PerspectiveCamera,aim:boolean,read:boolean,overview:boolean,sky:number){
+    const fade=T.MathUtils.smoothstep(sky,.48,.98)
+    const size=camera.position.distanceTo(marker.position)
+    line.visible=aim&&fade>0
+    finish.visible=line.visible&&Math.hypot(finish.position.x-marker.position.x,finish.position.z-marker.position.z)>size*.012
+    if(line.visible){
+      line.material.dashSize=size*.014
+      line.material.gapSize=size*.009
+      line.material.opacity=fade*.9
+      finish.material.opacity=fade
+      finish.quaternion.copy(camera.quaternion)
+      finish.scale.setScalar(size*.006)
+    }
     marker.visible=perimeter.visible=aim
     marker.quaternion.copy(camera.quaternion)
-    marker.scale.setScalar(Math.max(.075,camera.position.distanceTo(marker.position)*.008))
-    perimeter.material.depthTest=!overview
+    marker.scale.setScalar(Math.max(.075*(1-fade),size*(.008+.005*fade)))
+    perimeter.material.depthTest=!overview&&fade<.5
     perimeter.material.opacity=overview?.95:.75
     grid.visible=beads.visible=read
     if(read){

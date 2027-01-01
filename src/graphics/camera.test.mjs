@@ -34,7 +34,7 @@ for(const [fps,tv] of [[60,false],[30,true],[15,false]]){
     }
     function wait(){for(let i=0;i<fps*2;i++)frame()}
     wait()
-    for(const view of ['target','overview','play']){
+    for(const view of ['sky','target','overview','sky','play']){
       rig.view=view
       wait()
       if(view==='overview'){
@@ -52,7 +52,60 @@ for(const [fps,tv] of [[60,false],[30,true],[15,false]]){
       wait()
     }
     assert.equal(read().phase,'complete')
-    for(const mode of ['Address','Target','Overview','Putting','Cup',...(tv?['Broadcast']:['Flight','Landing'])])
+    for(const mode of ['Address','Sky','Target','Overview','Putting','Cup',...(tv?['Broadcast']:['Flight','Landing'])])
       assert.ok(modes.has(mode),mode)
   })
 }
+
+test('Sky View clears a ridge, tracks changes and returns without altering the shot',()=>{
+  const original=course.holes[0]
+  const terrain={sample(x,z){
+    const sample=original.terrain.sample(x,z)
+    const hill=16*Math.exp(-(((z+108)/32)**2))
+    return {...sample,height:sample.height+hill}
+  }}
+  const game=createGame({...course,holes:[{...original,terrain}]},golfer)
+  const read=game.store.getState
+  const rig=new CameraRig()
+  const {camera}=rig
+  camera.aspect=.46
+  let plan=forecast(read())
+  const tick=()=>rig.update(read(),plan,1/60)
+  tick()
+  const initial=camera.position.clone(),state=read()
+  rig.view='sky'
+  let previous=initial
+  for(let frame=0;frame<90;frame++){
+    const {sky}=tick()
+    if(frame===32)assert.ok(sky>0&&sky<1)
+    const eye=camera.position
+    assert.ok(eye.distanceTo(previous)<9)
+    assert.ok(eye.y>terrain.sample(eye.x,eye.z).height+.59)
+    previous=eye.clone()
+  }
+  assert.equal(read(),state)
+  assert.ok(camera.position.y>plan.aim.y+50)
+  const projected=plan.aim.clone().project(camera)
+  // Leave room for the camera to frame a sideways roll beside the carry marker.
+  assert.ok(Math.abs(projected.x)<.1&&Math.abs(projected.y)<.25&&projected.z<1)
+  rig.view='play'
+  for(let i=0;i<70;i++)tick()
+  assert.ok(initial.distanceTo(camera.position)<1e-5)
+  assert.equal(read(),state)
+  rig.view='sky'
+  for(let i=0;i<90;i++)tick()
+  assert.ok(game.configure({bearing:state.shot.bearing+.09,power:.67}))
+  plan=forecast(read())
+  const edited=read()
+  for(let i=0;i<90;i++)tick()
+  for(const p of [plan.aim,edited.estimate.finish]){
+    const screen=new Vector3(p.x,terrain.sample(p.x,p.z).height,p.z).project(camera)
+    assert.ok(Math.abs(screen.x)<.6&&Math.abs(screen.y)<.6&&screen.z<1)
+  }
+  assert.equal(read(),edited)
+  assert.ok(game.swingClick())
+  assert.equal(read().swing.stage,'backswing')
+  for(let i=0;i<30;i++)tick()
+  assert.equal(rig.view,'play')
+  assert.equal(tick().sky,0)
+})

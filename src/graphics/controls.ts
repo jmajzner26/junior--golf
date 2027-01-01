@@ -1,4 +1,4 @@
-import type { CameraRig,View } from './camera.ts'
+import type { CameraRig } from './camera.ts'
 import type { Game } from '../engine/game.ts'
 
 export function cameraControls(host:HTMLElement,rig:CameraRig,game:Game,openPlayer:()=>void=()=>{}){
@@ -42,6 +42,7 @@ export function cameraControls(host:HTMLElement,rig:CameraRig,game:Game,openPlay
   }
   @keyframes mapFade{from{opacity:0}to{opacity:1}}
   </style><div class="mapInfo"><b>HOLE OVERVIEW</b><span>● Ball</span><b>◎ Target</b><span>M to return</span></div><nav aria-label="Camera views">
+  <button title="Sky View (V)" aria-label="Sky View" aria-keyshortcuts="V"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M2 15l10 5 10-5M2 11l10 5 10-5M7 8l5-5 5 5M12 3v9"/></svg><span>Sky View</span></button>
   <button title="Inspect landing area (F)" aria-label="Target inspection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M5 20V3l13 4-13 5M2 21h6"/></svg><kbd>F</kbd><span>Target</span></button>
   <button title="Entire hole (M)" aria-label="Course overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg><kbd>M</kbd><span>Overview</span></button>
   <button title="Broadcast coverage (B)" aria-label="Broadcast camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M3 6h13v12H3zM16 10l5-3v10l-5-3"/></svg><kbd>B</kbd><span>TV</span></button>
@@ -54,7 +55,7 @@ export function cameraControls(host:HTMLElement,rig:CameraRig,game:Game,openPlay
   <label>Autumn foliage<input type="checkbox"></label>
   <label>Green grid<input type="checkbox" checked></label>
   <label>Shot tracer<input type="checkbox" checked></label>
-  <small>Sky and light affect appearance only. TV follows your next shot. F or M toggles the view. Esc returns to play.</small></section>`
+  <small>Sky and light affect appearance only. TV follows your next shot. V for Sky View, F for Target, M for Overview. Esc returns to play.</small></section>`
   host.append(root)
   const buttons=Array.from(root.querySelectorAll('button'))
   const panel=root.querySelector('section')!
@@ -73,40 +74,41 @@ export function cameraControls(host:HTMLElement,rig:CameraRig,game:Game,openPlay
     if(document.activeElement instanceof HTMLElement)document.activeElement.blur()
     try{localStorage.setItem(key,JSON.stringify(options.map(el=>el instanceof HTMLSelectElement?el.selectedIndex:el.checked)))}catch{}
   }
+  const actions=['sky','target','overview','broadcast','settings','golfer','play'] as const
   let previous=''
   function sync(){
     const next=[rig.view,rig.broadcast,panel.hidden,rig.mode].join()
     if(next===previous)return
     previous=next
     root.dataset.camera=rig.mode
-    const active=[rig.view==='target',rig.view==='overview',rig.broadcast,!panel.hidden]
-    buttons.forEach((btn,i)=>i<4&&btn.setAttribute('aria-pressed',String(active[i])))
+    const active=[rig.view==='sky',rig.view==='target',rig.view==='overview',rig.broadcast,!panel.hidden]
+    buttons.forEach((btn,i)=>i<active.length&&btn.setAttribute('aria-pressed',String(active[i])))
+    buttons[0].title=rig.view==='sky'?'Return to ball (V)':'Sky View (V)'
   }
-  function choose(index:number){
+  function choose(action:typeof actions[number]){
     const s=game.store.getState()
-    if(index===4){panel.hidden=true;rig.view='play';openPlayer()}
-    else if(index===3)panel.hidden=!panel.hidden
+    if(action==='golfer'){panel.hidden=true;rig.view='play';openPlayer()}
+    else if(action==='settings')panel.hidden=!panel.hidden
     else{
       panel.hidden=true
-      if(index===2)rig.broadcast=!rig.broadcast
+      if(action==='broadcast')rig.broadcast=!rig.broadcast
       else if(s.phase==='ready'&&s.swing.stage==='idle'){
-        const mode:View=index===0?'target':index===1?'overview':'play'
-        rig.view=rig.view===mode?'play':mode
+        rig.view=rig.view===action?'play':action
       }
     }
     sync()
   }
-  buttons.forEach((button,i)=>button.onclick=()=>{choose(i);button.blur()})
+  buttons.forEach((button,i)=>button.onclick=()=>{choose(actions[i]);button.blur()})
   root.onpointerdown=e=>e.stopPropagation()
   const keyboard=(e:KeyboardEvent)=>{
     if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return
     if(e.target instanceof HTMLSelectElement||root.contains(e.target as Node)&&e.target instanceof HTMLInputElement){
       e.stopImmediatePropagation()
-      if(e.code==='Escape')choose(5)
+      if(e.code==='Escape')choose('play')
       return
     }
-    const i=['KeyF','KeyM','KeyB','KeyG','KeyP','Escape'].indexOf(e.code)
-    if(i>=0&&!e.repeat)choose(i)
+    const i=['KeyV','KeyF','KeyM','KeyB','KeyG','KeyP','Escape'].indexOf(e.code)
+    if(i>=0&&!e.repeat)choose(actions[i])
     if(e.code==='Space'){panel.hidden=true;rig.view='play'}
   }
   window.addEventListener('keydown',keyboard,true)

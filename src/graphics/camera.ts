@@ -5,7 +5,7 @@ import { simulate } from '../physics/shot.ts'
 import { resolveStrike } from '../physics/strike.ts'
 import { meter } from '../gameplay/swing.ts'
 
-export type View = 'play'|'target'|'overview'
+export type View = 'play'|'target'|'overview'|'sky'
 const V=T.Vector3, {smoothstep,lerp,clamp}=T.MathUtils
 
 // Sample a centered strike and the two sides of the timing window without
@@ -50,6 +50,9 @@ export class CameraRig {
   private blend=0
   private fly=0
   private map=0
+  private sky=0
+  private skyFocus=new V()
+  private skyRange=0
   private lateral=0
   private elevation=1.48
   private back=3.85
@@ -70,7 +73,7 @@ export class CameraRig {
     const landing=moving&&!putt&&(ball.motion==='roll'||approach>.2)
     const flight=moving&&!putt?smoothstep(this.travelled,0,17):0
     const tv=this.broadcast&&moving&&!putt
-    this.mode=this.view==='overview'?'Overview':this.view==='target'?'Target':tv?'Broadcast':
+    this.mode=this.view==='sky'?'Sky':this.view==='overview'?'Overview':this.view==='target'?'Target':tv?'Broadcast':
       done?'Cup':putt?'Putting':landing?'Landing':moving?'Flight':'Address'
     const velocity=ball.velocity
     const heading=air?Math.atan2(velocity.x,-velocity.z):shot.bearing
@@ -101,8 +104,25 @@ export class CameraRig {
     const overhead=Math.max(182,hole.length*(landscape?1.49/camera.aspect:1.68))
     this.fly=clamp(this.fly+(this.view==='target'?1:-1)*dt/1.45,0,1)
     this.map=clamp(this.map+(this.view==='overview'?1:-1)*dt/1.6,0,1)
+    // Ease the camera up and over a crest, keeping the shot bearing upright.
+    // Dampen target jumps when switching clubs or crossing a hazard.
+    const skyView=this.view==='sky'
+    const skyStep=dt/(skyView?1.25:s.swing.stage==='idle'&&!moving?1.05:.42)
+    const track=this.sky===0?1:alpha(8)
+    this.sky=clamp(this.sky+(skyView?1:-1)*skyStep,0,1)
+    if(this.sky>0&&skyView){
+      const finish=s.estimate.finish
+      const roll=distance(plan.aim,finish)
+      const range=Math.max(clamp(dist*.48,plan.putt?4:10,92),roll*3.6)
+      const target=plan.aim.clone().addScaledVector(plan.forward,-range*(camera.aspect<.85?.024:.065))
+      const shift=.5*smoothstep(roll/range,.09,.27)
+      target.x+=(finish.x-plan.aim.x)*shift
+      target.z+=(finish.z-plan.aim.z)*shift
+      this.skyRange=lerp(this.skyRange,range,track)
+      this.skyFocus.lerp(target,track)
+    }
     const ease=(u:number)=>u*u*u*(10+u*(-15+6*u))
-    const fly=ease(this.fly),map=ease(this.map)
+    const fly=ease(this.fly),map=ease(this.map),sky=ease(this.sky)
     const offset=base.sub(p).lerp(lookout.sub(center),fly)
     offset.y+=Math.min(16,dist*.12)*4*fly*(1-fly)
     // Smooth the look point after a penalty resets the ball to its previous lie.
@@ -111,13 +131,15 @@ export class CameraRig {
       this.focus.lerp(p,alpha(5))
       if(this.focus.distanceTo(p)<.04)this.returning=false
     }else this.focus.copy(p)
-    const look=this.focus.clone().lerp(center,fly).lerp(mid,map)
+    const look=this.focus.clone().lerp(center,fly).lerp(this.skyFocus,sky).lerp(mid,map)
     // Interpolate viewing distance logarithmically so that a 600 m climb
     // never consumes most of the angular change in its first frame.
-    const radius=Math.exp(lerp(Math.log(offset.length()),Math.log(overhead),map))
-    const tilt=lerp(Math.atan2(offset.y,Math.hypot(offset.x,offset.z)),Math.PI/2-.0002,map)
+    const reach=lerp(offset.length(),this.skyRange,sky)+Math.min(25,dist*.1)*4*sky*(1-sky)
+    const radius=Math.exp(lerp(Math.log(reach),Math.log(overhead),map))
+    const pitch=Math.atan2(offset.y,Math.hypot(offset.x,offset.z))
+    const tilt=lerp(lerp(pitch,Math.PI*.43,sky),Math.PI/2-.0002,map)
     const rawYaw=Math.atan2(offset.x,offset.z)
-    const yaw=rawYaw+Math.round((-this.angle-rawYaw)/(2*Math.PI))*2*Math.PI
+    const yaw=lerp(rawYaw+Math.round((-this.angle-rawYaw)/(2*Math.PI))*2*Math.PI,-this.angle,sky)
     const eye=new V(Math.sin(yaw)*Math.cos(tilt),Math.sin(tilt),Math.cos(yaw)*Math.cos(tilt))
       .multiplyScalar(radius).add(look)
     eye.y=Math.max(eye.y,ground(eye.x,eye.z)+.6)
@@ -131,9 +153,9 @@ export class CameraRig {
     camera.up.set(0,1,0)
     camera.lookAt(look)
     camera.rotateZ(((landscape?Math.PI/2:0)-yaw)*map)
-    camera.rotateX(this.pitch*(1-fly)*(1-map))
+    camera.rotateX(this.pitch*(1-fly)*(1-map)*(1-sky))
     camera.updateMatrixWorld()
     this.first=false
-    return {map,fly,range:eye.distanceTo(p)}
+    return {map,fly,sky,range:eye.distanceTo(p)}
   }
 }

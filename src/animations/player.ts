@@ -91,7 +91,7 @@ export function player(scene:T.Scene,game:Game,look:Look){
     age+=dt
     return dt*lerp(active.putter?.72:.23,1,smoothstep(age,.34,.76))
   }
-  function update(s:GameState,dt:number,time:number,preview:boolean,camera:T.PerspectiveCamera,play=true){
+  function update(s:GameState,dt:number,time:number,preview:boolean,camera:T.PerspectiveCamera,framingWeight=1){
     const {swing}=s
     const scaled=look.height/173
     const idle=s.phase==='ready'&&swing.stage==='idle'
@@ -143,7 +143,7 @@ export function player(scene:T.Scene,game:Game,look:Look){
     const front=new V(Math.sin(heading),0,-Math.cos(heading))
     const entry=1-smoothstep(walk,0,.94)
     root.position.addScaledVector(right,-hand*entry*.69).addScaledVector(front,-entry*.19)
-    const framing=play&&!preview?(hit?1-smoothstep(age,.52,1.1):1):0
+    const framing=preview?0:framingWeight*(hit?1-smoothstep(age,.52,1.1):1)
     camera.zoom=lerp(1,Math.min(1,camera.aspect/.89)*(active.putter?.74:1)/Math.max(1,scaled),framing)
     camera.updateProjectionMatrix()
     if(preview){

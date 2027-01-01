@@ -5,7 +5,7 @@ import {installCourses} from './courses.tsx'
 import * as T from 'three'
 import type { Game } from '../engine/game.ts'
 import { CUP, RADIUS } from '../physics/shot.ts'
-import { distance } from '../shared/units.ts'
+import { distance,display,FOOT } from '../shared/units.ts'
 import { CameraRig, forecast } from './camera.ts'
 import { guides } from './guides.ts'
 import { cameraControls } from './controls.ts'
@@ -89,7 +89,9 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
   scene.add(guide)
   const aids=guides(scene,hole)
   let plan=forecast(game.store.getState())
-  aids.paint(plan)
+  const skyTag=document.createElement('div')
+  skyTag.className='sky-tag'
+  host.append(skyTag)
   let planKey='',touch=-10,hop=0
   const subscriptions=[
     game.on('shotStarted',()=>{aids.reset();hop=0}),
@@ -127,16 +129,25 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     if(!moving&&!done&&state.swing.stage==='idle'&&key!==planKey){
       planKey=key
       plan=forecast(state)
-      aids.paint(plan)
+      aids.paint(plan,p,state.estimate.finish)
+      const rise=Math.round((plan.aim.y-hole.terrain.sample(p.x,p.z).height)/FOOT)
+      const length=plan.putt?state.estimate.total:state.estimate.carry
+      skyTag.textContent=(plan.putt?'Roll ':'Carry ')+display(length,plan.putt)+'  /  '+(rise>0?'+':'')+rise+' ft'
     }
-    const {map,fly,range}=rig.update(state,plan,dt)
+    const {map,fly,sky,range}=rig.update(state,plan,dt)
     controls.sync()
     if(kit.changed())avatar.redress()
     if(phase!=='ready'||state.swing.stage!=='idle')kit.close()
-    avatar.update(state,dt,time,kit.visible,camera,map<.05&&fly<.05)
+    const aerial=Math.max(sky,map,fly)
+    avatar.update(state,dt,time,kit.visible,camera,1-T.MathUtils.smoothstep(aerial,0,.55))
     host.toggleAttribute('data-birdie',avatar.celebrating)
     const preview=kit.visible
-    const play=map<.05&&fly<.05
+    const play=aerial<.05
+    const showSky=!preview&&phase==='ready'&&rig.view==='sky'
+    skyTag.hidden=!showSky
+    if(showSky)skyTag.style.opacity=String(T.MathUtils.smoothstep(sky,.65,1))
+    if(sky>0&&sky<1)host.style.setProperty('--sky-fade',String(.72*sky*(1-sky)))
+    else host.style.removeProperty('--sky-fade')
     forward.set(Math.sin(shot.bearing),0,-Math.cos(shot.bearing))
     const ground=hole.terrain.sample(p.x,p.z).height
     ball.position.copy(p)
@@ -167,7 +178,7 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     pointer.scale.setScalar(size)
     pointer.position.set(x,baseline+size*.88,z)
     pointer.rotation.y=shot.bearing
-    pinDot.visible=map>.66
+    pinDot.visible=map>.66||sky>.66
     pinDot.quaternion.copy(camera.quaternion)
     pinDot.scale.setScalar(camera.position.distanceTo(pinDot.position)*.009)
     flag.visible=!preview&&map<.66&&(!near||!play)
@@ -194,14 +205,14 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     }
     aids.trail(time,ball.position,b.motion==='flight'&&controls.tracer.checked,camera)
     aids.update(time,camera,!preview&&phase==='ready'&&(!plan.putt||!play),
-      !preview&&controls.grid.checked&&play&&!done&&(plan.putt||near),map>.5)
+      !preview&&controls.grid.checked&&play&&!done&&(plan.putt||near),map>.5,showSky?sky:0)
     pin.y=baseline+(near?0:2.4*flagScale)
     screen.copy(pin).project(camera)
     label.hidden=preview||!play || moving || done || Math.abs(screen.x)>.87 || screen.z>1 || near
     const minTop=host.clientWidth<680?235:175
     label.style.left=(screen.x+1)*50+'%'
     label.style.top=Math.max(minTop,(1-screen.y)*.5*host.clientHeight-10)+'px'
-    world.draw(camera,controls,weather,time,dt,map)
+    world.draw(camera,controls,weather,time,dt,Math.max(map,sky*.65))
   }
   renderer.setAnimationLoop(draw)
   return ()=>{
@@ -209,6 +220,8 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     resize.disconnect()
     subscriptions.forEach(off=>off())
     controls.dispose()
+    skyTag.remove()
+    host.style.removeProperty('--sky-fade')
     renderer.domElement.removeEventListener("pointerdown",closeKit)
     host.removeAttribute("data-birdie")
     kit.dispose()
