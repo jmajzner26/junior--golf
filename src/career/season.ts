@@ -1,9 +1,11 @@
-import { activities,budgets,focus,skills,schools,firstYear,equipment,schedule,limit,
+import { schools } from '../data/colleges.ts'
+import { activities,budgets,focus,skills,firstYear,equipment,schedule,limit,
   type Skill,type Plan } from '../data/career.ts'
 import { clamp } from '../shared/units.ts'
 import type { Golfer } from '../shared/index.ts'
 import { createCircuit, evolve, finishWeek, rankings, restriction, waitPosition,findSpec, credits, type Circuit } from './circuit.ts'
 import type { Entry } from '../data/fields.ts'
+import { evaluateWeek, initialRecruiting, relationship, outreach, sign, type Recruiting, type Relationship } from './recruiting.ts'
 import { advancedBag } from '../gameplay/bag.ts'
 
 export interface Profile {
@@ -19,9 +21,9 @@ export interface Season {
   profile:Profile; week:number; plan:Plan; ratings:Record<Skill,number>; handicap:number
   confidence:number; fatigue:number; motivation:number; form:number; gpa:number; injury:number
   cash:number; gear:number[]; results:Finish[]; entered:number|null; practice?:number
-  schools:{interest:number; contacted:number; offer:number}[]; signed?:number
+  schools:Relationship[]; recruiting:Recruiting; signed?:number
   history:{week:number; plan:Plan; handicap:number; rating:number; speed:number}[]
-  inbox:{week:number; subject:string; body:string; read:boolean}[]
+  inbox:{program?:number; week:number; subject:string; body:string; read:boolean}[]
   ledger:{week:number; detail:string; amount:number}[]
 }
 export const round = (v:number) => Math.round(v*10)/10
@@ -78,9 +80,9 @@ export function start(profile:Profile):Season {
   const cash=budgets[profile.family]
   const s:Season={tour:createCircuit(),profile:{...profile},week:0,plan:preset('Balanced'),ratings,handicap:profile.handicap,
     confidence:65,fatigue:10,motivation:85,form:0,gpa:3.3,injury:0,cash,gear:[],results:[],entered:null,
-    schools:schools.map(()=>({interest:0,contacted:-10,offer:0})),history:[],inbox:[],
+    schools:schools.map(relationship),recruiting:initialRecruiting(),history:[],inbox:[],
     ledger:[{week:0,detail:'Annual budget',amount:cash}]}
-  message(s,'Welcome to the junior tour','Choose a tournament, reserve travel time and plan your week. Play four events to establish a recruiting record. Keep up with school and send coaches your results.')
+  message(s,'Welcome to the junior tour','Choose a tournament, reserve travel time and plan your week. Build a résumé and contact programs in Recruiting. Keep up with school and send coaches your results.')
   return s
 }
 
@@ -98,7 +100,7 @@ export function entryError(s:Season,i:number,week=s.week) {
   const reason=restriction(s,t)
   if(reason)return reason
   if(s.cash<cost(s.plan)+t.fee) return 'Over budget'
-  if(week===s.week && hours(s.plan)-s.plan['Tournament travel']+t.travel>limit) return 'Free up travel hours'
+  if(week===s.week && hours(s.plan)+s.recruiting.hours-s.plan['Tournament travel']+t.travel>limit) return 'Free up travel hours'
   return ''
 }
 export function enter(s:Season,i:number,week=s.week) {
@@ -144,36 +146,9 @@ export function withdraw(s:Season) {
   s.plan['Tournament travel']=0
 }
 export function contact(s:Season,i:number) {
-  const c=s.schools[i]
-  if(ended(s) || !c || c.offer || s.week-c.contacted<4) return
-  c.contacted=s.week
-  c.interest=Math.min(100,c.interest+5)
-  message(s,schools[i].name+' · Coach reply',s.results.length<4
-    ? 'Thanks for introducing yourself. Send us a record of at least four events.'
-    : 'We received your scores. We review recent rounds, tour points and grades at the end of each week.')
+  outreach(s,i,s.schools[i].intro==null?'Introduction':'Send results')
 }
-export function commit(s:Season,i:number) {
-  if(ended(s) || !s.schools[i]?.offer) return
-  s.signed=i
-  message(s,'Signed with '+schools[i].name,'You earned a '+s.schools[i].offer+'% Division I golf scholarship.')
-}
-export function eligible(s:Season,i:number) {
-  const t=schools[i]
-  return s.results.length>=4 && (average(s)??999)<=t.average && s.gpa>=t.gpa && points(s)>=t.points
-    && s.results.filter(r=>r.tier>=t.tier).length>=2
-}
-function recruit(s:Season,played:boolean) {
-  schools.forEach((t,i)=>{
-    const c=s.schools[i]
-    if(c.offer) return
-    const ready=eligible(s,i)
-    if(played) c.interest=pct(c.interest+(ready?16:(average(s)??999)<=t.average+3?7:2))
-    if(ready && c.interest>=60 && graduation(s)-s.week<=104 && graduation(s)-s.week>1){
-      c.offer=Math.min(100,20+Math.floor(c.interest/5)+Math.floor((t.average-average(s)!)*3)+Math.floor(points(s)/24))
-      message(s,t.name+' · Scholarship offer','Our staff would like to offer you a '+c.offer+'% golf scholarship. You can commit in Recruiting before graduation.')
-    }
-  })
-}
+export const commit=sign
 
 // Repeatable weekly variation keeps a reload from rerolling the field or injury risk.
 function noise(s:Season,index:number) {
@@ -205,7 +180,7 @@ function compete(s:Season) {
 export function weekError(s:Season) {
   if(ended(s)) return 'Career finished'
   if(s.tour.practice || s.tour.live?.winner===undefined && s.tour.live)return 'Finish the active event'
-  if(hours(s.plan)>limit || activities.some(k=>!Number.isInteger(s.plan[k]) || s.plan[k]<0)) return 'Check hours'
+  if(hours(s.plan)+s.recruiting.hours>limit || activities.some(k=>!Number.isInteger(s.plan[k]) || s.plan[k]<0)) return 'Check hours'
   if(cost(s.plan)>s.cash) return 'Over budget'
   if((event(s)?.travel??0)>s.plan['Tournament travel']) return 'Add tournament travel'
   return ''
@@ -213,11 +188,11 @@ export function weekError(s:Season) {
 
 // Stop before a new decision, even when the player skips several training weeks.
 export function trainToEvent(s:Season) {
-  const offers=s.schools.filter(c=>c.offer).length
+  const offers=s.schools.filter(c=>c.award).length
   while(!weekError(s) && !schedule(s.week).length && graduation(s)-s.week>1){
     const injury=s.injury
     advance(s)
-    if(s.injury>injury || s.schools.filter(c=>c.offer).length!==offers || s.week%52===0)break
+    if(s.injury>injury || s.schools.filter(c=>c.award).length!==offers || s.week%52===0)break
   }
 }
 export function advance(s:Season,finish?:number) {
@@ -241,9 +216,10 @@ export function advance(s:Season,finish?:number) {
   s.gpa=clamp(s.gpa+clamp((p.Schoolwork-4)*.012,-.05,.06),0,4)
   s.form=clamp(s.form*.65+(noise(s,9)-.5)*5,-6,6)
   if(t) compete(s)
-  recruit(s,!!t)
+  const rank=rankings(s).findIndex(r=>r.me)+1
+  evaluateWeek(s,rank,!!t)
   const effort=load*(1.55-skill(s,'Fitness')*.005)+p['Tournament travel']*.9+(t?7:0)
-  s.fatigue=pct(s.fatigue+effort-13-p.Rest*3-(limit-hours(p))*.5)
+  s.fatigue=pct(s.fatigue+effort-13-p.Rest*3-(limit-hours(p)-s.recruiting.hours)*.5)
   s.motivation=pct(s.motivation+Math.min(4,p.Rest)+Math.min(load,4)-4-(s.fatigue>65?7:0)-(load>16?3:0))
   s.confidence=pct(60+(s.confidence-60)*.95+(s.practice!==undefined?2:0))
   if(s.injury) {
@@ -262,6 +238,7 @@ export function advance(s:Season,finish?:number) {
     }
   }
   s.history.push({week:s.week,plan:{...p},handicap:s.handicap,rating:round(overall(s)),speed:speed(s)})
+  s.recruiting.hours=0
   s.week++
   s.entered=null
   delete s.practice

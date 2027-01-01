@@ -1,6 +1,8 @@
-import { firstYear, schedule, schools, skills, tours, equipment, type EventSpec } from '../data/career.ts'
-import { junior, layout, random, region, weather, type Junior, type Entry } from '../data/fields.ts'
+import { firstYear, schedule, skills, tours, equipment, type EventSpec } from '../data/career.ts'
+import { schools } from '../data/colleges.ts'
+import { junior as generateJunior, layout, random, region, weather, type Junior, type Entry } from '../data/fields.ts'
 import { clamp } from '../shared/units.ts'
+import { observers, placeRecruit } from './recruiting.ts'
 import type { Season } from './season.ts'
 
 export const modes=['Every shot','Selected holes','Final round','Important moments','Simulate event'] as const
@@ -9,6 +11,7 @@ export interface Card {
   id:number; holes:number[]; total:number; cut:boolean; extra:number[]
 }
 export interface Live {
+  observers?:number[]
   spec:EventSpec; mode:Mode; selected:number[]; field:Card[]; through:number; cutAt?:number
   groups:number[][]; playoff:number[]; playoffHole:number; winner?:number; played:number[]
 }
@@ -25,6 +28,14 @@ export const playerId=0
 export const findSpec=(week:number,id:number)=>schedule(week).find(t=>t.id===id)
 export const person=(s:Season,id:number)=>id?s.tour.players[id-1]:s.profile
 export const nameOf=(s:Season,id:number)=>person(s,id).first+' '+person(s,id).last
+// Sample the entire recruiting directory for the inaugural class and new juniors.
+function junior(id:number,year:number,fresh=false){
+  const player=generateJunior(id,year,fresh)
+  const first=Math.floor(random(id,61)*schools.length)
+  const second=(first+1+Math.floor(random(id,66)*(schools.length-1)))%schools.length
+  player.preferences=[schools[first].name,schools[second].name]
+  return player
+}
 export function createCircuit(year=firstYear):Circuit {
   const players=Array.from({length:1000},(_,i)=>junior(i+1,year))
   // Incoming classes carry prior-season results from their local feeder tours.
@@ -98,15 +109,7 @@ export function evolve(s:Season) {
         p.ratings[key]+=Math.max(0,p.potential-p.ratings[key])*(.004+.011*random(w*121+p.id,k))
       }
     }
-    if(!p.commitment && p.graduation-y<=1 && p.history.length>=2){
-      const level=credits(p.history,w).points
-      const index=p.preferences.findIndex(name=>{
-        const school=schools.find(x=>x.name===name)!
-        return level>=school.points*.6 && p.handicap<=school.average-71
-      })
-      if(index>=0)p.commitment=p.preferences[index]
-      else if(p.graduation===y && w%52>=15 && p.handicap<12)p.commitment='Oak Bend College'
-    }
+    if(!p.commitment && p.graduation-y<=2)placeRecruit(s,p,credits(p.history,w).points)
     if(w%52===22 && p.graduation<=y){p.graduated=true;graduates++}
     if(w%52===0 && p.age===13)newcomers++
   }
@@ -178,12 +181,13 @@ export function startEvent(s:Season,mode:Mode,selected:number[]=[],practice=fals
   const ids=draw(s,t).get(t.id)!
   ids.splice(Math.floor(random(s.week,t.id)*ids.length),0,0)
   s.tour.live=makeLive(t,ids,mode,selected)
+  s.tour.live.observers=observers(s,t.id)
 }
 export const activeEvent=(s:Season)=>s.tour.practice??s.tour.live
 export const nextIndex=(l:Live)=>l.through+l.playoffHole
 export const isOver=(l:Live)=>l.winner!==undefined
-export function pressure(l:Live){
-  return l.playoff.length?1:clamp(.15+l.spec.id*.055+((l.through+1)%18>=16||l.through%18===17?.23:0),0,1)
+export function pressure(l:Live,scouted=true){
+  return l.playoff.length?1:clamp(.15+(scouted?(l.observers?.length??0)*.12:0)+l.spec.id*.055+((l.through+1)%18>=16||l.through%18===17?.23:0),0,1)
 }
 export function manual(l:Live) {
   const me=l.field.find(c=>!c.id)
@@ -221,7 +225,7 @@ export function step(s:Season,l:Live,shots?:number){
   const extra=l.playoff.length>0
   for(const c of l.field){
     if(c.cut||extra&&!l.playoff.includes(c.id))continue
-    const n=!c.id&&shots!==undefined?shots:simulate(s,l,c.id,h,w,stress)
+    const n=!c.id&&shots!==undefined?shots:simulate(s,l,c.id,h,w,!c.id?stress:pressure(l,false))
     if(extra)c.extra.push(n)
     else {c.holes.push(n);c.total+=n}
   }

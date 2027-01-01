@@ -1,8 +1,10 @@
+import { schools } from '../data/colleges.ts'
+import { Recruiting } from './Recruiting.tsx'
 import { Tour,Rankings,TourStats } from './Tour.tsx'
 import { activeEvent } from '../career/circuit.ts'
 import { useState } from 'react'
-import { activities,budgets,equipment,focus,limit,schedule,schools,skills,tours } from '../data/career.ts'
-import { advance,age,average,buy,commit,contact,cost,date,eligible,ended,event,
+import { activities,budgets,equipment,focus,limit,schedule,skills } from '../data/career.ts'
+import { advance,age,average,buy,cost,date,ended,event,
   graduation,hours,money,overall,points,preset,rankTable,round,skill,speed,toGolfer,trainToEvent,weekError,year,
   type Season } from '../career/season.ts'
 import { display } from '../shared/units.ts'
@@ -37,12 +39,13 @@ function Log({s}:{s:Season}){
 }
 
 function Planner({s,edit}:{s:Season;edit:Edit}){
-  const used=hours(s.plan),travel=event(s)?.travel??0
+  const used=hours(s.plan)+s.recruiting.hours,travel=event(s)?.travel??0
   return <section>
     <div className="line"><h3>Weekly plan</h3><b>{limit-used} h left · {money(cost(s.plan))}</b></div>
+    {s.recruiting.hours>0 && <small>Includes {s.recruiting.hours} hours for recruiting</small>}
     <progress max={limit} value={used}/>
     <div className="actions">{(['Balanced','Intensive','Recovery','Clear'] as const).map(k=>
-      <button key={k} disabled={ended(s)} onClick={()=>edit(d=>{d.plan=preset(k,travel)})}>{k}</button>)}</div>
+      <button key={k} disabled={ended(s)||hours(preset(k,travel))+s.recruiting.hours>limit} onClick={()=>edit(d=>{d.plan=preset(k,travel)})}>{k}</button>)}</div>
     {activities.map(k=>{
       const n=s.plan[k]
       function add(v:number){edit(d=>{d.plan[k]+=v})}
@@ -59,14 +62,16 @@ function Planner({s,edit}:{s:Season;edit:Edit}){
 }
 
 export function Dashboard({s,edit,play,menu,confirmWeek,status}:Props) {
-  const [tab,setTab]=useState<Tab>(activeEvent(s)?'Tournaments':'Home')
+  const [tab,setTab]=useState<Tab>(activeEvent(s)?'Tournaments':s.signed!==undefined?'Recruiting':'Home')
+  const [focused,setFocused]=useState<number>()
   const [offset,setOffset]=useState(0)
   const p=s.profile, t=event(s), done=ended(s), latest=s.results.at(-1)
   const rankings=rankTable(s), wins=s.results.filter(r=>r.place===1)
   const weeks=graduation(s)-s.week
-  const switchTab=(key:Tab)=>{setTab(key);setOffset(0);window.scrollTo(0,0)}
+  const switchTab=(key:Tab)=>{setFocused(undefined);setTab(key);setOffset(0);window.scrollTo(0,0)}
   const plan=activeEvent(s)?<section>Weekly plan locked during competition.</section>:<Planner s={s} edit={edit}/>
-  const field=<Tour s={s} edit={edit} play={play}/>
+  const scouts=activeEvent(s)?.observers??[]
+  const field=<>{scouts.length>0&&<div className="banner">Scouting today · {scouts.map(i=>schools[i].coach+' ('+schools[i].name+')').join(', ')} · Extra pressure</div>}<Tour s={s} edit={edit} play={play}/></>
   const summary=<section><h3>Player condition</h3>
     <Bar label="Confidence" value={s.confidence}/><Bar label="Motivation" value={s.motivation}/>
     <Bar label="Fatigue" value={s.fatigue}/>
@@ -87,7 +92,7 @@ export function Dashboard({s,edit,play,menu,confirmWeek,status}:Props) {
     setOffset(0)
     if(t) switchTab('Home')
   }
-  const offers=s.schools.filter(c=>c.offer).length
+  const offers=s.schools.filter(c=>c.award).length
   const upcoming=Array.from({length:12},(_,i)=>s.week+offset+i).filter(w=>w<graduation(s))
   return <div className="career">
     <aside className="sidebar">
@@ -112,18 +117,18 @@ export function Dashboard({s,edit,play,menu,confirmWeek,status}:Props) {
           {!done && !activeEvent(s) && <button className="cta" onClick={advanceWeek} disabled={!!weekError(s)}>{t?'Simulate event & advance':'Advance week'} →</button>}</div>
       </header>
       {activeEvent(s) && tab!=='Tournaments' && <button className="banner" onClick={()=>switchTab('Tournaments')}>Return to tournament →</button>}
-      {done && <div className="banner">{s.signed!==undefined?'Signed with '+schools[s.signed].name+' · '+s.schools[s.signed].offer+'% D1 scholarship':'Graduated · Junior career complete'} · {s.results.length} events · {wins.length} wins</div>}
+      {done && <div className="banner">{s.signed!==undefined?'Signed with '+schools[s.signed].name+' · '+schools[s.signed].division:'Graduated · Junior career complete'} · {s.results.length} events · {wins.length} wins</div>}
       {!done && !activeEvent(s) && weekError(s) && <button className="banner" onClick={()=>switchTab('Practice')}>{weekError(s)} · Edit practice plan →</button>}
       {!done && weeks<=5 && <div className="banner">{weeks} weeks until graduation. Accept an offer before the season ends.</div>}
       {tab==='Home' && <>
         <div className="feature"><Landscape/><div>
           <small>{done?'Career record':t?t.name+' tour · Entered':'Junior season · '+year(s.week)}</small>
           <h2>{done?p.first+' '+p.last:t?.title??(schedule(s.week).length?'Tournament week':'Training week')}</h2>
-          <p>{done?'Review your time on tour.':t?'Play or simulate your '+t.holes+'-hole event.':hours(s.plan)+' of '+limit+' hours planned · '+weeks+' weeks to graduation'}</p>
+          <p>{done?'Review your time on tour.':t?'Play or simulate your '+t.holes+'-hole event.':(hours(s.plan)+s.recruiting.hours)+' of '+limit+' hours planned · '+weeks+' weeks to graduation'}</p>
           <button onClick={()=>switchTab(done?'Statistics':schedule(s.week).length?'Tournaments':'Practice')}>
             {done?'View statistics':t?'Go to event':schedule(s.week).length?'Choose a tournament':'Plan practice'} →</button>
         </div></div>
-        <div className="strip">{[['Overall',Math.round(overall(s))],['Handicap',handicap(s.handicap)],['Tour rank','#'+(rankings.findIndex(x=>x.me)+1)],['Points',points(s)],['D1 offers',offers]].map(([label,value])=>
+        <div className="strip">{[['Overall',Math.round(overall(s))],['Handicap',handicap(s.handicap)],['Tour rank','#'+(rankings.findIndex(x=>x.me)+1)],['Points',points(s)],['Offers',offers]].map(([label,value])=>
           <div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>
         {latest && latest.week===s.week-1 && <section className="recap">
           <div><small>Final result · {latest.title}</small><h3>#{latest.place} of {latest.field} · {latest.strokes} strokes</h3></div>
@@ -131,10 +136,11 @@ export function Dashboard({s,edit,play,menu,confirmWeek,status}:Props) {
         </section>}
         <div className="columns"><div>
           <section><h3>Road to a scholarship</h3>
-            <div className="line"><span>Events played</span><b>{s.results.length} / 4 minimum</b></div>
+            <div className="line"><span>Events played</span><b>{s.results.length}</b></div>
             <div className="line"><span>Recent scoring average</span><b>{average(s)??'No scores'}</b></div>
             <div className="line"><span>Offers open</span><b>{offers}</b></div>
-            <p>Build interest with strong finishes and coach updates. Offers begin in your final two years.</p>
+            <div className="line"><span>Target schools</span><b>{s.schools.filter(c=>c.target).length} / {schools.length}</b></div>
+            <p>{s.recruiting.verbal!=null?'Committed to '+schools[s.recruiting.verbal].name:offers?'Compare tuition, aid and your projected role before committing.':s.recruiting.resume?'Introduce yourself to coaches and send your latest results.':'Create your recruiting résumé and find a college team.'}</p>
             <button onClick={()=>switchTab('Recruiting')}>View college targets →</button></section>
           <section><h3>Tour news</h3>{s.inbox.slice(0,3).map((m,i)=><button className="news" key={i} onClick={()=>switchTab('Inbox')}>{m.subject} →</button>)}</section>
         </div>{summary}</div>
@@ -153,21 +159,7 @@ export function Dashboard({s,edit,play,menu,confirmWeek,status}:Props) {
         </section>{summary}<Log s={s}/></div></div>}
       {tab==='Tournaments' && (activeEvent(s)?field:<div className="columns"><div>{field}</div><div><TourStats s={s}/>{history}</div></div>)}
       {tab==='Rankings' && <Rankings s={s}/>}
-      {tab==='Recruiting' && <>
-        <section><h3>Division I recruiting</h3><p>Play four events, meet a program’s targets and reach 60 interest. Send updates every four weeks. Offers start 104 weeks before graduation.</p>
-          <b>{s.results.length} events · {average(s)??'—'} recent average · {points(s)} pts · {s.gpa.toFixed(2)} GPA</b></section>
-        <div className="school-list">{schools.map((college,i)=>{
-          const c=s.schools[i],wait=c.contacted+4-s.week
-          return <section key={i}><small>{college.state} · Division I</small><h3>{college.name}</h3>
-            <Bar label="Coach interest" value={c.interest}/>
-            <p>Average ≤ {college.average} · GPA ≥ {college.gpa} · {college.points} points</p>
-            {college.tier>0 && <p>{tours[college.tier].name} or higher · {s.results.filter(r=>r.tier>=college.tier).length} of 2 events</p>}
-            <b>{eligible(s,i)?'Performance targets met':'Building your record'}</b>
-            <div className="actions">{c.offer?<button disabled={done||!!activeEvent(s)} className="cta" onClick={()=>{
-              if(window.confirm('Sign with '+college.name+' and finish your career?')) edit(d=>commit(d,i))
-            }}>{s.signed===i?'Signed':'Commit'} · {c.offer}% scholarship</button>:
-              <button disabled={wait>0 || done} onClick={()=>edit(d=>contact(d,i))}>{wait>0?'Next update in '+wait+' wk':'Send coach update'}</button>}</div>
-          </section>})}</div></>}
+      {tab==='Recruiting' && <Recruiting s={s} edit={edit} rank={rankings.findIndex(x=>x.me)+1} initial={focused}/>}
       {tab==='Equipment' && <div className="columns"><section><h3>Pro shop · {money(s.cash)}</h3>
         {equipment.map((item,i)=><div className="line" key={item.name}><div><b>{item.name}</b><small>+{item.boost} {item.effect}</small></div>
           <button disabled={done||!!activeEvent(s)||s.gear.includes(i)||s.cash<cost(s.plan)+item.cost} onClick={()=>edit(d=>buy(d,i))}>
@@ -187,9 +179,9 @@ export function Dashboard({s,edit,play,menu,confirmWeek,status}:Props) {
         <section><h3>Account activity</h3>{s.ledger.map((e,i)=><div key={i} className="line"><div>{e.detail}<small>{date(e.week)}</small></div><b>{money(e.amount)}</b></div>)}</section></div>}
       {tab==='Inbox' && <section><div className="line"><h3>Messages</h3><button disabled={!s.inbox.some(m=>!m.read)} onClick={()=>edit(d=>d.inbox.forEach(m=>m.read=true))}>Mark all read</button></div>
         {s.inbox.map((m,i)=><details key={s.inbox.length-i} onToggle={e=>{if(e.currentTarget.open&&!m.read)edit(d=>{d.inbox[i].read=true})}}>
-          <summary>{!m.read?'● ':''}{m.subject} · {date(m.week)}</summary><p>{m.body}</p></details>)}</section>}
+          <summary>{!m.read?'● ':''}{m.subject} · {date(m.week)}</summary><p>{m.body}</p>{m.program!=null && <button onClick={()=>{switchTab('Recruiting');setFocused(m.program)}}>View program →</button>}</details>)}</section>}
       {tab==='Trophy cabinet' && <section><h3>{wins.length} titles · {s.results.filter(r=>r.place<=3).length} podiums</h3>
-        {s.signed!==undefined && <h2>{schools[s.signed].name} · D1 commitment</h2>}
+        {s.signed!==undefined && <h2>{schools[s.signed].name} · {schools[s.signed].division} commitment</h2>}
         {!s.results.some(r=>r.place<=3)&&<p>Finish in the top three to earn your first medal.</p>}
         {s.results.filter(r=>r.place<=3).reverse().map(r=><div key={r.week} className="line">
           <div><b>{['Gold','Silver','Bronze'][r.place-1]} · {r.title}</b><small>{date(r.week)}</small></div><b>{r.strokes} strokes</b></div>)}

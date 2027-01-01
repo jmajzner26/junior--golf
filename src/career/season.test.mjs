@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {createGame} from '../engine/game.ts'
 import {golfer,course} from '../engine/demo/fixture.ts'
 import {advance,buy,commit,contact,enter,ended,graduation,hours,preset,start,toGolfer,withdraw} from './season.ts'
+import {verbal,remaining,rules} from './recruiting.ts'
 import {skills,budgets} from '../data/career.ts'
 
 function fresh(overrides={}) {
@@ -63,6 +64,8 @@ test('regional play, academics and recruiting lead to a commitment',()=>{
     advance(s)
   }
   assert.ok(s.schools[1].offer)
+  verbal(s,1)
+  while(remaining(s)>rules(1).signing)advance(s)
   commit(s,1)
   assert.ok(ended(s))
   assert.equal(s.signed,1)

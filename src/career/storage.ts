@@ -1,8 +1,10 @@
 import type { Season } from './season.ts'
 import { createCircuit } from './circuit.ts'
+import { initialRecruiting, packageFor, relationship } from './recruiting.ts'
+import { schools } from '../data/colleges.ts'
 import { firstYear } from '../data/career.ts'
 
-export interface Slot { id:number; updated:number; version:2; season:Season }
+export interface Slot { id:number; updated:number; version:2|3; season:Season }
 export interface Preferences { motion:boolean; confirmWeek:boolean; wind:boolean; left:boolean }
 export const defaults:Preferences={motion:true,confirmWeek:false,wind:true,left:false}
 
@@ -28,7 +30,7 @@ function transaction<T>(store:'slots'|'settings',mode:IDBTransactionMode,operati
   })
 }
 export function upgrade(slot:Omit<Slot,'version'> & {version:number}):Slot {
-  if(!slot.season?.profile || ![1,2].includes(slot.version))throw new Error('Unsupported career save')
+  if(!slot.season?.profile || ![1,2,3].includes(slot.version))throw new Error('Unsupported career save')
   if(slot.version===1){
     const s=slot.season
     s.tour=createCircuit(firstYear+Math.floor(s.week/52))
@@ -44,14 +46,40 @@ export function upgrade(slot:Omit<Slot,'version'> & {version:number}):Slot {
       s.plan['Tournament travel']=0
     }
   }
+  if(slot.version<3){
+    const s=slot.season
+    s.recruiting=initialRecruiting()
+    s.schools=schools.map((p,i)=>{
+      const old=s.schools[i]
+      const c={...relationship(),...old}
+      if(old && (old.contacted>=0||old.offer)){
+        c.target=true
+        c.intro=old.contacted
+        c.replied=true
+      }
+      c.rivals=s.tour.players.filter(a=>a.graduation===s.profile.graduation && a.commitment===p.name)
+        .slice(0,p.needs-Number(!!c.offer)).map(a=>a.id)
+      return c
+    })
+    s.schools.forEach((c,i)=>{
+      if(c.offer)c.award=packageFor(s,i,c.offer)
+    })
+    if(s.signed!==undefined){
+      const i=s.signed
+      s.recruiting.verbal=i
+      s.recruiting.college={programId:i,year:s.profile.graduation,signedWeek:s.week,package:s.schools[i].award??packageFor(s,i),
+        golfer:{...s.profile},ratings:{...s.ratings},gpa:s.gpa,handicap:s.handicap}
+    }
+  }
   slot.season.tour.archive??=slot.season.tour.last?[slot.season.tour.last]:[]
-  return {...slot,version:2}
+  return {...slot,version:3}
 }
 export async function loadSlots():Promise<Slot[]> {
   const slots=await transaction('slots','readonly',t=>t.getAll())
   return slots.map(upgrade)
 }
-export const saveSlot=(slot:Slot)=>transaction('slots','readwrite',t=>t.put(slot))
+// The shell supplies an in-memory slot. Only storage assigns the on-disk schema.
+export const saveSlot=(slot:Slot)=>transaction('slots','readwrite',t=>t.put({...slot,version:3}))
 export const deleteSlot=(id:number)=>transaction('slots','readwrite',t=>t.delete(id))
 export const loadPrefs=async():Promise<Preferences>=>({...defaults,...await transaction('settings','readonly',t=>t.get('preferences'))})
 export const savePrefs=(prefs:Preferences)=>transaction('settings','readwrite',t=>t.put(prefs,'preferences'))

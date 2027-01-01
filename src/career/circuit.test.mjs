@@ -144,7 +144,7 @@ test('old slots keep previous results and get a working tour',()=>{
   delete s.tour
   s.results.push({week:0,tier:2,place:1,score:71})
   const upgraded=upgrade({id:2,version:1,season:s,updated:20})
-  assert.equal(upgraded.version,2)
+  assert.equal(upgraded.version,3)
   assert.equal(upgraded.season.results[0].strokes,71)
   assert.equal(upgraded.season.tour.players.length,1000)
 })
