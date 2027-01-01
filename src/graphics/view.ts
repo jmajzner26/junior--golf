@@ -2,6 +2,7 @@
 import './sunrise.css'
 import './clubhouse.css'
 import './broadcast.css'
+import './match.css'
 import * as T from 'three'
 import type { Game } from '../engine/game.ts'
 import { CUP, RADIUS } from '../physics/shot.ts'

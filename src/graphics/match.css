@@ -1,0 +1,270 @@
+/* Broadcast overlay for active holes. Keep geometry, inputs and scoring independent. */
+main.d1[data-phase] {
+  --ink:#06172b;
+  --foam:#adffe1;
+  --gold:#ffdc88;
+  --soft:#c0d7e1;
+  --line:#b8eaff2e;
+  --glass:linear-gradient(113deg,#06162bf5 8%,#092637ef 63%,#06443ef2);
+  --lift:0 6px 22px #02132433;
+  --tab:linear-gradient(135deg,#081a2eea,#072838e6);
+  font-family:"Segoe UI",Arial,sans-serif;
+}
+main.d1[data-phase] .course-scene::after {
+  background:linear-gradient(#031a30a6,transparent 24%,transparent 63%,#00172833 77%,#00111dba);
+}
+main.d1[data-phase] :is(button,select,input):focus-visible {
+  outline:2px solid var(--foam);outline-offset:-2px
+}
+main.d1[data-phase] kbd,main.d1[data-phase] .lens nav kbd {
+  border:none;background:#e4f9ff15;border-radius:4px;color:var(--foam);
+  font:650 11px/1 "Segoe UI",sans-serif;min-width:18px;height:18px;padding:0 4px
+}
+main.d1[data-phase] .plate:is(.scorebug,.controls,.last-shot,.live-shot,.hole-finish,.scorecard),
+main.d1[data-phase] .course-scene .lens section,main.d1[data-phase] .green-read {
+  border:none;box-shadow:var(--lift);background:var(--glass);border-radius:12px
+}
+/* Hole number stays in one place as the player's name and score change. */
+main.d1[data-phase] .plate.scorebug {
+  padding:0;overflow:hidden;background:var(--glass);text-shadow:none
+}
+main.d1[data-phase] .scorebug .event {
+  background:linear-gradient(100deg,#13766b,#0b4d54);height:28px;
+  padding:0 12px;gap:8px;font-weight:600;font-size:12px;color:white
+}
+main.d1[data-phase] .scorebug .event::before {
+  content:"";flex:none;width:11px;height:14px;background:var(--foam);
+  clip-path:polygon(0 0,100% 28%,15% 56%,15% 100%,0 100%)
+}
+main.d1[data-phase] .event .score-hint {margin-left:auto;color:#dbfcf4;font-size:11px}
+main.d1[data-phase] .scorebug .player {height:41px;padding:0 12px;gap:8px}
+main.d1[data-phase] .scorebug .player small {color:var(--foam);font-weight:650;white-space:nowrap}
+main.d1[data-phase] .scorebug .player strong {font-weight:650;font-size:19px;letter-spacing:-.4px}
+main.d1[data-phase] .scorebug .player b {
+  background:var(--foam);color:var(--ink);font-weight:750;font-size:16px;min-width:34px;
+  padding:3px 6px;border-radius:6px 2px 6px 2px
+}
+main.d1[data-phase] button.scorebug :is(.player,.hole-line) {padding-left:74px}
+main.d1[data-phase] .scorebug .hole-line {height:27px;padding:0 12px 8px;color:#daeaf3;font-size:13px}
+main.d1[data-phase] button.scorebug .hole-line span:first-child {
+  position:absolute;top:36px;bottom:9px;left:0;width:62px;display:grid;place-content:center;
+  text-align:center;text-transform:uppercase;letter-spacing:1.4px;font-size:9px;
+  font-weight:700;color:var(--foam);border-right:1px solid var(--line)
+}
+main.d1[data-phase] .hole-line span:first-child b {
+  display:block;line-height:1.05;letter-spacing:-1px;font-size:30px;margin:2px 0 0
+}
+main.d1[data-phase] .scorebug:enabled:hover .event {background:#187c70}
+main.d1[data-phase] .hole-line span:last-child {color:var(--gold);font-weight:650}
+
+/* Camera selection, graphics and golfer tools. */
+main.d1[data-phase] .course-scene .lens nav {
+  background:var(--tab);padding:4px 6px;gap:1px;border-radius:12px;
+  box-shadow:inset 0 1px #efffff2b,var(--lift)
+}
+main.d1[data-phase] .course-scene .lens nav button {
+  border-radius:7px;gap:6px;padding:0 9px;font-weight:600;color:#ecf6fa
+}
+main.d1[data-phase] .course-scene .lens nav button:nth-child(5) {
+  margin-left:5px;position:relative
+}
+main.d1[data-phase] .lens nav button:nth-child(5)::before {
+  position:absolute;left:-3px;content:"";height:18px;border-left:1px solid var(--line)
+}
+main.d1[data-phase] .course-scene .lens nav svg {color:var(--foam)}
+main.d1[data-phase] .course-scene .lens nav button:is(:hover,[aria-pressed=true]),
+main.d1[data-phase] .controls button:enabled:hover {
+  background:#19625e;color:white
+}
+main.d1[data-phase] .course-scene .lens nav button[aria-pressed=true] {box-shadow:inset 0 -2px var(--foam)}
+main.d1[data-phase] .course-scene .lens section {
+  background:#071e30fa;width:min(280px,94vw);padding:16px;max-height:min(69dvh,520px)
+}
+main.d1[data-phase] .course-scene .lens section strong {color:var(--foam);font-size:12px}
+main.d1[data-phase] .course-scene .lens section select {background:#14394b;border-radius:6px;padding:7px}
+main.d1[data-phase] .conditions.plate {
+  background:var(--tab);padding:5px 14px 5px 6px;gap:9px;border-radius:32px 12px 12px 32px;
+  text-shadow:none;box-shadow:var(--lift)
+}
+main.d1[data-phase] .conditions.plate svg {width:49px;background:#052235;padding:0}
+main.d1[data-phase] .conditions.plate strong {font-size:20px;letter-spacing:-.35px}
+main.d1[data-phase] .conditions.plate span {font-size:11px;color:#cde1ea}
+main.d1[data-phase] .plate:is(.leave,.restart),main.d1[data-phase] .match-setup>select {
+  background:var(--tab);border-radius:9px;box-shadow:var(--lift)
+}
+main.d1[data-phase] .plate:is(.leave,.restart):enabled:hover {background:#17635e}
+main.d1[data-phase]:has(.restart) .leave {right:calc(var(--edge) + 90px)}
+main.d1[data-phase] .pin-tag.plate,main.d1[data-phase] .sky-tag {
+  background:#071b2eed;padding:6px 12px;border-radius:7px;box-shadow:var(--lift)
+}
+main.d1[data-phase] .pin-tag.plate::after {
+  content:"";position:absolute;left:calc(50% - 5px);top:100%;
+  border:5px solid transparent;border-top-color:#071b2eed
+}
+main.d1[data-phase] .pin-tag i {background:var(--foam)}
+main.d1[data-phase] .green-read strong {color:var(--foam)}
+
+/* The top line is for reading, the lower two for changing the shot. */
+main.d1[data-phase] .controls.plate:has(.shot-bar) {
+  padding:0;background:var(--glass);border:0;box-shadow:var(--lift);border-radius:14px;
+  text-shadow:none
+}
+main.d1[data-phase] .controls .setup:has(+.shot-bar) {
+  padding:7px 10px;gap:0;border:0;grid-template-columns:minmax(0,2.2fr) 1fr .85fr 1.25fr
+}
+main.d1[data-phase] .controls .setup > div+div {border-left:1px solid var(--line);padding:0 3px}
+main.d1[data-phase] .controls .setup .club {padding-right:6px}
+main.d1[data-phase] .controls .setup .club div {min-width:0}
+main.d1[data-phase] .controls .setup small {color:var(--soft);font-size:10px;letter-spacing:1px}
+main.d1[data-phase] .controls .setup span {font-size:11px;color:#c5dde2;margin-top:1px}
+main.d1[data-phase] .controls .setup .club strong {font-size:19px;color:var(--foam)}
+main.d1[data-phase] .controls .setup b {margin:1px 0}
+main.d1[data-phase] .controls .shot-bar {
+  background:#c5ecff0d;border-block:1px solid var(--line);border-radius:0;margin:0;padding:5px 7px
+}
+main.d1[data-phase] .controls .shot-bar label {
+  padding:0 10px;line-height:14px;color:var(--soft);letter-spacing:.25px;position:relative
+}
+main.d1[data-phase] .controls .shot-bar label:has(select)::after {
+  content:"";position:absolute;bottom:9px;right:12px;width:6px;height:6px;
+  border-bottom:1.5px solid var(--foam);border-right:1.5px solid var(--foam);
+  transform:rotate(45deg);pointer-events:none
+}
+main.d1[data-phase] .controls .shot-bar select {appearance:none;padding-right:12px}
+main.d1[data-phase] .controls .shot-bar kbd {
+  background:none;color:var(--foam);padding:0;height:auto;min-width:0;font-size:10px
+}
+main.d1[data-phase] .controls .shot-bar :is(select,button,b) {height:21px;line-height:21px}
+main.d1[data-phase] .controls .shot-bar label:hover select {color:var(--foam)}
+main.d1[data-phase] .controls .shot-bar+.adjust {padding:3px 10px;border:0}
+main.d1[data-phase] .controls .adjust input {accent-color:var(--foam)}
+main.d1[data-phase] .adjust b {color:var(--foam)}
+main.d1[data-phase] .swing-dial .primary,main.d1[data-phase] .plate .primary {
+  background:var(--foam);color:#042121;font-weight:750;border-radius:10px;box-shadow:var(--lift)
+}
+main.d1[data-phase] .swing-dial .primary {letter-spacing:.25px;font-size:17px}
+main.d1[data-phase] button.primary kbd {background:#0d46451a;color:#143943;border:0;padding:0 7px}
+main.d1[data-phase] .plate .primary:enabled:hover {background:#d7ffef}
+main.d1[data-phase] .swing-dial.plate {
+  background:radial-gradient(ellipse closest-side at 50% 48%,#041627f7 39%,#061a30b3 75%,transparent)
+}
+main.d1[data-phase] .swing-dial svg text:first-child {fill:var(--foam);letter-spacing:2px}
+main.d1[data-phase] .swing-dial svg text:nth-child(2) {font-weight:750;letter-spacing:-1.2px}
+main.d1[data-phase] .live-shot.plate {padding:10px 18px}
+main.d1[data-phase] .live-shot .skip-flight {margin-left:10px;color:var(--foam);font-weight:600}
+main.d1[data-phase] .plate.last-shot {border-left:3px solid var(--foam);border-radius:4px 10px 10px 4px}
+main.d1[data-phase] .plate.scorecard {background:linear-gradient(145deg,#071b2f,#09363b)}
+main.d1[data-phase] .scorecard header small,main.d1[data-phase] .scorecard thead,
+main.d1[data-phase] .hole-finish small {color:var(--foam)}
+main.d1[data-phase] .scorecard .round-line {background:#14434b;border-radius:8px}
+main.d1[data-phase] .scorecard header button {background:#ffffff0e;border-radius:7px}
+main.d1[data-phase] .scorecard td {border-bottom:1px solid var(--line)}
+main.d1[data-phase] .scorecard tbody tr:last-child td {border:none}
+main.d1[data-phase] .scorecard header button:hover {background:#19625e}
+main.d1[data-phase] .plate.hole-finish strong {font-size:24px}
+@media(min-width:1250px) and (min-height:651px) {
+  main.d1[data-phase] .course-scene .lens nav button svg {display:block;width:16px}
+}
+@media(min-width:981px) and (min-height:651px) {
+  main.d1[data-phase] .controls.plate {width:clamp(540px,48vw,670px)}
+  main.d1[data-phase] .course-scene .lens:not([data-camera="Overview"]) {left:calc(50% + 73px)}
+}
+@media(max-width:1130px) {
+  main.d1[data-phase] .course-scene .lens nav button {gap:4px;padding:0 6px}
+}
+@media(max-width:980px),(max-height:650px) {
+  main.d1[data-phase] .controls .setup:has(+.shot-bar) {padding:5px}
+  main.d1[data-phase] .controls .setup small {font-size:9px;letter-spacing:.25px}
+  main.d1[data-phase] .controls .setup span {font-size:10px}
+  main.d1[data-phase] .controls .shot-bar {padding:4px 0}
+  main.d1[data-phase] .controls .shot-bar label {padding:0 6px}
+  main.d1[data-phase] .controls .shot-bar label:has(select)::after {right:7px}
+  main.d1[data-phase] .controls .shot-bar+.adjust {padding:1px 4px}
+  main.d1[data-phase] .controls .setup .club {padding:0}
+  main.d1[data-phase] .controls .setup .club strong {font-size:15px}
+  main.d1[data-phase] .course-scene .lens nav button {gap:2px;padding:0 4px}
+  main.d1[data-phase] .conditions.plate {padding:3px 8px;gap:4px}
+  main.d1[data-phase] .conditions.plate strong {font-size:16px}
+  main.d1[data-phase] .conditions.plate svg {width:40px}
+  main.d1[data-phase] kbd,main.d1[data-phase] .lens nav kbd {font-size:10px;min-width:16px;height:16px}
+  main.d1[data-phase] .scorebug .event {height:24px;padding:0 8px;font-size:11px}
+  main.d1[data-phase] .event .score-hint {font-size:0;gap:0}
+  main.d1[data-phase] .scorebug .player {height:34px;gap:5px;padding:0 8px}
+  main.d1[data-phase] .scorebug .player b {font-size:14px;min-width:25px;padding:3px}
+  main.d1[data-phase] .scorebug .player strong {font-size:16px}
+  main.d1[data-phase] .scorebug .player small {font-size:9px}
+  main.d1[data-phase] .scorebug .hole-line {padding:0 8px 6px;height:23px;font-size:11px}
+  main.d1[data-phase] button.scorebug :is(.player,.hole-line) {padding-left:52px}
+  main.d1[data-phase] button.scorebug .hole-line span:first-child {width:45px;top:32px;font-size:8px}
+  main.d1[data-phase] .hole-line span:first-child b {font-size:23px}
+}
+@media(max-width:680px) and (min-height:481px) {
+  main.d1[data-phase] .conditions.plate {border-radius:12px;gap:0;padding:4px 7px}
+  main.d1[data-phase] .conditions.plate svg {width:33px}
+  main.d1[data-phase] .conditions.plate span {font-size:10px}
+  main.d1[data-phase] .course-scene .lens:not([data-camera="Overview"]) {top:96px;width:calc(100% - 18px)}
+  main.d1[data-phase] .course-scene .lens nav {justify-content:space-between;padding:3px 5px}
+  main.d1[data-phase] .course-scene .lens nav button {flex:1;padding:0 3px;height:38px}
+  main.d1[data-phase] .course-scene .lens nav button span {font-size:11px}
+  main.d1[data-phase] .plate:is(.leave,.restart),main.d1[data-phase] .match-setup {top:146px}
+  main.d1[data-phase] .controls .shot-bar label {padding:0 4px}
+  main.d1[data-phase] .controls .shot-bar label:has(select)::after {right:6px;width:5px;height:5px}
+  main.d1[data-phase] .controls .shot-bar select {padding-right:9px}
+  main.d1[data-phase] .controls .setup:has(+.shot-bar) {padding:4px 2px;grid-template-columns:1.95fr 1fr .88fr 1.21fr}
+  main.d1[data-phase] .swing-dial .primary {font-size:14px}
+  main.d1[data-phase] .live-shot.plate {padding:9px;font-size:12px}
+  main.d1[data-phase] .live-shot .skip-flight {margin-left:5px}
+  main.d1[data-phase] .controls .adjust label {padding-left:3px}
+}
+@media(max-height:480px){
+  main.d1[data-phase] .controls .setup:has(+.shot-bar) {padding:0 4px}
+  main.d1[data-phase] .controls .shot-bar {padding:1px 0}
+  main.d1[data-phase] .swing-dial .primary {font-size:13px;padding:0 4px}
+}
+
+/* Keep the ball and landing line clear on shorter screens. */
+@media(min-width:1180px) and (max-width:1249px) and (min-height:651px) {
+  main.d1[data-phase] .course-scene .lens nav button svg {display:block;width:15px}
+  main.d1[data-phase] .course-scene .lens nav button {padding:0 6px}
+}
+@media(max-width:680px) and (min-height:481px) and (max-height:780px) {
+  main.d1[data-phase]:has(.shot-bar) .swing-dial.plate {
+    width:min(30vw,150px);right:3px;bottom:144px;padding:0
+  }
+  main.d1[data-phase]:has(.shot-bar) .swing-dial .primary {font-size:13px;gap:4px;padding:0 3px}
+  main.d1[data-phase]:has(.shot-bar) .swing-dial .primary kbd {padding:0 4px}
+}
+@media(max-width:375px) and (min-height:481px) {
+  main.d1[data-phase]:has(.shot-bar) .swing-dial.plate {bottom:174px}
+  main.d1[data-phase] .controls .shot-bar label {letter-spacing:0}
+}
+@media(max-width:680px) and (max-height:480px) {
+  main.d1[data-phase] .course-scene .lens:not([data-camera="Overview"]) {
+    left:50%;top:5px;width:max-content
+  }
+  main.d1[data-phase] .course-scene .lens nav button {padding:0 3px;min-width:28px;gap:1px}
+  main.d1[data-phase] .course-scene .lens nav kbd {min-width:12px;padding:0 2px}
+  main.d1[data-phase] .plate.scorebug {width:185px;top:5px;left:5px}
+  main.d1[data-phase] .scorebug .player small {letter-spacing:0}
+  main.d1[data-phase]:has(.restart) .scorebug .player small {display:none}
+  main.d1[data-phase] .conditions.plate {top:5px}
+  main.d1[data-phase] .conditions.plate svg {width:34px}
+  main.d1[data-phase] .plate:is(.leave,.restart) {font-size:10px;padding:0 6px;height:30px;top:53px}
+  main.d1[data-phase]:has(.restart) .leave {right:84px}
+  main.d1[data-phase] .controls.plate:has(.shot-bar) {left:46%;width:min(420px,70vw)}
+  main.d1[data-phase] .course-scene .lens section {max-height:77dvh}
+}
+@media(min-width:681px) and (max-width:740px) {
+  main.d1[data-phase] .plate.scorebug {width:221px}
+  main.d1[data-phase] .course-scene .lens nav button {padding:0 3px}
+}
+@media(max-width:610px) and (max-height:480px) {
+  main.d1[data-phase] .course-scene .lens:not([data-camera="Overview"]) {left:55%}
+  main.d1[data-phase] .course-scene .lens nav button svg {display:none}
+  main.d1[data-phase] .course-scene .lens nav button span {display:inline;font-size:10px}
+  main.d1[data-phase] .course-scene .lens nav button {flex-direction:column;height:36px}
+  main.d1[data-phase] .course-scene .lens nav kbd {font-size:9px;height:12px}
+  main.d1[data-phase] .swing-dial.plate {right:4px;width:106px}
+  main.d1[data-phase] .conditions.plate {right:4px;top:4px;font-size:12px}
+  main.d1[data-phase] .conditions.plate svg {width:29px}
+}
