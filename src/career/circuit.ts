@@ -1,7 +1,7 @@
 import { bagBonus,purse } from './equipment.ts'
 import { firstYear, schedule, skills, tours, equipment, type Stage, type EventSpec } from '../data/career.ts'
 import { schools } from '../data/colleges.ts'
-import { junior as generateJunior, layout, random, region, weather, type Junior, type Entry } from '../data/fields.ts'
+import { junior as generateJunior, layout, random, region, tournamentTees, weather, type Junior, type Entry } from '../data/fields.ts'
 import { clamp } from '../shared/units.ts'
 import { observers, placeRecruit } from './recruiting.ts'
 import type { Season } from './season.ts'
@@ -181,13 +181,14 @@ export function startEvent(s:Season,mode:Mode,selected:number[]=[],practice=fals
   const t=findSpec(s.week,s.entered??-1,s.stage)
   if(!t||s.tour.live||s.tour.practice||s.tour.rehearsed===s.week&&practice)return
   if(mode==='Selected holes'&&!selected.some(x=>x>=1&&x<=t.holes))return
+  const spec=tournamentTees(t,s.profile.age)
   if(practice) {
-    s.tour.practice=makeLive({...t,holes:Math.min(t.holes,18)},[0],mode,selected)
+    s.tour.practice=makeLive({...spec,holes:Math.min(t.holes,18)},[0],mode,selected)
     return
   }
   const ids=draw(s,t).get(t.id)!
   ids.splice(Math.floor(random(s.week,t.id)*ids.length),0,0)
-  s.tour.live=makeLive(t,ids,mode,selected)
+  s.tour.live=makeLive(spec,ids,mode,selected)
   s.tour.live.observers=s.stage?[]:observers(s,t.id)
 }
 export const activeEvent=(s:Season)=>s.tour.practice??s.tour.live

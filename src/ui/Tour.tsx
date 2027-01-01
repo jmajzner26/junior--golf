@@ -3,8 +3,7 @@ import { PrizeTable,Receipt } from './Equipment.tsx'
 import { purse } from '../career/equipment.ts'
 import { useState } from 'react'
 import { schedule, skills, tours, type EventSpec } from '../data/career.ts'
-import { layout, weather, type Junior } from '../data/fields.ts'
-import { courseHost as host } from '../data/fields.ts'
+import { courseHost as host, courseTotals, layout, tournamentTees, weather, type Junior } from '../data/fields.ts'
 import { activeEvent,board,entryRoute,historyLabel,isOver,manual,modes,nameOf,nextIndex,personal,position,
   rankings,relative,scopes,skip,startEvent,step,teeTime,waitPosition,type Live,type Mode,type Scope } from '../career/circuit.ts'
 import { advance,cancelBooking,date,enter,entryError,event,graduation,money,round,weekError,withdraw,type Season } from '../career/season.ts'
@@ -14,6 +13,11 @@ import './tour.css'
 type Props={s:Season;edit:(fn:(d:Season)=>void)=>void;play:(competition:boolean)=>void}
 const tabs=['Leaderboard','Tee times','Scorecards'] as const
 const pct=(n:number)=>Math.round(n*100)+'%'
+
+function CourseLine({t,round=0}:{t:EventSpec;round?:number}){
+  const {par,yards}=courseTotals(t,round)
+  return <>{host(t).name} · Par {par} · {yards.toLocaleString('en-US')} yd</>
+}
 
 function LiveBoard({s,l}:{s:Season;l:Live}){
   const [tab,setTab]=useState<typeof tabs[number]>('Leaderboard')
@@ -38,8 +42,8 @@ function LiveBoard({s,l}:{s:Season;l:Live}){
       <div className="table-scroll">
         {Array.from({length:l.spec.holes/9},(_,i)=><table key={i}>
           <thead><tr><th>R{Math.floor(i/2)+1}</th>{Array.from({length:9},(_,j)=><th key={j}>{i%2*9+j+1}</th>)}<th>Σ</th></tr></thead>
-          <tbody>{['Par','Shots'].map((k,row)=>{
-            const cells=Array.from({length:9},(_,j)=>row?card.holes[9*i+j]:layout(l.spec,9*i+j).par)
+          <tbody>{['Yards','Par','Shots'].map(k=>{
+            const cells=Array.from({length:9},(_,j)=>k==='Shots'?card.holes[9*i+j]:layout(l.spec,9*i+j)[k==='Par'?'par':'yards'])
             return <tr key={k}><th>{k}</th>{cells.map((v,j)=><td key={j}>{v??'–'}</td>)}
               <td>{cells.reduce((a,b)=>a+(b??0),0)||'–'}</td></tr>
           })}</tbody>
@@ -59,7 +63,7 @@ function Competition({s,edit,play,l}:{l:Live}&Props){
     <section className="event-strip">
       <small>{rehearsal?'Practice round':t.org} · {t.holes} holes · {l.mode}</small>
       <h2>{t.title}</h2>
-      <p>{h.club.name} · {h.club.region} · {h.feature}</p>
+      <p><CourseLine t={t} round={Math.floor(Math.min(i,t.holes-1)/18)}/></p>
       <div className="actions">
         <b>{me.cut?'Missed cut':'#'+position(l,me)+' · '+signed(relative(me,t))}</b>
         <span>Through {l.through}</span>
@@ -93,7 +97,7 @@ function Options({s,edit,t}:Pick<Props,'s'|'edit'>&{t:EventSpec}){
   const ready=!weekError(s)
   return <section className="event-strip">
     <small>Confirmed · {t.org} · {t.holes} holes</small><h2>{t.title}</h2>
-    <p>{host(t).name} · {host(t).city} · {host(t).region}</p>
+    <p><CourseLine t={tournamentTees(t,s.profile.age)}/></p>
     <p>{t.holes>=36?'Top half and ties after '+(t.holes>=54?36:18)+' holes. ':''}Sudden death for first place.</p>
     <PrizeTable tier={t.id} holes={t.holes}/>
     <label>Play format <select aria-label="Play format" value={mode} onChange={e=>setMode(e.target.value as Mode)}>
@@ -142,7 +146,7 @@ export function Tour(props:Props){
         return <div className="listing" key={e.week+'-'+e.id}>
           <small>{date(e.week)} · {e.org} · Level {e.id+1}</small>
           <h4>{e.title}</h4>
-          <span>{host(e).name} · {host(e).region}</span>
+          <span><CourseLine t={tournamentTees(e,s.profile.age)}/></span>
           <span>{e.holes} holes · {e.size} spots · {e.points} pts · {money(e.fee)} · {e.travel} h travel</span>
           <details><summary>Win up to {purse(e.id,e.holes,1,e.holes).total} coins · View payouts</summary>
             <PrizeTable tier={e.id} holes={e.holes}/></details>
