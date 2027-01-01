@@ -1,8 +1,8 @@
 import { iconicCards, type IconicCard } from './iconicCards.ts'
-import { TourTerrain, type Hazard } from '../gameplay/courseTerrain.ts'
+import { ScenicTerrain } from './scenery.ts'
+import type { Hazard } from '../gameplay/courseTerrain.ts'
 import { spine, stream, type Club, type Design } from '../gameplay/venues.ts'
 import { YARD } from '../shared/units.ts'
-import { treeIndex } from '../physics/trees.ts'
 import type { Course, TreeCollider } from '../shared/index.ts'
 
 interface Feature {
@@ -54,7 +54,24 @@ const features:Record<number,Record<number,Feature>>={
     18:{name:'Tom Morris',width:44,pools:[[53,0,78,3.6,-.14]],clearSand:true,approach:'false front'}
   },
   4:{1:coast(1),2:{form:'ridge'},3:coast(1),4:{form:'shelf'},9:{name:'Slieve Donard',form:'summit'},11:{form:'summit'},18:{kind:9}},
-  5:{6:{pools:[[-77,17,29,12,.45]]},7:{...redan,name:'Redan · Plateau'},9:{form:'summit'},10:{form:'basin'},11:{kind:22},18:{approach:'false front'}},
+  // Shinnecock. Bunker groups and approach widths are estimates from
+  // the linked hole guide, with the green complexes fixed relative to the cup.
+  5:{
+    1:{width:16,traps:[[249,-16,7,10],[260,17,7,13]]},
+    2:{green:[13,16,-.24],clearSand:true,traps:[[-6,-18,5,10],[-4,17,6,7]]},
+    3:{form:'shelf'},4:{kind:22},5:{form:'basin',width:21},
+    6:{pools:[[-77,17,29,12,.45]]},
+    7:{...redan,name:'Redan · Plateau',clearSand:true,side:-1,
+      traps:[[-24,12,6,6],[-16,18,5,9,.4],[-3,-17,7,6,.55],[-1,-21,6,9,.6]]},
+    8:{width:22},9:{form:'summit'},10:{form:'basin'},
+    11:{kind:22,green:[9,11,.36],clearSand:true,traps:[[-14,-8,6,5],[-5,-14,4,7],[-13,10,6,5],[-2,15,5,9]]},
+    12:{width:14,green:[16,19,-.25],clearSand:true,traps:[[228,-19,8,10],[249,17,6,11]]},
+    13:{width:14,traps:[[-8,-17,6,9],[-6,17,6,8]]},
+    14:{form:'shelf',side:-1},
+    15:{clearSand:true,traps:[[-17,-14,6,6],[-10,-19,5,5],[-1,-18,5,6],[-18,10,5,5],[-12,18,7,5],[-2,20,6,7]]},
+    16:{green:[9,18,-.14],traps:[[249,-19,7,12],[264,-16,5,7],[318,17,9,15],[-12,-14,5,10],[-6,14,6,8]]},
+    17:{clearSand:true,traps:[[-9,-16,7,10],[-6,17,6,11]]},18:{approach:'false front'}
+  },
   6:{2:{name:'Sahara',traps:[[164,0,44,14]]},3:{name:'Alps',form:'ridge'},4:redan,6:{name:'Short',kind:31},7:{name:'St Andrews'},8:{name:'Bottle',kind:20},13:{name:'Eden'},16:{...punch,name:'Punch Bowl'},17:{name:'Peconic',form:'shelf'},18:coast(1,'Home')},
   7:{4:{form:'waste'},5:{form:'shelf',kind:31},6:{name:'Sandbelt corner',form:'waste',traps:[[197,15,15,30,.2]]},10:{approach:'sand apron'},12:{approach:'cross bunker'},17:{traps:[[189,-20,7,13],[215,-17,7,14]]}},
   8:{
@@ -136,21 +153,25 @@ function design(club:Club,profile:IconicCard,rank:number,i:number):Design {
     difficulty:(yards-(par===3?165:par===4?370:490))/300+(water?.08:0)+(18-width)*.012}
 }
 
-export const iconicVenues=iconicCards.map((card,i)=>{
-  const rank=i+1
+function makeVenue(card:IconicCard,rank:number){
   const club:Club={id:1000+rank,name:card.name,city:card.city,region:card.region,grass:card.grass}
   return {rank,card,holes:card.yards.map((_,index)=>design(club,card,rank,index))}
-})
+}
+export const iconicVenues=iconicCards.map((card,i)=>makeVenue(card,i+1))
 export type IconicVenue=typeof iconicVenues[number]
+export const shinnecockOpen=makeVenue({
+  ...iconicVenues[4].card,tee:'2026 U.S. Open',
+  yards:[394,252,501,476,592,495,187,440,482,415,157,469,371,520,409,614,176,490],
+  scorecard:'https://pgatourmedia.pgatourhq.com/static-assets/page/files/tours/2026/pgatour/usopen/maintainShotlinkReports/U.S.%20Open%20Fact%20Sheet.pdf#page=1'
+},5)
 
 // Add tree groups in the same spatial index used for ball collisions.
 // Locations are relative to the hole, with the rendering engine supplying
 // the nearest available regional tree models.
-class PlantedTerrain extends TourTerrain {
-  private planting?:{trees:TreeCollider[];near:ReturnType<typeof treeIndex>}
-  private plant(){
+class PlantedTerrain extends ScenicTerrain {
+  protected override plant(trees:TreeCollider[]){
+    super.plant(trees)
     const h=this.design,r=stream(h.seed+321)
-    const trees=super.trees.slice()
     const add=(x:number,s:number,height:number,radius:number)=>{
       const ground=this.sample(x,-s)
       if(ground.surface==='water'||ground.surface==='sand')return
@@ -168,11 +189,7 @@ class PlantedTerrain extends TourTerrain {
         add(x,h.run+31+r()*25,16+r()*11,4+r()*2)
       }
     }
-    return {trees,near:treeIndex(trees)}
   }
-  override get trees(){return (this.planting??=this.plant()).trees}
-  override treesNear(x:number,z:number){return (this.planting??=this.plant()).near(x,z)}
-  override release(){this.planting=undefined;super.release()}
 }
 
 // Build the same terrain for the course book, renderer, shot forecast
@@ -180,7 +197,7 @@ class PlantedTerrain extends TourTerrain {
 export function iconicTerrain(h:Design){
   const rank=h.club.id-1000,f=features[rank][h.number]
   const planted=rank===1||rank===8||rank===20||(rank===15&&h.number===18)
-  const field=planted?new PlantedTerrain(h):new TourTerrain(h)
+  const field=planted?new PlantedTerrain(h):new ScenicTerrain(h)
   const place=([at,offset,w,d,angle=0]:Ellipse):Hazard=>{
     const s=at<0?h.run+at:at
     return {x:spine(h,s/h.run)+offset,s,w,d,angle,phase:h.phase}
@@ -194,7 +211,7 @@ export function iconicTerrain(h:Design){
 }
 
 export function iconicCourse(venue:IconicVenue):Course{
-  const id='iconic-'+venue.rank
+  const id='iconic-'+venue.rank+(venue===shinnecockOpen?'-open-2026':'')
   return {id,name:venue.card.name,holes:venue.holes.map(h=>({
     id:id+'-'+h.number,number:h.number,par:h.par,tee:h.tee,pin:h.pin,
     length:h.run,terrain:iconicTerrain(h)

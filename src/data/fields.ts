@@ -2,7 +2,7 @@ import { firstYear, schools, skills, states, type EventSpec, type Skill } from '
 import type { Course, Weather } from '../shared/index.ts'
 import { clamp, distance, YARD } from '../shared/units.ts'
 import { routing,host } from '../gameplay/venues.ts'
-import { playable, TourTerrain } from '../gameplay/courseTerrain.ts'
+import { scenicHole, ScenicTerrain } from './scenery.ts'
 
 export function random(seed:number, key:number) {
   let n = Math.imul(seed+1,0x9e3779b1)^Math.imul(key+537,0x85ebca6b)
@@ -153,8 +153,8 @@ export function venue(_base:Course,t:EventSpec,index:number):Course {
   // the assigned layout, with full-size greens, tee boxes and fairway widths.
   const hole=!t.stage && (t.teeYards || (t.teeAge!==undefined && t.teeAge<18))
     ? {id:'tour-'+h.club.id+'-'+h.number+'-'+round+'-age'+t.teeAge,number:h.number,par:h.par,
-       pin:h.pin,tee:h.tee,length:distance(h.tee,h.pin),terrain:new TourTerrain(layout(t,index%18))}
-    : playable(h,round)
+       pin:h.pin,tee:h.tee,length:distance(h.tee,h.pin),terrain:new ScenicTerrain(layout(t,index%18))}
+    : scenicHole(h,round)
   return {id:'tour-'+h.club.id+'-'+t.week+'-'+t.id,name:h.club.name,holes:[hole]}
 }
 

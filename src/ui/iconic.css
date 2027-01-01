@@ -73,3 +73,6 @@
   .clubhouse .iconic figure canvas {position:static;aspect-ratio:26/45;height:auto}
   .clubhouse .iconic figcaption {position:static;text-align:center;font-size:11px;padding:6px 2px}
 }
+
+.clubhouse .iconic-tees {flex-wrap:wrap;gap:5px}
+.clubhouse .iconic-tees select {background:#123f3e;border:1px solid #62857a;color:white;padding:6px 8px;width:auto;border-radius:3px;font:inherit}

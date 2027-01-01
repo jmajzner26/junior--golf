@@ -5,7 +5,8 @@ import { createGame,type Game } from '../engine/game.ts'
 import { golfer } from '../engine/demo/fixture.ts'
 import { course } from '../world/course.ts'
 import { mountView } from '../graphics/view.ts'
-import { drivingRange,tourCourse } from '../gameplay/courseTerrain.ts'
+import { scenicCourse } from '../data/scenery.ts'
+import { drivingRange } from '../gameplay/courseTerrain.ts'
 import { CoursePicker } from '../graphics/courses.tsx'
 import { iconicCourse,type IconicVenue } from '../data/iconic.ts'
 import { IconicCourses } from './IconicCourses.tsx'
@@ -108,7 +109,7 @@ export function CareerApp(){
     const player=s?toGolfer(s,golfer):{...golfer,clubs:advancedBag(),handedness:prefs.left?'left' as const:'right' as const}
     const live=s&&mode==='Tournament'?activeEvent(s):undefined
     const index=live?nextIndex(live):0
-    const venueCourse=mode==='Range'?drivingRange():live?venue(course,live.spec,index):club?('holes' in club?iconicCourse(club):tourCourse(club)):course
+    const venueCourse=mode==='Range'?drivingRange():live?venue(course,live.spec,index):club?('holes' in club?iconicCourse(club):scenicCourse(club)):course
     const breeze=mode==='Quick play'&&prefs.wind
     const conditions=live?weather(live.spec,index):{wind:breeze?{x:2.3,z:-1.4}:{x:0,z:0},temperatureC:20}
     const game=createGame(venueCourse,player,startHole,conditions)

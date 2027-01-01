@@ -1,43 +1,35 @@
 import { useEffect, useRef, useState } from 'react'
-import { clubs, courseCard, type Club, type Design } from '../gameplay/venues.ts'
-import { TourTerrain } from '../gameplay/courseTerrain.ts'
+import { clubs, spine, courseCard, type Club, type Design } from '../gameplay/venues.ts'
+import { aerial } from './aerial.ts'
+import { ScenicTerrain } from '../data/scenery.ts'
+import type { TourTerrain } from '../gameplay/courseTerrain.ts'
 import './courseBook.css'
 
 export function Preview({hole,terrain}:{hole:Design;terrain?:(hole:Design)=>TourTerrain}){
   const canvas=useRef<HTMLCanvasElement>(null)
   useEffect(()=>{
     const ctx=canvas.current!.getContext('2d')!
-    const field=terrain?terrain(hole):new TourTerrain(hole)
-    const [fairway,rough,green]=hole.club.grass
-    const palette={tee:'#d5efad',fairway,green,rough,fringe:'#82a356',sand:'#f3dcac',water:'#327c99',out:'#203c35'}
-    const {width,height}=ctx.canvas
-    const pixels=ctx.createImageData(width,height)
-    const scale=Math.min((width-18)/(terrain?102:250),(height-72)/hole.run)
-    const x=width/2,y=(height+hole.run*scale)/2
-    for(let j=0;j<height;j++)for(let i=0;i<width;i++){
-      const g=field.sample((i-x)/scale,(j-y)/scale)
-      const color=parseInt(palette[g.surface].slice(1),16)
-      const shade=Math.round(5*Math.sin(i*21+j*8)+Math.min(15,g.height*1.9))
-      const n=(j*width+i)*4
-      pixels.data[n]=(color>>16)+shade
-      pixels.data[n+1]=(color>>8&255)+shade
-      pixels.data[n+2]=(color&255)+shade
-      pixels.data[n+3]=255
-    }
-    ctx.putImageData(pixels,0,0)
-    for(const t of field.trees){
-      ctx.fillStyle='#0e331a77'
-      ctx.beginPath();ctx.arc(x+t.x*scale,y+t.z*scale,2.3*scale,0,Math.PI*2);ctx.fill()
-    }
-    const px=x+hole.pin.x*scale,py=y-hole.run*scale
-    ctx.fillStyle='#fff'
-    ctx.fillRect(px-1,py-25,2,26)
-    ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill()
-    ctx.fillStyle='#fa654a'
-    ctx.beginPath();ctx.moveTo(px,py-26);ctx.lineTo(px+17,py-21);ctx.lineTo(px,py-15);ctx.fill()
-    field.release()
+    const field=terrain?terrain(hole):new ScenicTerrain(hole)
+    try{
+      const {width,height}=ctx.canvas
+      const path=Array.from({length:31},(_,i)=>spine(hole,i/30))
+      const lo=Math.min(...path),hi=Math.max(...path)
+      const cx=(lo+hi)/2,cz=-hole.run/2
+      const scale=Math.min(width/(hi-lo+Math.max(74,hole.width*2+36)),height/(hole.run+64))
+      aerial(ctx,field,cx,cz,scale)
+      const px=width/2+(hole.pin.x-cx)*scale,py=height/2+(hole.pin.z-cz)*scale
+      const tx=width/2+(hole.tee.x-cx)*scale,ty=height/2+(hole.tee.z-cz)*scale
+      ctx.save()
+      ctx.shadowColor='#10201a';ctx.shadowBlur=5;ctx.shadowOffsetY=2
+      ctx.fillStyle='#fff'
+      ctx.fillRect(px-1.5,py-32,3,33)
+      ctx.beginPath();ctx.arc(tx,ty,6,0,Math.PI*2);ctx.fill()
+      ctx.fillStyle='#ff513b'
+      ctx.beginPath();ctx.moveTo(px,py-32);ctx.lineTo(px+23,py-25);ctx.lineTo(px,py-18);ctx.fill()
+      ctx.restore()
+    }finally{field.release()}
   },[hole,terrain])
-  return <canvas width={260} height={450} ref={canvas} aria-label={'Hole '+hole.number+' layout'}/>
+  return <canvas width={364} height={630} ref={canvas} aria-label={'Hole '+hole.number+' layout'}/>
 }
 
 export function CourseBook({play,back}:{play:(club:Club,index:number)=>void;back:()=>void}){

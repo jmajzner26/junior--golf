@@ -1,12 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
-import type { GameState, SurfaceType } from '../shared/index.ts'
+import type { GameState } from '../shared/index.ts'
 import { YARD, distance } from '../shared/units.ts'
-import { TourTerrain } from '../gameplay/courseTerrain.ts'
-
-const colors: Record<SurfaceType, string> = {
-  tee:'#90c880', rough:'#265c46', green:'#b1dc85', fringe:'#78a960',
-  fairway:'#71aa62', water:'#459db8', sand:'#ffe2ae', out:'#102c32'
-}
+import { aerial } from './aerial.ts'
 
 const width = 128, height = 274
 
@@ -29,29 +24,7 @@ export function HoleMap({ hole, ball, estimate, phase }: GameState) {
   useLayoutEffect(() => {
     const ctx = canvas.current?.getContext('2d')
     if (!ctx) return
-    const image = ctx.createImageData(width * 2, height * 2)
-    const shades={...colors}
-    if(hole.terrain instanceof TourTerrain){
-      const [fairway,rough,green]=hole.terrain.design.club.grass
-      Object.assign(shades,{fairway,rough,green})
-    }
-    const palette = Object.fromEntries(Object.entries(shades).map(([key, hex]) =>
-      [key, parseInt(hex.slice(1), 16)]))
-    for (let j = 0; j < image.height; j++) {
-      const wz = cz + (j - height) / (2 * scale)
-      for (let i = 0; i < image.width; i++) {
-        const wx = cx + (i - width) / (2 * scale)
-        const { surface } = hole.terrain.sample(wx, wz)
-        const rgb = palette[surface] ?? palette.rough
-        const stripe = surface === 'fairway' && Math.floor((wz + .4 * wx) / 10) % 2 ? 10 : 0
-        const k = 4 * (j * image.width + i)
-        image.data[k] = (rgb >> 16) + stripe
-        image.data[k + 1] = ((rgb >> 8) & 255) + stripe
-        image.data[k + 2] = (rgb & 255) + stripe
-        image.data[k + 3] = 255
-      }
-    }
-    ctx.putImageData(image, 0, 0)
+    aerial(ctx,hole.terrain,cx,cz,scale*2)
   }, [hole, scale, cx, cz])
 
   return <aside className="hole-map plate" aria-label="Hole overview">
