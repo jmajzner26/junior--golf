@@ -1,7 +1,7 @@
 import type { CameraRig,View } from './camera.ts'
 import type { Game } from '../engine/game.ts'
 
-export function cameraControls(host:HTMLElement,rig:CameraRig,game:Game){
+export function cameraControls(host:HTMLElement,rig:CameraRig,game:Game,openPlayer:()=>void=()=>{}){
   const root=document.createElement('div')
   root.className='lens'
   root.innerHTML=`<style>
@@ -19,7 +19,7 @@ export function cameraControls(host:HTMLElement,rig:CameraRig,game:Game){
   .lens input{accent-color:#e7be6d}
   .d1 .lens section input{width:16px;height:16px;margin:0}
   .d1 .lens small{text-transform:none;letter-spacing:0;font-weight:400;display:block;color:#b4ced4;font-size:11px;line-height:1.4;margin-top:11px}
-  @media(max-width:1040px){.d1 .lens{left:auto;right:calc(var(--edge) + 49px);top:calc(var(--edge) + 85px);transform:none}.lens section{left:auto;right:0;transform:none}}
+  @media(max-width:1180px){.d1 .lens{left:auto;right:calc(var(--edge) + 49px);top:calc(var(--edge) + 85px);transform:none}.lens section{left:auto;right:0;transform:none}}
   @media(max-width:800px),(max-height:650px){.d1 .lens{top:68px;left:auto;right:calc(var(--edge) + 44px);transform:none}.lens section{left:auto;right:0;transform:none}}
   @media(max-width:680px){.d1 .lens{top:105px;right:50px}.lens nav span{display:none}.d1 .lens button{padding:0 6px}.lens section{max-height:54vh}}
   .d1:has(.lens[data-camera="Overview"])>:is(.swing-dial,.hole-map,.controls,.last-shot,.pin-tag){visibility:hidden}
@@ -40,7 +40,8 @@ export function cameraControls(host:HTMLElement,rig:CameraRig,game:Game){
   <button title="Inspect landing area (F)" aria-label="Target inspection"><kbd>F</kbd><span>Target</span></button>
   <button title="Entire hole (M)" aria-label="Course overview"><kbd>M</kbd><span>Overview</span></button>
   <button title="Broadcast coverage (B)" aria-label="Broadcast camera"><kbd>B</kbd><span>TV</span></button>
-  <button title="Graphics settings (G)" aria-label="Graphics settings"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 5h5m4 0h9M1 15h10m4 0h4"/><circle cx="8" cy="5" r="2.3"/><circle cx="13" cy="15" r="2.3"/></svg></button></nav>
+  <button title="Graphics settings (G)" aria-label="Graphics settings"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 5h5m4 0h9M1 15h10m4 0h4"/><circle cx="8" cy="5" r="2.3"/><circle cx="13" cy="15" r="2.3"/></svg></button>
+  <button title="Customize golfer (P)" aria-label="Customize golfer"><kbd>P</kbd><span>Golfer</span></button></nav>
   <section hidden><strong>COURSE VIEW</strong>
   <label>Graphics<select><option>Low</option><option>Medium</option><option selected>High</option><option>Ultra</option></select></label>
   <label>Sunlight<select><option>Morning</option><option selected>Afternoon</option><option>Evening</option></select></label>
@@ -74,11 +75,12 @@ export function cameraControls(host:HTMLElement,rig:CameraRig,game:Game){
     previous=next
     root.dataset.camera=rig.mode
     const active=[rig.view==='target',rig.view==='overview',rig.broadcast,!panel.hidden]
-    buttons.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(active[i])))
+    buttons.forEach((btn,i)=>i<4&&btn.setAttribute('aria-pressed',String(active[i])))
   }
   function choose(index:number){
     const s=game.store.getState()
-    if(index===3)panel.hidden=!panel.hidden
+    if(index===4){panel.hidden=true;rig.view='play';openPlayer()}
+    else if(index===3)panel.hidden=!panel.hidden
     else{
       panel.hidden=true
       if(index===2)rig.broadcast=!rig.broadcast
@@ -95,10 +97,10 @@ export function cameraControls(host:HTMLElement,rig:CameraRig,game:Game){
     if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return
     if(e.target instanceof HTMLSelectElement||root.contains(e.target as Node)&&e.target instanceof HTMLInputElement){
       e.stopImmediatePropagation()
-      if(e.code==='Escape')choose(4)
+      if(e.code==='Escape')choose(5)
       return
     }
-    const i=['KeyF','KeyM','KeyB','KeyG','Escape'].indexOf(e.code)
+    const i=['KeyF','KeyM','KeyB','KeyG','KeyP','Escape'].indexOf(e.code)
     if(i>=0&&!e.repeat)choose(i)
     if(e.code==='Space'){panel.hidden=true;rig.view='play'}
   }

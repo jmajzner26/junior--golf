@@ -5,6 +5,8 @@ import { distance } from '../shared/units.ts'
 import { CameraRig, forecast } from './camera.ts'
 import { guides } from './guides.ts'
 import { cameraControls } from './controls.ts'
+import { player } from '../animations/player.ts'
+import { wardrobe } from '../animations/wardrobe.ts'
 import { environment } from './weather.ts'
 
 export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
@@ -14,7 +16,11 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
   const renderer=new T.WebGLRenderer({antialias:true})
   const world=environment(scene,renderer)
   host.append(renderer.domElement)
-  const controls=cameraControls(host,rig,game)
+  const kit=wardrobe(host,game)
+  const avatar=player(scene,game,kit.look)
+  const controls=cameraControls(host,rig,game,kit.toggle)
+  const closeKit=(event:PointerEvent)=>{if(kit.visible){event.stopPropagation();kit.close()}}
+  renderer.domElement.addEventListener("pointerdown",closeKit)
   const {hole} = game.store.getState()
   const {x,z} = hole.pin
   const baseline = hole.terrain.sample(x,z).height
@@ -102,7 +108,8 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     const dt=Math.min(.1,(now-last)/1000)
     last=now
     const time=now*.001
-    game.advance(dt*(rig.mode==='Landing'?1:1.35))
+    const delta=avatar.tick(dt,camera)
+    if(delta>0)game.advance(delta*(rig.mode==='Landing'?1:1.35))
     const state=game.store.getState()
     const {shot,ball:b,phase,weather}=state
     const p=b.position
@@ -117,11 +124,16 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     }
     const {map,fly,range}=rig.update(state,plan,dt)
     controls.sync()
+    if(kit.changed())avatar.redress()
+    if(phase!=='ready'||state.swing.stage!=='idle')kit.close()
+    avatar.update(state,dt,time,kit.visible,camera,map<.05&&fly<.05)
+    host.toggleAttribute('data-birdie',avatar.celebrating)
+    const preview=kit.visible
     const play=map<.05&&fly<.05
     forward.set(Math.sin(shot.bearing),0,-Math.cos(shot.bearing))
     const ground=hole.terrain.sample(p.x,p.z).height
     ball.position.copy(p)
-    const scale=Math.max(plan.putt?1.24:2.05,range*(moving?.22:.19))
+    const scale=avatar.atImpact?1:Math.max(plan.putt?1.18:1.51,range*(moving?.22:.19))
     ball.scale.setScalar(scale)
     ball.position.y+=RADIUS*(scale-1)
     // A short visual hop uses the engine's landing event. It never changes
@@ -133,15 +145,15 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     }
     ball.material.emissive.setHex(0x606060)
     ball.material.fog=false
-    ball.visible=!done&&(fly<.5||map>.5)
+    ball.visible=!preview&&!done&&(fly<.5||map>.5)
     occluded.visible=moving&&play
     occluded.position.copy(ball.position)
     occluded.scale.setScalar(RADIUS*scale*1.42)
     occluded.quaternion.copy(camera.quaternion)
     shadow.position.set(p.x+.008,ground+.003,p.z+.003)
     shadow.scale.setScalar(RADIUS*scale*1.22)
-    shadow.visible=!done&&play
-    target.visible=near&&!done&&left>1&&play
+    shadow.visible=!preview&&!done&&play
+    target.visible=!preview&&near&&!done&&left>1&&play
     target.scale.setScalar(.11+.012*left)
     pointer.visible=target.visible&&phase==='ready'
     const size=Math.max(.075,camera.position.distanceTo(pin)*.018)
@@ -151,7 +163,7 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     pinDot.visible=map>.66
     pinDot.quaternion.copy(camera.quaternion)
     pinDot.scale.setScalar(camera.position.distanceTo(pinDot.position)*.009)
-    flag.visible=map<.66&&(!near||!play)
+    flag.visible=!preview&&map<.66&&(!near||!play)
     const flagScale=Math.max(1,camera.position.distanceTo(pin)/140)
     flag.scale.set(flagScale*1.8,flagScale,flagScale)
     const speed=Math.hypot(weather.wind.x,weather.wind.z)
@@ -162,7 +174,7 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
       verts.setZ(i,u*(.10+Math.min(.2,speed*.025))*Math.sin(time*(4+speed)-u*11))
     }
     verts.needsUpdate=true
-    guide.visible=phase==='ready'&&play
+    guide.visible=!preview&&phase==='ready'&&play
     if(guide.visible&&previousGuide!==key){
       previousGuide=key
       const len=Math.max(.01,Math.min(near?left-.15:14,near?6:14))
@@ -174,11 +186,11 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
       guide.computeLineDistances()
     }
     aids.trail(time,ball.position,b.motion==='flight'&&controls.tracer.checked,camera)
-    aids.update(time,camera,phase==='ready'&&(!plan.putt||!play),
-      controls.grid.checked&&play&&!done&&(plan.putt||near),map>.5)
+    aids.update(time,camera,!preview&&phase==='ready'&&(!plan.putt||!play),
+      !preview&&controls.grid.checked&&play&&!done&&(plan.putt||near),map>.5)
     pin.y=baseline+(near?0:2.4*flagScale)
     screen.copy(pin).project(camera)
-    label.hidden=!play || moving || done || Math.abs(screen.x)>.87 || screen.z>1 || near
+    label.hidden=preview||!play || moving || done || Math.abs(screen.x)>.87 || screen.z>1 || near
     const minTop=host.clientWidth<680?235:175
     label.style.left=(screen.x+1)*50+'%'
     label.style.top=Math.max(minTop,(1-screen.y)*.5*host.clientHeight-10)+'px'
@@ -190,6 +202,10 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     resize.disconnect()
     subscriptions.forEach(off=>off())
     controls.dispose()
+    renderer.domElement.removeEventListener("pointerdown",closeKit)
+    host.removeAttribute("data-birdie")
+    kit.dispose()
+    avatar.dispose()
     scene.traverse(obj=>{
       if(obj instanceof T.Mesh || obj instanceof T.Line) {
         obj.geometry.dispose()
