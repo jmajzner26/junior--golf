@@ -1,3 +1,4 @@
+import { roughGround } from '../physics/surfaces.ts'
 import type { Course, Terrain, SurfaceType } from '../shared/index.ts'
 import { YARD } from '../shared/units.ts'
 
@@ -93,7 +94,11 @@ export const terrain:Terrain={
     const surface:SurfaceType=abs(x)>44||s< -15||s>length+30?'out':
       f(5)<0?'water':f(3)<0?'sand':f(4)<0?'green':f(4)<1?'fringe':
       f(1)<0?'tee':f(6)<0?'rough':f(2)<0?'fairway':'rough'
-    if(surface==='rough') return {height,surface,resistance:f(6)<0?.95:f(2)<1.8?2.1:f(2)>6?5.6:3.6}
+    if(surface==='rough'){
+      if(f(6)<0)return {height,surface,lie:'cartPath',resistance:.95}
+      const edge=f(2)
+      return {...roughGround(height,x,z,edge,1.8,6),resistance:edge<1.8?2.1:edge>6?5.6:3.6}
+    }
     return {height,surface}
   }
 }

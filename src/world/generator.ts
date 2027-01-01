@@ -1,3 +1,4 @@
+import { roughGround } from '../physics/surfaces.ts'
 import type { Course, Hole, Point, Terrain, Weather, TreeCollider, Ground } from '../shared/index.ts'
 import { YARD, distance } from '../shared/units.ts'
 import { treeIndex } from '../physics/trees.ts'
@@ -135,7 +136,7 @@ function build(theme:Theme,plan:Plan,boxes:Point[],seed:number){
     if(f(4)<1.15)return {height,surface:'fringe'}
     if(f(6)<0)return {height,surface:'rough',lie:'cartPath'}
     if(f(2)<0)return {height,surface:'fairway'}
-    return {height,surface:'rough',lie:f(2)<1.8?'firstCut':f(2)>6?'deepRough':'rough'}
+    return roughGround(height,x,z,f(2),1.8,6)
   }
   const trees:Stand[]=[],rng=random(seed)
   if(!links)for(let s=-15;s<length+44;s+=florida?5:2.1)for(const sign of [-1,1]){

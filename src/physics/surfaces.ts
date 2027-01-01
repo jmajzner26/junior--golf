@@ -35,18 +35,52 @@ export function materialAt(g:Ground, weather:Weather, stimp=DEFAULT_STIMP) {
     restitution:m.restitution*(1-.28*wet)}
 }
 
+// Small fixed patches of taller and shorter grass. The lie stays the same
+// through club changes, previews, replay and the actual impact.
+export function roughGround(height:number,x:number,z:number,edge:number,first:number,deep:number):Ground {
+  const lie=edge<first?'firstCut':edge>deep?'deepRough':'rough'
+  const exposure=.5+.28*Math.sin(1.93*x+.73*z)+.22*Math.sin(2.57*z-.67*x)
+  return {height,surface:'rough',lie,exposure}
+}
+
+// Speed and spin fractions at a neutral lie. Woods have a harder time
+// getting through grass. A sitting-up iron can launch higher with less spin.
+const grassContact = {
+  firstCut:  {speed:.999, spin:.98, wood:.987, drag:.12, spread:1.12, depth:1.10, flyer:.91},
+  rough:     {speed:.991, spin:.93, wood:.953, drag:.65, spread:1.65, depth:1.55, flyer:.74},
+  deepRough: {speed:.964, spin:.83, wood:.900, drag:1.05, spread:2.05, depth:1.92, flyer:.87}
+}
+
+export function roughProfile(club:GolfClub,lie:LieType) {
+  if(club.kind!=='putter' && (lie==='rough'||lie==='firstCut'||lie==='deepRough')) return grassContact[lie]
+}
+
 export function lieContact(club:GolfClub,g:Ground,weather:Weather) {
   const {lie,speed,spin,wet} = materialAt(g,weather)
-  const grass = lie==='rough' || lie==='firstCut' || lie==='deepRough'
+  const profile=roughProfile(club,lie)
   const exposure=clamp(g.exposure ?? .5,0,1)
-  const flyer = grass && lie!=='deepRough' && exposure>.76 && club.kind!=='putter'
+  if(profile){
+    const wood=club.kind==='wood'
+    const flyer=!wood && exposure>profile.flyer
+    const base=wood?profile.wood:profile.speed
+    const buried=Math.max(0,1-2*exposure)
+    const drag=profile.drag
+    const clean=clamp((exposure-.5)/(wood?.5:.15),0,1)
+    return {
+      flyer, spread:profile.spread,
+      launchDelta:(flyer?2:-buried*drag*1.4)*DEG,
+      speed:flyer?1.023:base+(1-base)*clean-buried*drag*(wood?.10:.055),
+      spin:(flyer?.70:profile.spin+(1-profile.spin)*clean)*(1-.18*wet),
+      interference:0
+    }
+  }
+  const grass = lie==='rough' || lie==='firstCut' || lie==='deepRough'
   const trapped = grass ? Math.max(0,.5-exposure) : 0
   const long = club.kind==='wood' ? 1.35 : club.kind==='wedge' ? .75 : 1
-  const launchDelta = flyer ? 2.8*DEG : -trapped*6*DEG
   return {
-    flyer, launchDelta,
-    speed: flyer ? 1.025 : clamp(1-(1-speed+trapped*.35)*long,0,1),
-    spin: (flyer ? .50 : spin)*(1-.18*wet),
-    interference: grass ? (1-exposure)*.6 : 0
+    flyer:false, spread:1, launchDelta:-trapped*6*DEG,
+    speed:clamp(1-(1-speed+trapped*.35)*long,0,1),
+    spin:spin*(1-.18*wet),
+    interference:grass ? (1-exposure)*.6 : 0
   }
 }

@@ -27,7 +27,7 @@ export function contact(club:GolfClub, ground:Ground, weather:Weather, power:num
   const severity = 1-quality
   const direction = (hand==='left' ? -1 : 1)*Math.tanh(miss)
   const dispersion = club.dispersion ?? (putt?1:2.8)*DEG
-  const faceAngle = direction*dispersion*(putt?3.7:2.8)*(putt?.64+.36*severity:1-quality*.7)*severityFactor
+  const faceAngle = direction*lie.spread*dispersion*(putt?3.7:2.8)*(putt?.64+.36*severity:1-quality*.7)*severityFactor
   const launchDirection = bearing+faceAngle*(putt?.95:.78)
   const spinAxis = putt ? 0 : direction*severity*42*DEG
   const early = errorMs<0

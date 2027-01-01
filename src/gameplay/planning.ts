@@ -1,6 +1,7 @@
 import type { GolfClub, PuttingSettings, ShotEstimate, ShotInput, ShotType } from '../shared/index.ts'
 import { bearing, DEG, FOOT, distance } from '../shared/units.ts'
 import { fairwayTarget } from './setup.ts'
+import { roughProfile } from '../physics/surfaces.ts'
 import { simulate } from '../physics/shot.ts'
 import { meter, MIN_PRESS_MS, type SwingSetup } from './swing.ts'
 import type { Hole } from '../shared/index.ts'
@@ -64,12 +65,13 @@ export function plan(s:Setup, requested?:number) {
   }
   const swing=meter({...s,shot,conditions})
   const {result,landingPoint,finish}=best
-  const error=(club.dispersion ?? DEG*2)*swing.difficulty
+  const grass=roughProfile(club,ball.lie??ball.surface)
+  const error=(club.dispersion ?? DEG*2)*swing.difficulty*(grass?.spread??1)
   const estimate:ShotEstimate={
     targetDistance:target,requiredPower:shot.power,carry:result.carry,total:result.distance,
     rollout:distance(landingPoint,finish),landing:landingPoint,finish,
     dispersion:{lateral:Math.tan(error)*result.distance,
-      longitudinal:result.distance*swing.difficulty*(puttingNow?.07:.045),bearing:shot.bearing},
+      longitudinal:result.distance*swing.difficulty*(puttingNow?.07:.045)*(grass?.depth??1),bearing:shot.bearing},
     reachable:Math.abs(result.distance-target)<(puttingNow?.05:.5),
     elevation:hole.terrain.sample(hole.pin.x,hole.pin.z).height-hole.terrain.sample(ball.position.x,ball.position.z).height
   }

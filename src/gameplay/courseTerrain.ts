@@ -1,3 +1,4 @@
+import { roughGround } from '../physics/surfaces.ts'
 import type { Course, Hole, Terrain, TreeCollider } from '../shared/index.ts'
 import { clamp, distance, YARD } from '../shared/units.ts'
 import { treeIndex } from '../physics/trees.ts'
@@ -168,7 +169,7 @@ export class TourTerrain implements Terrain {
     if(at(4)<1)return {height,surface:'fringe'}
     if(at(1)<0)return {height,surface:'tee'}
     if(at(2)<0)return {height,surface:'fairway'}
-    return {height,surface:'rough',lie:at(2)<2?'firstCut':at(2)>10?'deepRough':'rough'}
+    return roughGround(height,x,z,at(2),2,10)
   }
   private makeTrees(){
     const h=this.design,r=stream(h.seed+999),density=landscapes[h.club.region][5]
