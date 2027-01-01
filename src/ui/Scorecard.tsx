@@ -20,7 +20,8 @@ function Nine({ holes, scores, label }: { holes: readonly Hole[]; scores: Scores
   </table>
 }
 
-export function Scorecard({ state, scores, close, next, best }: {
+export function Scorecard({ state, scores, close, next, best, careerRound }: {
+  careerRound?: boolean
   state: GameState; scores: Scores; close: () => void; next: () => void; best?: number | null
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -47,7 +48,7 @@ export function Scorecard({ state, scores, close, next, best }: {
     <footer>
       <span>{best === null ? 'Practice save unavailable' : best ? 'Hole best · ' + best : ''}</span>
       <button className="primary" onClick={complete ? next : close}>
-        {complete ? holes.indexOf(hole) < holes.length - 1 ? 'Next hole' : 'Play again' : 'Resume'}
+        {complete ? careerRound ? 'Return to career' : holes.indexOf(hole) < holes.length - 1 ? 'Next hole' : 'Play again' : 'Resume'}
       </button>
     </footer>
   </dialog>

@@ -2,13 +2,32 @@
 export interface Point { x: number; z: number }
 export interface Vector3 extends Point { y: number }
 export type SurfaceType = 'tee' | 'fairway' | 'rough' | 'green' | 'sand' | 'fringe' | 'water' | 'out'
+export type LieType = SurfaceType | 'firstCut' | 'deepRough' | 'drySand' | 'wetSand' | 'pineStraw' | 'cartPath'
+export interface TreeCollider extends Point {
+  baseY: number
+  height: number
+  trunkRadius: number
+  crownRadius: number
+  crownBase: number // height above baseY
+}
 export interface Ground {
   height: number
   surface: SurfaceType
+  lie?: LieType
+  /** Fractions in [0,1]. Exposed grass lies can produce low-spin flyers. */
+  exposure?: number
+  moisture?: number
+  penaltyArea?: 'red' | 'yellow'
+  bunkerId?: string
+  noDrop?: boolean
   /** Positive rolling deceleration in m/s², overrides the surface default. */
   resistance?: number
 }
-export interface Terrain { sample(x: number, z: number): Ground }
+export interface Terrain {
+  sample(x: number, z: number): Ground
+  trees?: readonly TreeCollider[]
+  treesNear?(x:number, z:number, radius:number): readonly TreeCollider[]
+}
 export interface Hole {
   id: string
   number: number
@@ -19,18 +38,32 @@ export interface Hole {
   terrain: Terrain
 }
 export interface Course { id: string; name: string; holes: readonly Hole[] }
-export interface Weather { wind: Point; temperatureC?: number; rain?: number }
+export interface Weather {
+  wind: Point
+  temperatureC?: number
+  rain?: number
+  airDensity?: number // kg/m³
+  altitude?: number // meters above sea level
+}
 export interface GolfBall {
   position: Vector3
   velocity: Vector3
   motion: 'rest' | 'flight' | 'roll' | 'holed'
   surface: SurfaceType
+  lie?: LieType
+  spinRate?: number
 }
 export interface GolfClub {
   id: string
   name: string
   /** Shaft length in meters. Estimated from kind and range if omitted. */
   length?: number
+  loft?: number
+  ballSpeed?: number
+  spinRate?: number // rpm
+  forgiveness?: number
+  dispersion?: number // radians
+  shotHeight?: number
   kind: 'wood' | 'iron' | 'wedge' | 'putter'
   /** Nominal full carry, or full green roll for putters. */
   range: number
@@ -55,17 +88,48 @@ export interface ShotInput {
   clubId: string
   bearing: number
   power: number
+  type?: ShotType
+  /** Fractions in [-1,1]. Negative means draw, lower flight, or less spin. */
+  shape?: number
+  trajectory?: number
+  backspin?: number
+  hand?: 'left' | 'right'
+  stimp?: number
+  /** Full-scale flat putting distance at standard speed, in meters. */
+  puttRange?: number
   /** Signed timing error in [-1,1]. Zero is square. */
   timing?: number
 }
-export type ShotType = 'full' | 'pitch' | 'chip' | 'putt'
+export type ShotType = 'normal' | 'punch' | 'stinger' | 'knockdown' | 'chip' | 'pitch' | 'flop' | 'explosion' | 'putt'
+export type CupOutcome = 'center' | 'edgeCatch' | 'lipOut' | 'rollOver'
+export interface PuttingSettings { stimp:number; autoTapIn:boolean }
+export interface GreenReading extends Vector3 {
+  gradient:Point
+  downhill:Point
+  slopePercent:number
+  resistance:number
+  surface:SurfaceType
+}
+export interface ShotEstimate {
+  targetDistance:number
+  requiredPower:number
+  carry:number
+  rollout:number
+  total:number
+  landing:Point
+  finish:Point
+  /** Estimated half axes in meters. */
+  dispersion:{ lateral:number; longitudinal:number; bearing:number }
+  reachable:boolean
+  elevation:number
+}
 export type PowerBand = 'Partial' | 'Controlled' | 'Full' | 'Aggressive' | 'Maximum effort'
 export type ImpactGrade = 'Perfect' | 'Excellent' | 'Good' | 'Poor' | 'Mishit'
 export interface SwingConditions {
   /** Fractions from 0 to 1. Ratings on PlayerAttributes use 0 to 100. */
   fatigue: number
   pressure: number
-  shotType: ShotType | 'auto'
+  shotType: ShotType | 'auto' | 'full'
 }
 export interface Strike {
   /** Negative is early. Angles in radians, positive toward the player's screen right. */
@@ -73,12 +137,14 @@ export interface Strike {
   grade: ImpactGrade
   quality: number
   contact: 'center' | 'fat' | 'thin'
-  shape: 'straight' | 'pull' | 'push' | 'hook' | 'slice'
+  shape: 'straight' | 'pull' | 'push' | 'hook' | 'slice' | 'draw' | 'fade'
   faceAngle: number
   launchDirection: number
   launchAngle: number
   spinAxis: number
   ballSpeed: number
+  spinRate?: number
+  flyer?: boolean
   rolloutFactor: number
 }
 export interface SwingMeter {
@@ -99,6 +165,11 @@ export interface SwingMeter {
   errorMs?: number
   strike?: Strike
 }
+export interface DropOption {
+  method: 'replay' | 'lateral' | 'backOnLine' | 'outsideBunker'
+  position: Point
+  penalty: number
+}
 export interface ShotResult {
   input: ShotInput
   strike?: Strike
@@ -106,8 +177,19 @@ export interface ShotResult {
   end: GolfBall
   carry: number
   distance: number
+  apex: number
+  lateralMiss: number
+  launchAngle: number
+  ballSpeed: number
+  spinRate: number
+  landingAngle: number
+  bounces: number
+  treeHits: number
+  relief?: { reason: 'out' | 'red' | 'yellow'; reference: Point; options: DropOption[] }
   duration: number
   holed: boolean
+  cupOutcome?: CupOutcome
+  tapIn?: boolean
   penalty: number
 }
 export interface Tournament {
@@ -133,10 +215,13 @@ export interface GameState {
   ball: GolfBall
   phase: 'ready' | 'moving' | 'complete'
   shot: ShotInput
+  estimate: ShotEstimate
+  putting: PuttingSettings
   swing: SwingMeter
   conditions: SwingConditions
   strokes: number
   lastShot?: ShotResult
+  drop?: DropOption
   career?: Career
   tournament?: Tournament
 }

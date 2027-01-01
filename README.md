@@ -1,8 +1,10 @@
 # Road to D1
 
-Play Highland Brook, a 420-yard par 4 with a three-click swing. Press Space or click the course to start, set power and time impact. Use A/D to aim, Q/E to change clubs and Escape to cancel.
+Start a junior career, enter tournaments, or play Highland Brook, a 420-yard par 4 with a three-click swing. Practice also offers five putting drills. Career saves are local to the browser.
 
-Use Node 22.18+ or 24. Run npm ci, npm test, npm run build and npm run dev. The main entry combines the swing engine, Highland Brook renderer, terrain, practice HUD and scorecard. The engine demo remains available as a fixture. The production bundle in dist includes a self-contained Road-to-D1.html.
+Press Space or click the course three times to start, set power and time impact. Use A/D to aim, Q/E to change clubs, W/S to adjust distance, C to cycle shot types, Z/X to shape shots, R to reset aim and Escape to cancel. Open the shot setup for trajectory, spin, green speed and optional tap-ins. F inspects the target and M shows the hole.
+
+Use Node 22.18+ or 24. Run npm ci, npm test, npm run build and npm run dev. Tests cover gameplay, physics, careers, tournaments, animation, cameras and terrain. The main entry combines the career menu and on-course HUD with the gameplay engine, Highland Brook renderer and animated golfer. The putting drills use the practice terrain and its matching renderer. The production bundle in dist includes a self-contained Road-to-D1.html.
 
 ## Deployment
 

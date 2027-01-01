@@ -1,0 +1,105 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {createGame} from '../engine/game.ts'
+import {golfer,course} from '../engine/demo/fixture.ts'
+import {advance,buy,commit,contact,enter,ended,graduation,hours,preset,start,toGolfer,withdraw} from './season.ts'
+import {skills,budgets} from '../data/career.ts'
+
+function fresh(overrides={}) {
+  return start({first:'Jamie',last:'Cole',town:'Rye',state:'NY',age:14,graduation:2031,
+    hand:'left',height:66,skin:1,shirt:0,family:'Comfortable',handicap:6,strength:'Putting',
+    weakness:'Bunker play',potential:95,...overrides})
+}
+test('time, travel, expenses and refunds are bounded',()=>{
+  const s=fresh()
+  s.plan=preset('Intensive')
+  assert.equal(hours(s.plan),24)
+  enter(s,0)
+  assert.equal(s.entered,null)
+  s.plan=preset('Balanced')
+  enter(s,0)
+  enter(s,0)
+  assert.equal(s.cash,4455)
+  withdraw(s)
+  withdraw(s)
+  assert.equal(s.cash,4500)
+  buy(s,0)
+  buy(s,0)
+  assert.equal(s.cash,4200)
+  s.plan.Rest=30
+  advance(s)
+  assert.equal(s.week,0)
+  s.plan=preset('Clear')
+  s.plan['Private lessons']=1
+  advance(s)
+  assert.equal(s.cash,4135)
+})
+test('a full career stays within bounds, records scores and ends at graduation',()=>{
+  const s=fresh({age:12,graduation:2033})
+  for(let w=0;w<graduation(s);w++){
+    enter(s,0)
+    if(w%4===0)contact(s,0)
+    advance(s)
+    assert.ok(skills.every(k=>s.ratings[k]>=1&&s.ratings[k]<=100))
+    assert.ok(s.cash>=0 && s.gpa>=0 && s.gpa<=4)
+    if(!(s.week%52))assert.equal(s.cash,budgets.Comfortable)
+  }
+  assert.ok(s.profile.height>66)
+  assert.ok(ended(s))
+  assert.equal(s.history.length,graduation(s))
+  assert.ok(s.schools[0].offer)
+  assert.equal(s.schools[3].offer,0)
+  assert.ok(s.results.every((r,i,a)=>!i||r.week>a[i-1].week))
+  advance(s)
+  assert.equal(s.week,graduation(s))
+})
+test('regional play, academics and recruiting lead to a commitment',()=>{
+  const s=fresh({age:16,graduation:2029,handicap:0})
+  for(let w=0;w<100 && !s.schools[1].offer;w++){
+    enter(s,2,s.week+1)
+    enter(s,1)
+    enter(s,0)
+    contact(s,1)
+    advance(s)
+  }
+  assert.ok(s.schools[1].offer)
+  commit(s,1)
+  assert.ok(ended(s))
+  assert.equal(s.signed,1)
+})
+test('fatigue and recovery change status and skill gains diminish',()=>{
+  const high=fresh(),low=fresh()
+  high.ratings.Putting=94
+  low.ratings.Putting=40
+  advance(high)
+  advance(low)
+  assert.ok(high.ratings.Putting-94<low.ratings.Putting-40)
+  low.plan=preset('Clear')
+  low.plan.Gym=24
+  for(let i=0;i<40&&!low.injury;i++)advance(low)
+  assert.ok(low.injury)
+  low.plan=preset('Recovery')
+  advance(low)
+  advance(low)
+  assert.equal(low.injury,0)
+  assert.ok(low.fatigue<70)
+})
+test('played finish counts once and player attributes reach the engine',()=>{
+  const s=fresh()
+  const before=toGolfer(s,golfer)
+  buy(s,0)
+  const after=toGolfer(s,golfer)
+  assert.equal(after.clubs.length,14)
+  assert.ok(after.clubs[0].range>before.clubs[0].range)
+  const g=createGame(course,after)
+  assert.equal(g.store.getState().golfer.handedness,'left')
+  assert.equal(g.store.getState().golfer.attributes.putting,after.attributes.putting)
+  enter(s,0)
+  const alt=structuredClone(s)
+  advance(s,3)
+  advance(alt,6)
+  assert.equal(alt.results[0].score-s.results[0].score,3)
+  advance(s)
+  assert.equal(s.results.length,1)
+})
+

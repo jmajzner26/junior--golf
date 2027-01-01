@@ -1,109 +1,125 @@
-import type { GolfBall, GolfClub, Hole, Point, ShotInput, ShotResult, Strike, SurfaceType, Weather } from '../shared/index.ts'
-import { DEG, distance } from '../shared/units.ts'
-import { GRAVITY as G, GREEN_RESISTANCE, lieFactor, stockSpeed } from './strike.ts'
+import type { GolfBall, GolfClub, Hole, Point, ShotInput, ShotResult, Strike, Weather } from '../shared/index.ts'
+import { distance } from '../shared/units.ts'
+import { crossing, drops, penalty } from '../gameplay/relief.ts'
+import { flightModel, initialVelocity, RADIUS, STEP } from './flight.ts'
+import { bounce, roll } from './ground.ts'
+import { contact, deliver } from './strike.ts'
+import { treeCollisions } from './trees.ts'
+import { CUP, cupEntry } from './green.ts'
 
-export const RADIUS = 0.02135
-export const CUP = 0.054
-export const STEP = 1/120
-const friction: Record<SurfaceType,number> = {
-  green:GREEN_RESISTANCE, fringe:1.2, fairway:1.8, rough:3.6, tee:1.8, sand:7, out:5, water:10
-}
+export { RADIUS, STEP, CUP }
 const zero = () => ({x:0,y:0,z:0})
 
 export function atRest(hole: Hole, point: Point): GolfBall {
   const {x,z} = point
-  const {height,surface} = hole.terrain.sample(x,z)
-  return {position:{x,y:height+RADIUS,z}, velocity:zero(), surface, motion:'rest'}
+  const {height,surface,lie} = hole.terrain.sample(x,z)
+  return {position:{x,y:height+RADIUS,z}, velocity:zero(), surface, lie, motion:'rest'}
 }
 
 export interface Path {
   frames: GolfBall[]
   landing: number
+  landingPoint: Point
+  finish: Point
   result: ShotResult
 }
 
-// A segment test prevents fast putts from skipping the entire cup in one step.
-function crossesCup(a: Point, b: Point, pin: Point) {
-  const dx = b.x-a.x, dz = b.z-a.z
-  const t = Math.max(0,Math.min(1,((pin.x-a.x)*dx+(pin.z-a.z)*dz)/(dx*dx+dz*dz || 1)))
-  return Math.hypot(a.x+t*dx-pin.x,a.z+t*dz-pin.z) <= CUP-RADIUS
-}
+// Preview measures the uninterrupted finish, even for a line through the cup.
+export function simulate(hole:Hole,ball:GolfBall,club:GolfClub,input:ShotInput,weather:Weather,
+  measured?:Strike,clubLength=45.5*.0254,preview=false):Path {
+  const {terrain,pin}=hole
+  const start=ball.position
+  const p={...start}
+  let g=terrain.sample(p.x,p.z)
+  const timing=input.timing ?? 0
+  const strike=measured ?? deliver(contact(club,g,weather,input.power,input.bearing,input.hand??'right',timing,
+    timing*125,Math.abs(timing)>.64?'Poor':Math.abs(timing)>.36?'Good':Math.abs(timing)>.16?'Excellent':'Perfect'),club,input,g)
+  const {launchAngle,launchDirection,ballSpeed,spinAxis}=strike
+  const spinRate=strike.spinRate ?? club.spinRate ?? 0
+  const v=initialVelocity(ballSpeed,launchAngle,launchDirection)
+  const fly=flightModel(weather,launchDirection,spinAxis)
+  const tree=treeCollisions(terrain)
+  const frames:GolfBall[]=[ball]
+  let airborne=club.kind!=='putter',holed=false,stopped=false
+  let spin=spinRate,landing=0,landingAngle=0,apex=0,carry=0,bounces=0,treeHits=0
+  let entry:Point=start
+  let landingPoint:Point=start, cupOutcome:ShotResult['cupOutcome']
+  let atRim=false, steps=0
 
-export function simulate(hole: Hole, ball: GolfBall, club: GolfClub, input: ShotInput, weather: Weather, strike?: Strike): Path {
-  const start = ball.position
-  const putt = club.kind === 'putter'
-  const angle = strike?.launchDirection ?? input.bearing+(input.timing ?? 0)*DEG*(putt ? 3 : 8)
-  const lie = lieFactor(ball.surface)
-  const speed = strike?.ballSpeed ?? stockSpeed(club,input.power,ball.surface)
-  const launch = strike?.launchAngle ?? club.launch
-  const spin = Math.sin(strike?.spinAxis ?? 0)
-  let vx = Math.sin(angle)*speed*Math.cos(launch)
-  let vz = -Math.cos(angle)*speed*Math.cos(launch)
-  let vy = speed*Math.sin(launch)
-  let flying = !putt, landing = 0, penalty = 0
-  const frames: GolfBall[] = [ball]
-  let current = ball
-  for(let i=1; i<=30/STEP; i++) {
-    const p = current.position
-    let x = p.x, y = p.y, z = p.z
-    if(flying) {
-      // Rotate the horizontal velocity without adding energy. Spin fades in flight.
-      if (spin) {
-        const turn = .18 * spin * Math.exp(-.22*i*STEP) * STEP
-        const initialX = vx
-        vx = initialX*Math.cos(turn) - vz*Math.sin(turn)
-        vz = initialX*Math.sin(turn) + vz*Math.cos(turn)
+  for(let i=1;i<=30/STEP;i++) {
+    steps=i
+    const old={...p}
+    const previous=g
+    if(airborne) spin=fly(p,v,spin)
+    else stopped=roll(terrain,p,v,g,weather,input.stimp)
+    if(tree(old,p,v)) {
+      treeHits++
+      spin*=.6
+    }
+    g=terrain.sample(p.x,p.z)
+    if(penalty(g) && !penalty(previous)) entry=crossing(hole,old,p)
+    const floor=g.height+RADIUS
+    const touched=airborne && p.y<=floor
+    if(touched) {
+      // Interpolate first surface crossing within the step, including rising slopes.
+      const gap=Math.max(0,old.y-previous.height-RADIUS)
+      const fraction=gap/(gap+floor-p.y || 1)
+      p.x=old.x+(p.x-old.x)*fraction
+      p.z=old.z+(p.z-old.z)*fraction
+      g=terrain.sample(p.x,p.z)
+      p.y=g.height+RADIUS
+      const impact=bounce(terrain,p,v,g,weather,spin,strike.rolloutFactor,bounces)
+      if(!landing) {
+        landing=i
+        landingPoint={x:p.x,z:p.z}
+        carry=distance(start,p)
+        landingAngle=impact.angle
       }
-      vx += weather.wind.x*0.1*STEP
-      vz += weather.wind.z*0.1*STEP
-      x += vx*STEP
-      z += vz*STEP
-      y += vy*STEP-0.5*G*STEP**2
-      vy -= G*STEP
-    } else {
-      const ground = hole.terrain.sample(x,z)
-      const v = Math.hypot(vx,vz)
-      const loss = Math.max(0.1,ground.resistance ?? friction[ground.surface])
-      const dt = Math.min(STEP,v/loss)
-      const fraction = Math.max(0,1-loss*dt/(v || 1))
-      x += vx*dt*(1+fraction)/2
-      z += vz*dt*(1+fraction)/2
-      vx *= fraction
-      vz *= fraction
+      airborne=impact.airborne && g.surface!=='water'
+      if(airborne) bounces++
+      spin*=.28
     }
-    const {height,surface} = hole.terrain.sample(x,z)
-    if(flying && y<=height+RADIUS) {
-      flying = false
-      landing = i
-      // Convert landing energy to a calibrated runout, losing speed in sand.
-      const rollout = club.rollout*input.power*lie*(strike?.rolloutFactor ?? 1)
-      const factor = Math.sqrt(2*friction.fairway*rollout)/(Math.hypot(vx,vz)||1)
-      vx *= factor
-      vz *= factor
-      vy = 0
+    if(!airborne) {
+      p.y=g.height+RADIUS
+      if(g.surface==='water') stopped=true
+      if(!preview && g.surface==='green') {
+        if(atRim && distance(p,pin)>CUP+RADIUS) atRim=false
+        const entry=!atRim && cupEntry(p,v,pin)
+        if(entry) {
+          atRim=true
+          cupOutcome=entry
+          if(entry==='center' || entry==='edgeCatch') {
+            p.x=pin.x
+            p.z=pin.z
+            holed=true
+            stopped=true
+          }
+        }
+      }
     }
-    if(!flying) y = height+RADIUS
-    current = {position:{x,y,z},velocity:{x:vx,y:vy,z:vz},motion:flying?'flight':'roll',surface}
-    frames.push(current)
-    if(flying) continue
-    if(surface==='water' || surface==='out') {
-      penalty = 1
-      break
-    }
-    const v = Math.hypot(vx,vz)
-    if(surface==='green' && v<=1.55 && crossesCup(i===landing ? current.position : p,current.position,hole.pin)) {
-      current = atRest(hole,hole.pin)
-      current.motion = 'holed'
-      current.position.y -= 0.11
-      break
-    }
-    if(v<0.001) break
+    apex=Math.max(apex,p.y-start.y)
+    if(!preview) frames.push({position:{...p},velocity:{...v},motion:airborne?'flight':'roll',
+      surface:g.surface,lie:g.lie,spinRate:spin})
+    if(stopped) break
   }
-  const holed = current.motion==='holed'
-  const end = penalty ? ball : holed ? current : atRest(hole,current.position)
-  const result = {
-    input,start,end,holed,penalty,strike,duration:(frames.length-1)*STEP,
-    carry:distance(start,frames[landing].position), distance:distance(start,current.position)
+
+  // A dry lie inside a marked area is playable. Offer relief, but only move
+  // the ball automatically when it is submerged or out of bounds.
+  const reason=preview ? undefined : g.surface==='out' ? 'out' : penalty(g)
+  const reference=reason==='out'?p:entry
+  const relief:ShotResult['relief']=reason ? {reason,reference,options:drops(hole,reason,reference,start,clubLength)} : undefined
+  const mandatory=g.surface==='out' || g.surface==='water'
+  const drop=mandatory ? relief?.options.find(o=>o.method==='backOnLine') ?? relief?.options[0] : undefined
+  const end=atRest(hole,drop?.position ?? p)
+  if(holed) {
+    end.motion='holed'
+    end.position.y-=.11
   }
-  return {frames,landing,result}
+  const lateralMiss=(p.x-start.x)*Math.cos(input.bearing)+(p.z-start.z)*Math.sin(input.bearing)
+  const result:ShotResult={
+    input,start,end,holed,cupOutcome,penalty:drop?.penalty ?? 0,relief,duration:steps*STEP,
+    carry,distance:distance(start,p),apex,lateralMiss,landingAngle,launchAngle,
+    ballSpeed,spinRate,strike,bounces,treeHits
+  }
+  return {frames,landing,landingPoint,finish:{x:p.x,z:p.z},result}
 }

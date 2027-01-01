@@ -23,7 +23,7 @@ function match(player=golfer) {
   }
   function swing(power, offset=0) {
     assert.ok(click(time+500))
-    assert.ok(click(time+1250*power/1.1))
+    assert.ok(click(time+read().swing.backswingMs*power/1.1))
     assert.ok(click(read().swing.impactAtMs+offset))
     g.advance(60)
     return read().lastShot

@@ -1,0 +1,173 @@
+body {margin:0}
+.clubhouse {
+  --ink:#0a2032; --light:#edf1ed; --pine:#075842; --gold:#efc978; --muted:#596c75; --rule:#dce4df;
+  color:var(--ink); background:var(--light); min-height:100dvh;
+  font:15px/1.45 "Segoe UI",Arial,sans-serif; font-variant-numeric:tabular-nums;
+}
+.clubhouse * {box-sizing:border-box}
+.clubhouse :is(h1,h2,h3,h4,p) {margin:0}
+.clubhouse h1 {font-size:30px; line-height:1.2; letter-spacing:-1px}
+.clubhouse h2 {font-size:26px; line-height:1.2}
+.clubhouse h3 {font-size:18px; letter-spacing:-.35px}
+.clubhouse h4 {font-size:17px}
+.clubhouse small {display:block; font-size:12px; font-weight:550; color:var(--muted); line-height:1.5}
+.clubhouse p {margin:10px 0 16px; color:var(--muted)}
+.clubhouse button,.clubhouse input,.clubhouse select {font:inherit;color:inherit}
+.clubhouse button {
+  background:#f7faf7; border:1px solid #ccd9d3; padding:9px 14px; border-radius:4px;
+  font-weight:650; font-size:14px; cursor:pointer; transition:background .15s,color .15s;
+}
+.clubhouse button:enabled:hover {background:#e4eee9;color:#084535}
+.clubhouse button:disabled {opacity:.52; cursor:default}
+.clubhouse :focus-visible {outline:3px solid #db9634;outline-offset:1px}
+.clubhouse .cta {background:var(--pine);color:white;border-color:transparent}
+.clubhouse .cta:enabled:hover {background:#0e7659;color:white}
+.clubhouse .actions {display:flex; align-items:center; flex-wrap:wrap; gap:8px}
+.clubhouse :is(section,form)>.actions {margin-top:16px}
+.clubhouse .line {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:13px 0; border-bottom:1px solid var(--rule)
+}
+.clubhouse .line:last-child {border-bottom:0}
+.clubhouse .line>div {min-width:0}
+.clubhouse .line b {font-size:14px}
+.clubhouse section {background:white;padding:22px;border:1px solid var(--rule);border-radius:6px;min-width:0}
+.clubhouse section+section {margin-top:16px}
+.clubhouse .school-list section {margin:0}
+.clubhouse .portrait {width:46px;flex:none;border-radius:50%}
+.clubhouse .banner {padding:12px 18px; color:#fce8ac; background:#153849; margin-bottom:14px; font-weight:600}
+.clubhouse .land {display:block;width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+.clubhouse .opening {
+  min-height:100dvh; position:relative; overflow:hidden; background:#081e2e;
+  display:flex; align-items:center; color:white;
+}
+.opening .land {width:76%;left:24%;height:100%}
+.opening:after,.feature:after {
+  content:""; position:absolute; inset:0; background:linear-gradient(90deg,#081e2e 24%,#081e2eea 32%,#081e2e00 65%); pointer-events:none
+}
+.menu-panel {width:min(390px,86%); position:relative; margin:54px 0 54px 8vw;z-index:1}
+.clubhouse .menu-panel h1 {font-size:clamp(44px,5vw,68px);font-style:italic;font-weight:950; letter-spacing:-3px;white-space:nowrap}
+.clubhouse :is(.menu-panel,.brand) i {color:var(--gold)}
+.clubhouse .menu-panel p {color:#c5d4dc;margin:4px 0 34px}
+.clubhouse :is(.menu-panel,.feature,.create aside)>small,.clubhouse header>div:first-child>small {
+  text-transform:uppercase; letter-spacing:1.6px; font-weight:700; font-size:11px; color:var(--gold)
+}
+.clubhouse .menu-panel>small:last-child {color:#a1b5bd;margin-top:32px}
+.clubhouse .menu-panel button {
+  width:100%;display:flex;align-items:center;justify-content:space-between;border:0;border-radius:0;
+  border-bottom:1px solid #ffffff24; background:#092132bc; color:white; padding:16px 18px; font-size:17px
+}
+.clubhouse .menu-panel button small {color:#ccdade}
+.clubhouse .menu-panel button.chosen,.clubhouse .menu-panel button:enabled:hover {background:#07634a;box-shadow:inset 4px 0 var(--gold);color:white}
+.clubhouse .menu-panel button.chosen span {color:var(--gold)}
+.clubhouse .create {display:grid;grid-template-columns:32% 1fr;max-width:960px;padding:4vh 20px;margin:auto;min-height:90dvh}
+.clubhouse .create aside {background:var(--ink);color:white;padding:36px 26px;border-radius:7px 0 0 7px;overflow-wrap:anywhere}
+.clubhouse .create .portrait {width:65%; display:block; margin:32px auto}
+.clubhouse .create aside p {color:#c4d6de}
+.clubhouse .create aside .line {border-color:#ffffff26}
+.clubhouse .create section {padding:32px; border-radius:0 7px 7px 0}
+.clubhouse .fields {display:grid; grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;margin:22px 0; font-weight:650;font-size:13px}
+.clubhouse .fields :is(input,select) {display:block;width:100%;border:1px solid #cbd7d2;border-radius:4px;background:#f6f9f7;margin-top:4px;padding:7px 10px;font-size:15px;font-weight:400}
+.clubhouse .swatches {display:flex;gap:7px;margin-top:9px}
+.clubhouse .swatches button {width:26px;height:26px;padding:0;border-radius:50%;border:1px solid #091f241a}
+.clubhouse .swatches button[aria-pressed=true] {outline:2px solid var(--pine);outline-offset:2px}
+.clubhouse .create .actions {justify-content:space-between}
+.clubhouse .utility {max-width:760px;margin:auto;padding:7vh 20px}
+.clubhouse .utility h1 {margin-bottom:24px}
+.clubhouse .utility input {width:20px;height:20px;accent-color:var(--pine)}
+.clubhouse .utility .line {flex-wrap:wrap}
+.clubhouse .utility .actions {margin-left:auto}
+.clubhouse .career {display:grid; grid-template-columns:238px minmax(0,1fr); min-height:100dvh}
+.clubhouse .sidebar {
+  background:var(--ink);color:#e5edf1;display:flex;flex-direction:column;
+  position:sticky;top:0;height:100dvh;overflow:auto;padding:12px 0;
+}
+.clubhouse .sidebar button {border:0;background:none;text-align:left; color:inherit; padding:11px 24px; border-radius:0;display:flex;align-items:center;gap:13px}
+.clubhouse .sidebar button[aria-current],.clubhouse .sidebar button:enabled:hover {color:white;background:#0a5948;box-shadow:inset 3px 0 var(--gold)}
+.clubhouse .sidebar nav button {width:100%}
+.clubhouse .sidebar nav span {color:#90a9b3;font-weight:500;font-size:11px}
+.clubhouse .sidebar nav i {width:7px;height:7px;border-radius:50%;background:var(--gold);margin-left:auto}
+.clubhouse .sidebar .brand {font-size:22px;font-style:italic;font-weight:950;gap:5px}
+.clubhouse .sidebar .menu-back {margin-top:auto}
+.clubhouse .identity {display:flex;gap:10px;align-items:center;padding:21px 18px;overflow-wrap:anywhere;border-block:1px solid #ffffff20;margin:9px 0 13px}
+.clubhouse .identity small {color:#a0b6c1}
+.clubhouse .desk {width:100%;max-width:1310px;padding:28px clamp(18px,3.2vw,60px) 48px;margin:0 auto}
+.clubhouse .desk header {display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}
+.clubhouse .desk header>div:first-child>small {color:var(--pine);margin-bottom:4px}
+.clubhouse .desk header .cta {padding:11px 19px}
+.clubhouse .desk header .actions {justify-content:flex-end}
+.clubhouse .recap {display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px;border-left:4px solid var(--pine)}
+.clubhouse .recap div {margin-right:auto}
+.clubhouse .feature {position:relative;background:var(--ink);color:white;overflow:hidden;border-radius:6px 6px 0 0}
+.clubhouse .feature .land {left:30%;width:70%}
+.clubhouse .feature::after {background:linear-gradient(90deg,#081e2e 30%,#081e2eb3 46%,transparent 65%)}
+.clubhouse .feature>div {position:relative;z-index:1;padding:30px;width:60%}
+.clubhouse .feature small {color:var(--gold);text-transform:uppercase;letter-spacing:1.3px}
+.clubhouse .feature h2 {margin:6px 0;overflow-wrap:anywhere}
+.clubhouse .feature p {color:#d0dce0;font-size:14px;margin-top:0}
+.clubhouse .feature button {color:var(--ink);background:var(--gold);border:0}
+.clubhouse .strip {display:grid;grid-template-columns:repeat(5,1fr);background:white;padding:18px 0;border:1px solid var(--rule);border-radius:0 0 6px 6px; margin-bottom:18px}
+.clubhouse .strip div {padding-left:18%;border-right:1px solid var(--rule)}
+.clubhouse .strip strong {font-size:23px}
+.clubhouse .columns,.clubhouse .school-list {display:grid;grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);align-items:start;gap:18px}
+.clubhouse .columns>*,.clubhouse .school-list>* {min-width:0}
+.clubhouse .columns>section+section {margin:0}
+.clubhouse .school-list {grid-template-columns:repeat(2,minmax(0,1fr));margin-top:18px}
+.clubhouse .bar {margin-top:12px}
+.clubhouse .bar div {display:flex;justify-content:space-between;font-size:14px}
+.clubhouse meter,.clubhouse progress {width:100%;accent-color:var(--pine);display:block;height:12px}
+.clubhouse meter::-webkit-meter-optimum-value {background:#0e7958}
+.clubhouse .news {display:block;border:none;border-bottom:1px solid var(--rule);background:none;text-align:left;width:100%;padding:10px 0;color:var(--pine)}
+.clubhouse .step {display:flex;align-items:center;gap:7px;flex-shrink:0}
+.clubhouse .step button {padding:5px 10px}
+.clubhouse .step b {width:33px;text-align:center}
+.clubhouse .listing {padding:18px 0;border-bottom:1px solid var(--rule)}
+.clubhouse .mine {padding-inline:10px;background:#def2e8;color:var(--pine)}
+.clubhouse summary {cursor:pointer;font-weight:600}
+.clubhouse details {padding:14px 0;border-bottom:1px solid var(--rule)}
+.clubhouse .desk>div:not(.banner),.clubhouse .utility,.clubhouse .create,.clubhouse .menu-panel {animation:arrive .23s ease-out}
+@keyframes arrive {from{opacity:.35;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.clubhouse.still * {animation:none!important;transition:none!important}
+@media(max-width:1000px){
+ .clubhouse .career {grid-template-columns:190px minmax(0,1fr)}
+ .clubhouse .sidebar button {padding:10px 14px}
+ .clubhouse .identity {padding:14px 10px}
+ .clubhouse .desk {padding:20px}
+ .clubhouse section {padding:16px}
+ .clubhouse .columns {grid-template-columns:1fr}
+ .clubhouse .feature>div {width:70%}
+}
+@media(max-width:760px){
+ .clubhouse .career,.clubhouse .create {display:block}
+ .clubhouse .sidebar {position:static;height:auto;padding:0}
+ .clubhouse .sidebar nav {display:flex;overflow-x:auto}
+ .clubhouse .sidebar nav button {white-space:nowrap}
+ .clubhouse .sidebar .menu-back,.clubhouse .sidebar nav span {display:none}
+ .clubhouse .sidebar .brand {font-size:17px}
+ .clubhouse .identity {position:absolute;right:8px;top:4px;margin:0;gap:6px;padding:0;border:none;font-size:12px;max-width:56%;white-space:nowrap;overflow:hidden}
+ .clubhouse .identity .portrait {width:35px}
+ .clubhouse .desk {padding:14px}
+ .clubhouse .desk header {flex-wrap:wrap}
+ .clubhouse .desk header .actions {justify-content:flex-start}
+ .clubhouse .feature>div {width:80%;padding:18px}
+ .clubhouse .feature::after {background:linear-gradient(90deg,#081e2e 32%,#081e2ebd 63%,transparent 100%)}
+ .clubhouse .strip div {padding-left:7%}
+ .clubhouse .strip strong {font-size:19px}
+ .clubhouse .strip small {font-size:10px}
+ .clubhouse .school-list {grid-template-columns:1fr}
+ .clubhouse .create {padding:10px}
+ .clubhouse .create aside {padding:16px;border-radius:5px}
+ .clubhouse .create .portrait {width:84px;float:right;margin:0 0 12px 10px}
+ .clubhouse .create aside .line {display:none}
+ .clubhouse .create section {padding:16px}
+ .clubhouse .fields {gap:10px}
+ .clubhouse .swatches {gap:5px}
+ .clubhouse .swatches button {width:21px;height:21px}
+ .clubhouse .opening {align-items:flex-end}
+ .opening .land {width:100%;height:45%;left:0}
+ .opening:after {background:linear-gradient(0deg,#081e2e 56%,transparent 76%)}
+ .clubhouse .menu-panel {margin:22vh auto 26px;max-width:420px;width:90%}
+ .clubhouse .menu-panel button {padding:13px}
+ .clubhouse .menu-panel p {margin:4px 0 18px}
+}
+@media(prefers-reduced-motion:reduce){.clubhouse * {animation:none!important;transition:none!important}}

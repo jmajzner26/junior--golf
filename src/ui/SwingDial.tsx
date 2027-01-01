@@ -17,8 +17,12 @@ export function SwingDial({ swing, target, press }: {
   const idle = stage === 'idle'
   const label = idle ? (swing.shotType === 'putt' ? 'Putt' : 'Swing') : down ? 'Strike' : 'Set power'
   // Scale the timing inset in milliseconds so even a short putt has a legible window.
-  const timing = (ms: number) => clamp(ms / windowsMs.poor * 48, -60, 60)
-  const zones = [[60, '#ef665d'], [48, '#ff994b'], [timing(windowsMs.good), '#ffda61'],
+  const timing = (ms: number) => {
+    const extra = Math.abs(ms) - windowsMs.poor
+    if (extra <= 0) return ms / windowsMs.poor * 48
+    return Math.sign(ms) * (48 + 62 * Math.min(1,extra / (swing.downswingMs - windowsMs.poor)))
+  }
+  const zones = [[down ? 110 : 60, '#ef665d'], [48, '#ff994b'], [timing(windowsMs.good), '#ffda61'],
     [timing(windowsMs.excellent), '#4bc28a'], [timing(windowsMs.perfect), '#baffc4']] as const
   return <section className="swing-dial plate" aria-label="Three-click swing">
     <svg viewBox="-120 -117 240 180" aria-label={`${label}, ${percent(power)}, target ${percent(target)}`}>
@@ -44,6 +48,6 @@ export function SwingDial({ swing, target, press }: {
         <text x="84" y="61" fontSize="10" fill="#ffa87b">MAX</text>
       </g>
     </svg>
-    <button className="primary" onClick={press}>{label} <kbd>Space</kbd></button>
+    <button className="primary" data-swing="" onClick={e => { if (!e.detail) press() }}>{label} <kbd>Space</kbd></button>
   </section>
 }

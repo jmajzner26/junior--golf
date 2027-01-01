@@ -1,14 +1,14 @@
 import { useEffect } from 'react'
 import type { Game } from '../engine/game.ts'
 import type { GameState } from '../shared/index.ts'
-import { bearing, DEG, display, distance, FOOT } from '../shared/units.ts'
+import { bearing, DEG, display, distance, FOOT, YARD } from '../shared/units.ts'
 
 function change(game: Game, action: 'club' | 'aim' | 'power', dir: number) {
-  const { golfer, shot } = game.store.getState()
+  const { golfer, shot, estimate } = game.store.getState()
   const bag = golfer.clubs
   const i = bag.findIndex(c => c.id === shot.clubId)
   if (action === 'club') return game.configure({ clubId: bag[(i+dir+bag.length)%bag.length].id })
-  if (action === 'power') return game.configure({ power: shot.power + dir * .01 })
+  if (action === 'power') return game.targetDistance(estimate.targetDistance+dir*(bag[i].kind==='putter'?FOOT/2:YARD))
   return game.configure({ bearing: shot.bearing + dir * (bag[i].kind === 'putter' ? .25 : .5) * DEG })
 }
 
@@ -16,11 +16,17 @@ export function useKeys(game: Game, blocked: boolean) {
   useEffect(() => {
     if (blocked) return
     function key(e: KeyboardEvent) {
-      if (e.ctrlKey || e.metaKey || e.altKey || game.store.getState().phase !== 'ready') return
+      if (e.ctrlKey || e.metaKey || e.altKey || game.store.getState().phase !== 'ready' ||
+          document.querySelector('dialog[open]') || e.target instanceof HTMLSelectElement) return
       if (e.target instanceof HTMLInputElement && e.code.startsWith('Arrow')) return
       switch (e.code) {
-        case 'Space': if (!e.repeat) game.swingClick(); break
-        case 'Escape': game.cancelSwing(); break
+        case 'KeyC': if(!e.repeat) game.cycleShot(); break
+        case 'KeyR': if(!e.repeat) game.resetAim(); break
+        case 'KeyZ': case 'KeyX': {
+          const {shot,swing}=game.store.getState()
+          if(swing.shotType!=='putt')game.configure({shape:Math.round((shot.shape??0)*10+(e.code==='KeyX'?1:-1))/10})
+          break
+        }
         case 'KeyA': case 'ArrowLeft': change(game,'aim',-1); break
         case 'KeyD': case 'ArrowRight': change(game,'aim',1); break
         case 'KeyQ': if (!e.repeat) change(game,'club',-1); break
@@ -32,10 +38,8 @@ export function useKeys(game: Game, blocked: boolean) {
       e.preventDefault()
     }
     window.addEventListener('keydown',key)
-    window.addEventListener('blur',game.cancelSwing)
     return () => {
       window.removeEventListener('keydown',key)
-      window.removeEventListener('blur',game.cancelSwing)
     }
   }, [game,blocked])
 }
@@ -61,13 +65,13 @@ export function Controls({ game, state }: { game: Game; state: GameState }) {
     <div className="setup">
       <div className="club">
         {arrow('club',-1,'Previous club (Q)')}
-        <div><strong>{club.name}</strong><span>{putt ? 'Roll' : 'Carry'} · {display(club.range,putt)}</span></div>
+        <div><strong>{club.name}</strong><span>{putt ? 'Roll' : 'Carry'} · {display(putt?state.estimate.total:state.estimate.carry,putt)}</span></div>
         {arrow('club',1,'Next club (E)')}
       </div>
       <div><small>To pin</small><b>{display(distance(ball.position,hole.pin))}</b>
         <span>{elevation ? (elevation>0 ? '+' : '')+elevation+' ft' : 'Level'}</span></div>
       <div><small>Lie</small><b>{ball.surface}</b></div>
-      <div><small>Shot</small><b>{swing.shotType}</b><span>Straight</span></div>
+      <div><small>Shot</small><b>{swing.shotType}</b><span>{!shot.shape?'Straight':shot.shape<0?'Draw':'Fade'}</span></div>
     </div>
     <div className="adjust">
       {locked ? <button className="cancel" onClick={game.cancelSwing}>Cancel swing · Esc</button> : <>
@@ -79,7 +83,7 @@ export function Controls({ game, state }: { game: Game; state: GameState }) {
           {Math.abs(aim)<.01 ? 'Aim' : Math.abs(aim).toFixed(2)+'° '+(aim<0?'L':'R')}
         </button>
         {arrow('aim',1,'Aim right')}
-        <label>Target <input type="range" min="1" max="100" aria-label="Target power"
+        <label>Target <input type="range" min="1" max="100" aria-label="Target power" onPointerUp={e => e.currentTarget.blur()}
           value={Math.round(shot.power*100)} onChange={e => game.configure({power:+e.target.value/100})}/>
           <b>{Math.round(shot.power*100)}%</b></label>
       </>}

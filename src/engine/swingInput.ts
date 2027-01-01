@@ -8,6 +8,7 @@ export function bindSwingInput(game: Game, root: HTMLElement) {
   let pointer: number | undefined
 
   function keyDown(e: KeyboardEvent) {
+    if (root.querySelector('dialog[open]')) return
     if (e.isComposing || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
     if (e.code === 'Escape') {
       if (game.cancelSwing()) e.preventDefault()

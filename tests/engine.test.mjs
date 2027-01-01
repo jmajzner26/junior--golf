@@ -66,7 +66,7 @@ test('shot result independent of display frame rate',()=>{
     return g.store.getState().lastShot
   }
   assert.deepEqual(drive(1/90),drive(60))
-  assert.ok(Math.abs(drive(60).carry/YARD-255)<1)
+  assert.ok(Math.abs(drive(60).carry/YARD-280)<1)
 })
 
 test('cup accepts a slow centered putt, rejects fast, short and off-line balls',()=>{

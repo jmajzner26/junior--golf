@@ -1,0 +1,76 @@
+import type { GolfClub, PuttingSettings, ShotEstimate, ShotInput, ShotType } from '../shared/index.ts'
+import { DEG, FOOT, distance } from '../shared/units.ts'
+import { simulate } from '../physics/shot.ts'
+import { meter, MIN_PRESS_MS, type SwingSetup } from './swing.ts'
+import type { Hole } from '../shared/index.ts'
+
+export const shotTypes:readonly ShotType[] = [
+  'normal','punch','stinger','knockdown','chip','pitch','flop','explosion','putt'
+]
+
+export function selectClub(bag:readonly GolfClub[],type:ShotType,current:GolfClub) {
+  if(type==='putt') return bag.find(c=>c.kind==='putter')
+  const wedges=bag.filter(c=>c.kind==='wedge').sort((a,b)=>a.range-b.range)
+  if(type==='flop') return wedges[0] ?? current
+  if(type==='explosion') return wedges[1] ?? wedges[0] ?? current
+  if((type==='pitch'||type==='chip') && current.kind!=='wedge') return wedges.at(-1) ?? current
+  if(current.kind==='putter') return bag.find(c=>c.kind!=='putter')
+  return current
+}
+
+interface Setup extends SwingSetup { hole:Hole; putting:PuttingSettings }
+
+// Each range uses the full length of the meter. Short putts don't require a
+// second click inside the key debounce interval.
+function puttRange(club:GolfClub,left:number) {
+  const range=[4,10,20,40].map(feet=>feet*FOOT).find(d=>d>=(left+.2)*1.3)
+  return Math.min(club.range, range ?? club.range)
+}
+
+export function plan(s:Setup, requested?:number) {
+  const {ball,hole,weather,golfer,conditions,putting}=s
+  const club=golfer.clubs.find(c=>c.id===s.shot.clubId)!
+  const puttingNow=club.kind==='putter'
+  const left=distance(ball.position,hole.pin)
+  const shot:ShotInput={...s.shot,hand:golfer.handedness ?? 'right',stimp:putting.stimp,
+    type:puttingNow?'putt':s.shot.type ?? 'normal',
+    puttRange:puttingNow && requested===undefined && s.shot.puttRange
+      ? s.shot.puttRange : puttingNow?puttRange(club,Math.max(left,requested??0)):undefined}
+  if(puttingNow) shot.shape=shot.trajectory=shot.backspin=0
+
+  function preview(power:number) {
+    return simulate(hole,ball,club,{...shot,timing:0,power},weather,undefined,undefined,true)
+  }
+  // Search using the same terrain, collision and wind model as the actual shot.
+  // Retain the closest attainable distance across hazard/lie discontinuities.
+  let best=preview(shot.power)
+  const target=requested ?? best.result.distance
+  if(requested!==undefined) {
+    // Never suggest a power that needs a click faster than the input guard.
+    let low=MIN_PRESS_MS*1.1/meter({...s,shot}).backswingMs+.001, high=1.10
+    if(shot.power<low) best=preview(low)
+    for(let i=0;i<12;i++) {
+      const power=i===0?high:(low+high)/2
+      const trial=preview(power)
+      const diff=trial.result.distance-target
+      if(Math.abs(diff)<Math.abs(best.result.distance-target)) best=trial
+      if(Math.abs(diff)<(puttingNow?.003:.025)) break
+      if(i===0 && diff<0) continue
+      if(diff<0) low=power
+      else high=power
+    }
+    shot.power=best.result.input.power
+  }
+  const swing=meter({...s,shot,conditions})
+  const {result,landingPoint,finish}=best
+  const error=(club.dispersion ?? DEG*2)*swing.difficulty
+  const estimate:ShotEstimate={
+    targetDistance:target,requiredPower:shot.power,carry:result.carry,total:result.distance,
+    rollout:distance(landingPoint,finish),landing:landingPoint,finish,
+    dispersion:{lateral:Math.tan(error)*result.distance,
+      longitudinal:result.distance*swing.difficulty*(puttingNow?.07:.045),bearing:shot.bearing},
+    reachable:Math.abs(result.distance-target)<(puttingNow?.05:.5),
+    elevation:hole.terrain.sample(hole.pin.x,hole.pin.z).height-hole.terrain.sample(ball.position.x,ball.position.z).height
+  }
+  return {shot,swing,estimate}
+}

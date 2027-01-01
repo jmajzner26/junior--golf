@@ -105,7 +105,7 @@ test('sand opens the stance, chip narrows it, and a mishit triggers frustration'
       return Math.hypot(x,z)<1?{...sample,surface}:sample
     }}}]}
     const {game,p,draw,read}=setup(field)
-    game.configure({clubId:'SW',power:.3})
+    assert.ok(game.configure({clubId:'54',power:.3}))
     draw(0)
     const ankle=name=>p.root.getObjectByName(name+' ankle').getWorldPosition(new Vector3())
     const width=ankle('lead').distanceTo(ankle('trail'))

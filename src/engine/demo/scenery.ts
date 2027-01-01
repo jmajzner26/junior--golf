@@ -1,6 +1,6 @@
 import * as T from 'three'
-import { terrain } from './fixture.ts'
-import type { SurfaceType } from '../../shared/index.ts'
+import { terrain, trees } from './fixture.ts'
+import type { SurfaceType, Terrain } from '../../shared/index.ts'
 
 function random(seed:number) {
   return () => {
@@ -89,8 +89,10 @@ export function groundTexture() {
     const z=440*j/h-420
     for(let i=0;i<w;i++) {
       const x=100*i/w-50
-      const {surface}=terrain.sample(x,z)
-      const rgb=colors[surface]
+      const {surface,lie}=terrain.sample(x,z)
+      const rgb=lie==='cartPath'?[174,167,142]:lie==='firstCut'?[93,149,63]
+        :lie==='pineStraw'?[133,101,59]:lie==='deepRough'?[50,113,58]
+        :lie==='wetSand'?[208,178,121]:colors[surface]
       const k=4*(w*j+i)
       const stripe=surface==='fairway'||surface==='tee'||surface==='green'
       const grain = (rand()-.5)*(stripe?7:22)+3*Math.sin(x*2+Math.sin(z*.9))
@@ -105,7 +107,7 @@ export function groundTexture() {
   return ctx
 }
 
-export function scenery(scene:T.Scene) {
+export function scenery(scene:T.Scene,ground:Terrain) {
   const sky=panorama()
   scene.add(sky)
   const ctx=groundTexture()
@@ -130,12 +132,8 @@ export function scenery(scene:T.Scene) {
     m.setColorAt(m.count++,new T.Color(color).multiplyScalar(.72+r()*.5))
   }
   ctx.setTransform(ctx.canvas.width/100,0,0,ctx.canvas.height/440,ctx.canvas.width/2,ctx.canvas.height*420/440)
-  for(let i=0;i<740;i++) {
-    const x=(i%2===0?-1:1)*(22+r()*58)
-    const z=25-r()*460
-    const h=5+r()*10
-    const evergreen=r()>.34
-    const w=h*(evergreen?.145:.26)
+  for(let i=0;i<trees.length;i++) {
+    const {x,z,height:h,evergreen,crownRadius:w}=trees[i]
     place(0,x,h*.27,z,h*.022,h*.55,'#70573a')
     if(evergreen) {
       for(let j=0;j<3;j++)
@@ -149,13 +147,21 @@ export function scenery(scene:T.Scene) {
     ctx.ellipse(x+h*.32,z+h*.18,h*.53,w,.48,0,Math.PI*2)
     ctx.fill()
   }
-  const turf = new T.Mesh(new T.PlaneGeometry(100,440),new T.MeshBasicMaterial({map:map(ctx)}))
+  const surface = ground===terrain ? new T.PlaneGeometry(100,440) : new T.PlaneGeometry(100,440,200,880)
+  if(ground!==terrain) {
+    const vertices=surface.getAttribute('position')
+    for(let i=0;i<vertices.count;i++) {
+      const x=vertices.getX(i),z=-200-vertices.getY(i)
+      if(Math.abs(x)<17 && z< -365) vertices.setZ(i,ground.sample(x,z).height)
+    }
+  }
+  const turf = new T.Mesh(surface,new T.MeshBasicMaterial({map:map(ctx)}))
   turf.rotation.x=-Math.PI/2
   turf.position.z=-200
   scene.add(turf)
   const base=new T.Mesh(new T.PlaneGeometry(1500,1500),new T.MeshBasicMaterial({color:0x4b843b}))
   base.rotation.x=-Math.PI/2
-  base.position.y=-.015
+  base.position.y=-.5
   scene.add(base)
   // Fine grass detail remains legible near the ball while mipmaps soften it downrange.
   const detail=canvas(256,256)

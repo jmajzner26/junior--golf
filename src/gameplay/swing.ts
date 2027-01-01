@@ -35,9 +35,8 @@ export function impactGrade(errorMs: number, windows: SwingMeter['windowsMs']): 
 
 function shotType(club: GolfClub, setup: SwingSetup): ShotType {
   if (club.kind === 'putter') return 'putt'
-  if (setup.conditions.shotType !== 'auto') return setup.conditions.shotType
-  if (club.kind !== 'wedge') return 'full'
-  return setup.shot.power < .5 ? 'chip' : 'pitch'
+  const type = setup.conditions.shotType
+  return type==='auto' ? setup.shot.type ?? 'normal' : type==='full'?'normal':type
 }
 
 function shaft(club: GolfClub) {
@@ -51,19 +50,22 @@ function shaft(club: GolfClub) {
 function difficulty(setup: SwingSetup, club: GolfClub, type: ShotType, power: number) {
   const { conditions, weather, ball, golfer } = setup
   const a = golfer.attributes
-  const skill = type === 'putt' ? a.putting : type === 'full' ? a.accuracy : a.shortGame
+  const skill = type === 'putt' ? a.putting :
+    ['normal','punch','stinger','knockdown'].includes(type) ? a.accuracy : a.shortGame
   const control = (75 - skill) * .004 + (75 - a.power) * .002 * power
   const pressure = conditions.pressure * (.45 - .003 * (a.composure ?? 75))
-  const length = (shaft(club) - 1.14) * .50
-  const lie = ball.surface === 'sand' ? .26 : ball.surface === 'rough' ? .14
+  const length = (shaft(club) - 45.5*.0254) * .50
+  const lie = ball.lie === 'deepRough' ? .32 : ball.lie === 'firstCut' ? .06
+    : ball.surface === 'sand' ? .26 : ball.surface === 'rough' ? .14
     : ball.surface === 'fringe' ? .04 : 0
-  const technique = { full: 0, pitch: .04, chip: -.04, putt: -.08 }[type]
+  const technique = {normal:0,punch:.04,stinger:.21,knockdown:.06,chip:-.04,pitch:.04,
+    flop:.27,explosion:.14,putt:-.08}[type]
   const effort = .12 * (power - 1) + 3.5 * Math.max(0, power - 1)
   const climate = .012 * Math.hypot(weather.wind.x, weather.wind.z)
     + .18 * clamp(weather.rain ?? 0, 0, 1)
     + .005 * Math.max(0, Math.abs((weather.temperatureC ?? 20) - 20) - 8)
   return clamp(1 + control + pressure + length + lie + technique + effort
-    + conditions.fatigue * .30 + climate, .55, 2.5)
+    + conditions.fatigue * .30 + climate + Math.abs(setup.shot.shape??0)*.12, .55, 2.5)
 }
 
 export function meter(setup: SwingSetup, power = setup.shot.power): SwingMeter {
@@ -72,7 +74,8 @@ export function meter(setup: SwingSetup, power = setup.shot.power): SwingMeter {
   const d = difficulty(setup, club, type, power)
   return {
     stage: 'idle', cursor: 0, power, band: powerBand(power), shotType: type,
-    difficulty: d, backswingMs: BACKSWING_MS, downswingMs: 380 + 400 * power,
+    difficulty: d, backswingMs: type==='putt'?1500:BACKSWING_MS,
+    downswingMs: type==='putt'?550+220*power:380 + 400 * power,
     windowsMs: { perfect: 20/d, excellent: 45/d, good: 80/d, poor: 125/d }
   }
 }
@@ -81,7 +84,7 @@ export function meter(setup: SwingSetup, power = setup.shot.power): SwingMeter {
 export function sampleSwing(setup: SwingSetup, swing: SwingMeter, now: number): SwingMeter {
   if (swing.stage === 'backswing') {
     const elapsed = now - swing.startedAtMs!
-    const power = clamp(elapsed * MAX_POWER / BACKSWING_MS, 0, MAX_POWER)
+    const power = clamp(elapsed * MAX_POWER / swing.backswingMs, 0, MAX_POWER)
     return { ...meter(setup, power), stage: 'backswing', startedAtMs: swing.startedAtMs, cursor: power }
   }
   if (swing.stage === 'downswing') {

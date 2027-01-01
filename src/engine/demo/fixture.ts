@@ -1,5 +1,7 @@
-import type { Course, GolfClub, Golfer, Terrain } from '../../shared/index.ts'
-import { DEG, YARD } from '../../shared/units.ts'
+import type { Course, Golfer, Terrain } from '../../shared/index.ts'
+import { YARD } from '../../shared/units.ts'
+import { advancedBag } from '../../gameplay/bag.ts'
+import { treeIndex } from '../../physics/trees.ts'
 
 export const length = 420 * YARD
 export const bunkers = [
@@ -8,17 +10,39 @@ export const bunkers = [
 ]
 export const center = (s: number) => 4*Math.sin(s/48)
 export const width = (s: number) => 18+3*Math.cos(s/21)
+const pond=(x:number,s:number)=>((x-28)/10)**2+((s-222)/36)**2<1
+const path=(x:number,s:number)=>Math.abs(x+30+4*Math.sin(s/58))<1.4
+let seed=98
+function random() {
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0
+  return seed/4294967296
+}
+
+export const trees=Array.from({length:740},(_,i)=>{
+  const x=(i%2===0?-1:1)*(22+random()*58)
+  const z=25-random()*460
+  const height=5+random()*10
+  const evergreen=random()>.34
+  return {x,z,baseY:0,height,evergreen,trunkRadius:height*.022,
+    crownBase:height*(evergreen?.17:.4),crownRadius:height*(evergreen?.145:.26)}
+}).filter(t=>!pond(t.x,-t.z) && !path(t.x,-t.z))
 
 export const terrain: Terrain = {
+  trees,treesNear:treeIndex(trees),
   sample(x,z) {
-    const s = -z
-    const d = Math.hypot(x,s-length)
-    const surface = d<13 ? 'green' : d<14 ? 'fringe'
-      : Math.abs(x)<5 && Math.abs(s)<5 ? 'tee'
-      : bunkers.some(([a,b,w,h]) => ((x-a)/w)**2+((s-b)/h)**2<1) ? 'sand'
-      : s>14 && s<length && Math.abs(x-center(s))<width(s) ? 'fairway'
-      : Math.abs(x)>42 || s < -15 || s>length+30 ? 'out' : 'rough'
-    return {height: 0, surface}
+    const s=-z, d=Math.hypot(x,s-length)
+    if(Math.abs(x)>42 || s < -15 || s>length+30) return {height:0,surface:'out'}
+    if(d<14) return {height:0,surface:d<13?'green':'fringe'}
+    if(Math.abs(x)<5 && Math.abs(s)<5) return {height:0,surface:'tee'}
+    if(pond(x,s)) return {height:0,surface:'water',penaltyArea:'red'}
+    const bunker=bunkers.findIndex(([a,b,w,h])=>((x-a)/w)**2+((s-b)/h)**2<1)
+    if(bunker>=0) return {height:0,surface:'sand',bunkerId:String(bunker),lie:bunker===3?'wetSand':'drySand'}
+    const edge=Math.abs(x-center(s))-width(s)
+    if(s>14 && s<length && edge<0) return {height:0,surface:'fairway'}
+    if(path(x,s)) return {height:0,surface:'rough',lie:'cartPath'}
+    const lie=s>14 && s<length && edge<2?'firstCut':x < -35?'pineStraw'
+      :Math.abs(x)>32?'deepRough':'rough'
+    return {height:0,surface:'rough',lie,exposure:.49+.43*Math.sin(x*1.7+z*2.3)}
   }
 }
 export const course: Course = {
@@ -26,16 +50,7 @@ export const course: Course = {
   holes: [{id:'pine-1', number:1, par:4, length, tee:{x:0,z:0}, pin:{x:0,z:-length}, terrain}]
 }
 
-function club(id:string, name:string, kind:GolfClub['kind'], yards:number, angle:number, roll:number): GolfClub {
-  return {id,name,kind,range:yards*YARD,launch:angle*DEG,rollout:roll*YARD}
-}
 export const golfer: Golfer = {
   id:'local', name:'Junior', attributes:{power:75,accuracy:75,shortGame:75,putting:75},
-  clubs: [
-    club('D','Driver','wood',255,18,18), club('3W','3 Wood','wood',225,21,14),
-    club('5I','5 Iron','iron',186,26,9), club('7I','7 Iron','iron',163,30,7),
-    club('8I','8 Iron','iron',147,33,5), club('9I','9 Iron','iron',135,36,4),
-    club('PW','Pitching Wedge','wedge',119,40,3), club('SW','Sand Wedge','wedge',90,46,2),
-    club('LW','Lob Wedge','wedge',60,50,1), club('P','Putter','putter',20,0,0)
-  ]
+  clubs: advancedBag()
 }

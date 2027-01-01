@@ -116,7 +116,8 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     const moving=phase==='moving', done=phase==='complete'
     const left=distance(p,hole.pin)
     const near=left<14
-    const key=[p.x,p.z,shot.bearing,shot.clubId,shot.power,weather.wind.x,weather.wind.z,state.golfer.handedness].join()
+    const key=[p.x,p.z,shot.bearing,shot.clubId,shot.power,shot.type,shot.shape,shot.trajectory,
+      shot.backspin,shot.puttRange,shot.stimp,weather.wind.x,weather.wind.z,state.golfer.handedness].join()
     if(!moving&&!done&&state.swing.stage==='idle'&&key!==planKey){
       planKey=key
       plan=forecast(state)

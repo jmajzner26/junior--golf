@@ -6,13 +6,13 @@ import { scenery } from './scenery.ts'
 
 export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
   const scene = new T.Scene()
-  const sky = scenery(scene)
+  const {hole} = game.store.getState()
+  const sky = scenery(scene,hole.terrain)
   scene.fog = new T.FogExp2(0xcce6d5,.0036)
   const camera = new T.PerspectiveCamera(49,1,.025,1200)
   const renderer = new T.WebGLRenderer({antialias:true})
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.75))
   host.append(renderer.domElement)
-  const {hole} = game.store.getState()
   const {x,z} = hole.pin
   const baseline = hole.terrain.sample(x,z).height
 
@@ -22,12 +22,13 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     return m
   }
   const cup=mesh(new T.CircleGeometry(CUP,48),0x14231d)
-  cup.rotation.x=-Math.PI/2
+  const grade=game.readGreen(hole.pin).gradient
+  cup.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(-grade.x,1,-grade.z).normalize())
   cup.position.set(x,baseline+.002,z)
   const rim=mesh(new T.RingGeometry(CUP,CUP+.006,48),0xf6f5eb)
   rim.rotation.copy(cup.rotation)
   rim.position.copy(cup.position)
-  const target=mesh(new T.RingGeometry(.94,1,48),0xecff9a)
+  const target=mesh(new T.RingGeometry(.89,1,48),0xecff9a)
   target.rotation.copy(cup.rotation)
   target.position.set(x,baseline+.003,z)
   const flag = new T.Group()
@@ -54,6 +55,30 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
   ]), new T.LineDashedMaterial({color:0xffffff,dashSize:.09,gapSize:.07,transparent:true,opacity:.86}))
   guide.computeLineDistances()
   scene.add(guide)
+  const radius=14,spacing=.5,columns=2*Math.floor(radius/spacing)+1
+  const grid=game.greenGrid(hole.pin,radius,spacing)
+  const points:T.Vector3[]=[]
+  grid.forEach((g,i)=>{
+    if(g.surface!=='green') return
+    for(const j of [i+1,i+columns]) {
+      const b=grid[j]
+      if(b?.surface==='green' && distance(g,b)<.51) {
+        points.push(new T.Vector3(g.x,g.y+.002,g.z),new T.Vector3(b.x,b.y+.002,b.z))
+      }
+    }
+  })
+  const lattice=new T.LineSegments(new T.BufferGeometry().setFromPoints(points),
+    new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.23,depthWrite:false}))
+  scene.add(lattice)
+  // One flowing bead per metre on sloped greens, moving down the gradient.
+  const samples=grid.filter((g,i)=>g.surface==='green' && g.slopePercent>.15 &&
+    Math.floor(i/columns)%2===0 && i%columns%2===0)
+  const dots=new T.BufferAttribute(new Float32Array(samples.length*3),3)
+  const flow=new T.Points(new T.BufferGeometry().setAttribute('position',dots),
+    new T.PointsMaterial({color:0xffffff,size:2.5*renderer.getPixelRatio(),sizeAttenuation:false,
+      transparent:true,opacity:.82,depthWrite:false}))
+  flow.frustumCulled=false
+  scene.add(flow)
   const trail = new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xe2ff68}))
   const coords=new T.BufferAttribute(new Float32Array(180*3),3)
   trail.geometry.setAttribute('position',coords)
@@ -111,10 +136,23 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
       verts.setZ(i,u*.15*Math.sin(now*.004-u*10))
     }
     verts.needsUpdate=true
+    lattice.visible=game.store.getState().swing.shotType==='putt' && phase==='ready'
+    flow.visible=lattice.visible && samples.length>0
+    if(flow.visible) {
+      samples.forEach((g,i)=>{
+        const offset=((now*.0002*Math.min(5,g.slopePercent))%1-.5)*.85
+        dots.setXYZ(i,g.x+offset*g.downhill.x,g.y+.008-offset*g.slopePercent/100,
+          g.z+offset*g.downhill.z)
+      })
+      dots.needsUpdate=true
+    }
     guide.visible=phase==='ready'
     guide.position.set(p.x,ground+.005,p.z).addScaledVector(forward,.09)
     guide.rotation.y=-shot.bearing
     const len=Math.max(.01,Math.min(near?left-.15:14,near?6:14))
+    const ahead=hole.terrain.sample(p.x+forward.x*len,p.z+forward.z*len)
+    guide.rotation.order='YXZ'
+    guide.rotation.x=Math.atan2(ahead.height-ground,len)
     guide.scale.z=len
     guide.material.scale=len
     trail.visible=moving && !near
@@ -139,7 +177,7 @@ export function mountView(game: Game, host: HTMLElement, label: HTMLElement) {
     resize.disconnect()
     reset()
     scene.traverse(obj=>{
-      if(obj instanceof T.Mesh || obj instanceof T.Line) {
+      if(obj instanceof T.Mesh || obj instanceof T.Line || obj instanceof T.Points) {
         obj.geometry.dispose()
         obj.material.map?.dispose()
         obj.material.dispose()

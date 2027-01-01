@@ -9,13 +9,11 @@ const colors: Record<SurfaceType, string> = {
 
 const width = 128, height = 274
 
-export function HoleMap({ hole, ball, shot, golfer, phase }: GameState) {
+export function HoleMap({ hole, ball, estimate, phase }: GameState) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const club = golfer.clubs.find(c => c.id === shot.clubId)!
-  const range = club.range * shot.power
   const p = ball.position
   const target = phase === 'ready'
-    ? { x: p.x + range * Math.sin(shot.bearing), z: p.z - range * Math.cos(shot.bearing) }
+    ? estimate.carry ? estimate.landing : estimate.finish
     : p
   const { tee, pin } = hole
   const cx = (tee.x + pin.x) / 2, cz = (tee.z + pin.z) / 2
