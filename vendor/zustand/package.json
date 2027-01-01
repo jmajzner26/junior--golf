@@ -1,0 +1,10 @@
+{
+  "name": "zustand",
+  "version": "5.0.8",
+  "files": ["*.js","*.d.ts"], "type":"module", "license":"MIT",
+  "repository":"https://github.com/pmndrs/zustand",
+  "exports": {".": "./react.js", "./vanilla": "./vanilla.js", "./react": "./react.js"}
+}
+
+
+

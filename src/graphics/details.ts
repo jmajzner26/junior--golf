@@ -1,0 +1,133 @@
+import * as T from 'three'
+import {fields,pathX,length,crossings} from '../world/course.ts'
+import {YARD} from '../shared/units.ts'
+import {randomSource,type Cast} from './grove.ts'
+
+export function details(scene:T.Scene,cast:Cast){
+  const r=randomSource(938)
+  const obj=new T.Object3D()
+  const shapes=[new T.BoxGeometry(),new T.CylinderGeometry(.5,.5,1,16),new T.SphereGeometry(.5,12,8),new T.ConeGeometry(.71,1,4)]
+  const batch=shapes.map(()=>[] as [T.Matrix4,T.Color][])
+  function add(x:number,y:number,s:number,w:number,h:number,d:number,color:number,k=0,yaw=0,roll=0){
+    obj.position.set(x,y,-s)
+    obj.scale.set(w,h,d)
+    obj.rotation.set(0,yaw,roll)
+    obj.updateMatrix()
+    batch[k].push([obj.matrix.clone(),new T.Color(color)])
+  }
+  const wood=0x936343,cream=0xf9efcf,iron=0x273333
+  for(const sign of [-1,1]){
+    for(const s of [0,3]){
+      const x=sign*1.62,y=fields(x,s)(0)
+      add(x,y+.09,s,.185,.18,.185,s?cream:0x184e76,2)
+      add(x,y+.055,s,.19,.018,.19,0xcfa459,1)
+      cast(x+.06,s,.24,.16)
+    }
+    for(const [yards,color] of [[100,0xbd3025],[150,cream],[200,0x215782]]){
+      const s=length-yards*YARD,x=sign*23,y=fields(x,s)(0)
+      add(x,y+.37,s,.117,.84,.117,cream,1)
+      add(x,y+.69,s,.12,.24,.12,color,1)
+      cast(x,s,.5,.2)
+    }
+    for(let i=0;i<40;i++){
+      const s=3*i+4,x=sign*37,y=fields(x,s)(0)
+      if(fields(x,s)(5)<6||fields(x,s+3)(5)<6)continue
+      add(x,y+.51,s,.15,1.2,.15,wood)
+      const dy=fields(x,s+3)(0)-y
+      for(const h of [.44,.93])add(x,y+h+dy*.5,s+1.5,Math.hypot(3,dy)+.12,.11,.068,0xb18159,0,Math.PI/2,Math.atan2(dy,3))
+    }
+  }
+  for(const {x,from,to,halfWidth:w,height} of crossings){
+    for(let s=from;s<to;s+=.5){
+      const y=height(s),dy=height(s+.5)-y
+      const angle=Math.atan2(dy,.5)
+      const h=Math.hypot(.5,dy)
+      // Offset the plank by its half-thickness along the deck normal.
+      add(x,y+dy/2-.07*Math.cos(angle),s+.25+.07*Math.sin(angle),h,.14,2*w,
+        s%1?wood:0xa9764d,0,Math.PI/2,angle)
+      if((s-from)%2===0)for(const a of [x-w+.09,x+w-.09]){
+        const ground=fields(a,s)(0),span=Math.min(2,to-s),rise=height(s+span)-y
+        add(a,(ground+y+.95)/2,s,.13,y-ground+1.16,.13,0x674631)
+        for(const rail of [.48,.94])
+          add(a,y+rail+rise/2,s+span/2,Math.hypot(span,rise)+.04,.1,.11,wood,0,Math.PI/2,Math.atan2(rise,span))
+      }
+    }
+  }
+  for(const s of [9,13,354]){
+    const x=pathX(s),y=fields(x,s)(0)
+    cast(x,s,2,1.8)
+    add(x,y+.45,s,1.24,.31,2.3,0x174438)
+    add(x,y+.69,s+.77,1.23,.22,.7,cream)
+    add(x,y+.81,s-.25,1.13,.17,.51,0xe2d3b4)
+    add(x,y+1.04,s-.54,1.13,.52,.13,cream)
+    add(x,y+1.82,s,1.4,.11,2.14,cream)
+    for(const a of [-.55,.55])for(const b of [-.72,.72]){
+      add(x+a,y+.28,s+b,.53,.21,.53,0x202329,1,0,Math.PI/2)
+      add(x+a*1.2,y+.28,s+b,.29,.035,.29,0xb3b3a7,1,0,Math.PI/2)
+      add(x+a,y+1.15,s+b,.045,1.29,.045,iron)
+    }
+  }
+  // Shingled pavilion with a columned veranda, dormers and a cupola.
+  const cx=22,cs=425,base=4.4
+  for(const side of [-1,0,1]){
+    const a=cx+side*15,h=side?7:10
+    add(a,base+h/2-3,cs,15,h+6,14,cream)
+    add(a,base+h,cs,16,.46,15,0xfaf5df)
+    add(a,base+h+2,cs,16,4,15,0x344553,3,Math.PI/4)
+    add(a,base+.2,cs-8,15,.47,3,0xc6b498)
+    add(a,base+3.73,cs-8,15,.34,3,cream)
+    for(let j=-2;j<=2;j++){
+      add(a+j*3,base+1.95,cs-9,.27,3.6,.27,cream,1)
+      for(let k=0;k<2;k++){
+        add(a+j*3,base+1.87+k*3.23,cs-7,1.54,2.27,.14,0x2b4853)
+        add(a+j*3,base+1.87+k*3.23,cs-7.1,.07,2.28,.1,cream)
+      }
+    }
+  }
+  add(cx,base+14,cs,3,4,3,cream)
+  add(cx,base+17,cs,4,3,4,0x325861,3,Math.PI/4)
+  for(let j=0;j<340;j++){
+    const s=416+r()*28,x=r()*120-60
+    if(x> -6&&x<46&&s<434)continue
+    add(x,fields(x,s)(0)+3,s,5+r()*7,7+r()*14,6,0x446338,2)
+  }
+  // Extend the boundary under the outer stands and close the view from high shots.
+  const ground=new T.MeshLambertMaterial({color:0x45622e,side:T.DoubleSide})
+  for(const sign of [-1,1]){
+    const pos=[],indices=[]
+    for(let s=-32;s<=448;s+=.5){
+      const i=pos.length/3,y=fields(sign*56,s)(0)
+      pos.push(sign*56,y,-s,sign*90,y,-s,sign*225,9+5*Math.sin(s*.1),-s)
+      if(s<448)for(const j of [i,i+1])indices.push(j,j+1,j+3,j+1,j+4,j+3)
+    }
+    const geo=new T.BufferGeometry()
+    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+    geo.setIndex(indices)
+    geo.computeVertexNormals()
+    scene.add(new T.Mesh(geo,ground))
+  }
+  const floor=new T.Mesh(new T.PlaneGeometry(950,1050),ground)
+  floor.rotation.x=-Math.PI/2
+  floor.position.set(0,-4,-200)
+  scene.add(floor)
+  const material=new T.MeshLambertMaterial()
+  batch.forEach((items,k)=>{
+    const m=new T.InstancedMesh(shapes[k],material,items.length)
+    items.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,c)})
+    scene.add(m)
+  })
+  for(let layer=0;layer<3;layer++){
+    const geo=new T.CylinderGeometry(302+layer*48,304+layer*48,1,320,1,true)
+    const p=geo.getAttribute('position')
+    for(let i=0;i<p.count;i++){
+      const a=Math.atan2(p.getZ(i),p.getX(i))
+      p.setY(i,p.getY(i)>0?23+layer*21+9*Math.sin(9*a+layer)+5*Math.cos(23*a)+2*r():-70)
+    }
+    const m=new T.Mesh(geo,new T.MeshBasicMaterial({color:[0x496960,0x628084,0x889ca9][layer],side:T.BackSide}))
+    m.position.z=-200
+    scene.add(m)
+  }
+}
+
+
+
