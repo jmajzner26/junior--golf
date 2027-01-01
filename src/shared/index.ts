@@ -55,6 +55,8 @@ export interface GolfBall {
 }
 export interface GolfClub {
   id: string
+  /** Optional equipment design identifier. The club ID remains the gameplay slot. */
+  modelCode?: string
   name: string
   /** Shaft length in meters. Estimated from kind and range if omitted. */
   length?: number

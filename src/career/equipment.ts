@@ -1,4 +1,4 @@
-import { byId,stock,type Item,type SlotId } from '../data/clubs.ts'
+import { byId,ironSlots,isIronSet,product,setClub,stock,type Item,type SlotId } from '../data/clubs.ts'
 import type { Skill } from '../data/career.ts'
 import { firstYear } from '../data/career.ts'
 import { referenceFlight } from '../physics/flight.ts'
@@ -13,12 +13,17 @@ export interface Locker {
 export const newLocker=():Locker=>({version:1,purchases:[],fitted:{}})
 export function validLocker(l:Locker){
   if(l.version!==1||!Array.isArray(l.purchases)||!l.fitted)return false
-  const owned=new Set<string>()
+  const receipts=new Set<string>(),skus=new Set<string>()
   for(const p of l.purchases){
-    if(!byId.get(p.id)?.price||owned.has(p.id)||!Number.isSafeInteger(p.price)||p.price<=0)return false
-    owned.add(p.id)
+    const item=product(p.id)
+    if(!item?.price||receipts.has(p.id)||!Number.isSafeInteger(p.price)||p.price<=0)return false
+    receipts.add(p.id)
+    skus.add(item.sku)
   }
-  return Object.entries(l.fitted).every(([slot,id])=>owned.has(id)&&byId.get(id)?.slot===slot)
+  return Object.entries(l.fitted).every(([slot,id])=>{
+    const c=byId.get(id)
+    return c?.slot===slot&&skus.has(c.sku)
+  })
 }
 
 // Full play earns the place purse plus field and length adjustments.
@@ -43,16 +48,24 @@ export function wallet(s:Season){
 export function fitted(s:Season,slot:SlotId){
   return byId.get(s.locker.fitted[slot]??'')??stock(slot)
 }
-export const owned=(s:Season,c:Item)=>!c.price||s.locker.purchases.some(p=>p.id===c.id)
+export const owned=(s:Season,c:Item)=>!c.price||s.locker.purchases.some(p=>product(p.id)?.sku===c.sku)
+export function equipped(s:Season,c:Item){
+  return isIronSet(c)?ironSlots.every(slot=>fitted(s,slot).sku===c.sku):fitted(s,c.slot).id===c.id
+}
 export function fitItem(s:Season,id:string){
-  const c=byId.get(id)
+  const c=product(id)
   if(!c||(!s.stage&&(s.signed!=null||s.week>=(s.profile.graduation-firstYear)*52+22))||s.tour.live||s.tour.practice)return
   if(!owned(s,c)){
     if(wallet(s).balance<c.price)return
-    s.locker.purchases.unshift({id,week:s.week,price:c.price})
+    s.locker.purchases.unshift({id:c.sku,week:s.week,price:c.price})
   }
-  if(c.price)s.locker.fitted[c.slot]=id
-  else delete s.locker.fitted[c.slot]
+  function equip(item:Item){
+    if(item.price)s.locker.fitted[item.slot]=item.id
+    else delete s.locker.fitted[item.slot]
+  }
+  if(isIronSet(c)){
+    for(const slot of ironSlots)equip(setClub(c,slot))
+  }else equip(c)
 }
 
 // Every fit starts with the player's current stock specifications. No stacking.
@@ -70,7 +83,7 @@ export function tune(club:FittedClub,c:Item):FittedClub {
   const spinRate=Math.round(club.spinRate*(1+(Spin-55)*(driver?-.0026:.0024)))
   const flight=putt?undefined:referenceFlight(ballSpeed,launch,spinRate)
   const name=(c.hybrid?'4H':club.id)+' · '+c.model
-  return {...club,name,kind,launch,ballSpeed,spinRate,forgiveness,dispersion,
+  return {...club,name,modelCode:c.code,kind,launch,ballSpeed,spinRate,forgiveness,dispersion,
     shotHeight:flight?.apex??0,range:flight?.carry??club.range*speed*speed,
     rollout:putt?0:club.rollout*(club.spinRate/spinRate)}
 }

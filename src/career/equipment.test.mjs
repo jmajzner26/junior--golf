@@ -1,13 +1,13 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {byId,catalog,positions,stock} from '../data/clubs.ts'
+import {byId,catalog,positions,stock,ironSlots,isIronSet,shopItems,product} from '../data/clubs.ts'
 import {advancedBag} from '../gameplay/bag.ts'
 import {golfer,course} from '../engine/demo/fixture.ts'
 import {createGame} from '../engine/game.ts'
 import {advance,enter,nextStage,start,toGolfer} from './season.ts'
 import {startEvent,step,skip,isOver} from './circuit.ts'
 import {readCareers,upgrade} from './storage.ts'
-import {purse,wallet,fitItem,fitted,tune,bagBonus} from './equipment.ts'
+import {purse,wallet,fitItem,fitted,tune,bagBonus,owned,equipped} from './equipment.ts'
 
 const fresh=()=>start({first:'Sam',last:'Grant',town:'Rye',state:'NY',age:14,graduation:2031,
   hand:'left',height:66,skin:1,shirt:0,family:'Comfortable',handicap:6,strength:'Putting',
@@ -87,15 +87,69 @@ test('only a posted event pays, once, according to actual play rather than mode'
   skip(practice,practice.tour.practice,true)
   assert.equal(wallet(practice).balance,0)
 })
+function fund(s){
+  // A posted 72-hole win covers the first iron set.
+  Object.assign(s.results[0],{tier:8,holes:72,reward:purse(8,72,1,72)})
+}
+
+test('the shop sells each iron family once and keeps the hybrid independent',()=>{
+  const sets=shopItems.filter(isIronSet)
+  assert.deepEqual(ironSlots,['4I','5I','6I','7I','8I','9I','PW'])
+  assert.equal(sets.length,new Set(catalog.filter(isIronSet).map(c=>c.code)).size)
+  assert.equal(new Set(shopItems.map(c=>c.sku)).size,shopItems.length)
+  for(const item of catalog){
+    assert.equal(product(item.sku).price,item.price)
+    assert.equal(product(item.id).sku,item.sku)
+  }
+  const s=fresh()
+  win(s)
+  fitItem(s,'5I-x2')
+  assert.equal(wallet(s).balance,80)
+  assert.deepEqual(s.locker.fitted,{})
+  fund(s)
+  fitItem(s,'4I-hy-m2')
+  assert.equal(fitted(s,'4I').hybrid,true)
+  assert.equal(fitted(s,'5I'),stock('5I'))
+  s.results.push({...s.results[0],week:1})
+  fitItem(s,'irons-x2')
+  const {balance}=wallet(s)
+  assert.ok(equipped(s,product('irons-x2')))
+  fitItem(s,'4I-hy-m2')
+  assert.equal(fitted(s,'4I').hybrid,true)
+  assert.equal(fitted(s,'5I').code,'x2')
+  assert.equal(equipped(s,product('irons-x2')),false)
+  fitItem(s,'PW-x2')
+  assert.ok(equipped(s,product('irons-x2')))
+  assert.equal(wallet(s).balance,balance)
+  assert.equal(s.locker.purchases.length,2)
+})
+
+test('individual iron receipts keep their old price and unlock the rest of the matching set',()=>{
+  const s=fresh()
+  win(s)
+  s.locker.purchases=['5I','7I'].map(k=>({id:k+'-x2',price:40,week:0}))
+  s.locker.fitted={'7I':'7I-x2'}
+  const saved=upgrade(structuredClone({id:1,version:3,updated:1,season:s})).season
+  assert.equal(fitted(saved,'4I'),stock('4I'))
+  assert.ok(owned(saved,product('irons-x2')))
+  fitItem(saved,'irons-x2')
+  assert.deepEqual(saved.locker.purchases,s.locker.purchases)
+  assert.equal(wallet(saved).balance,0)
+  assert.ok(equipped(saved,product('irons-x2')))
+})
+
 test('a player must earn coins, can refit without paying twice, and keeps the bag after reload',()=>{
   const s=fresh()
   const id='D-qi4d'
   fitItem(s,id)
   assert.equal(fitted(s,'D'),stock('D'))
   win(s)
+  fund(s)
   const cash=s.cash,prior=toGolfer(s,golfer)
-  fitItem(s,'7I-x2')
+  fitItem(s,'irons-x2')
   assert.equal(s.cash,cash)
+  assert.equal(s.locker.purchases[0].id,'irons-x2')
+  assert.equal(wallet(s).spent,product('irons-x2').price)
   assert.equal(s.locker.purchases.length,1)
   const balance=wallet(s).balance
   fitItem(s,'7I-stock')
@@ -104,8 +158,12 @@ test('a player must earn coins, can refit without paying twice, and keeps the ba
   assert.equal(wallet(s).balance,balance)
   assert.equal(s.locker.purchases.length,1)
   const after=toGolfer(s,golfer)
-  assert.ok(after.clubs[6].range>prior.clubs[6].range)
-  assert.deepEqual(after.clubs[5],prior.clubs[5])
+  for(const [i,club] of after.clubs.entries()){
+    if(ironSlots.includes(club.id)){
+      assert.ok(club.range>prior.clubs[i].range)
+      assert.equal(club.modelCode,'x2')
+    }else assert.deepEqual(club,prior.clubs[i])
+  }
   assert.ok(bagBonus(s,'Short irons')>0)
   const slot=upgrade(structuredClone({id:1,version:3,updated:1,season:s}))
   assert.deepEqual(slot.season.locker,s.locker)
@@ -135,12 +193,13 @@ test('legacy saves get an empty locker without replaying payouts, bad locker dat
 test('coins and equipped clubs carry from junior golf into college and professional events',()=>{
   const s=fresh()
   win(s)
+  fund(s)
   s.signed=0
   nextStage(s)
   assert.equal(s.stage,'College')
   fitItem(s,'7I-x2')
   const starting=wallet(s).balance
-  assert.ok(starting<80)
+  assert.equal(starting,purse(8,72,1,72).total-product('irons-x2').price)
   for(const [stage,id,holes] of [['College',5,54],['PGA Tour',8,72]]){
     s.stage=stage
     s.week=Math.ceil(s.week/52)*52

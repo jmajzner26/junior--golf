@@ -14,7 +14,7 @@
 .clubhouse .shop-head nav button {border:none;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--sub)}
 .clubhouse .shop-head nav [aria-pressed=true] {border-color:var(--gold);color:white}
 .slot-nav {display:flex;flex-wrap:wrap;background:#102c41;border-block:1px solid var(--edge);padding:5px 12px;gap:3px}
-.clubhouse .slot-nav button {flex:1;background:none;border:none;font-size:13px;padding:8px 9px}
+.clubhouse .slot-nav button {white-space:nowrap;flex:1;background:none;border:none;font-size:13px;padding:8px 9px}
 .clubhouse .slot-nav [aria-pressed=true] {background:var(--gold);color:#102536}
 .showroom {display:grid;grid-template-columns:minmax(300px,.94fr) minmax(0,1.15fr)}
 .rack {border-right:1px solid var(--edge);padding:0 16px 14px}
@@ -29,13 +29,22 @@
 .rack .model span:last-child {font-size:12px;white-space:nowrap}
 .clubhouse .model small {font-size:11px;letter-spacing:.25px}
 .outfit .showcase {min-width:0;background:#102a3d;scroll-margin-top:12px}
-.model-art {position:relative;display:flex;align-items:center;justify-content:space-between;min-height:188px;overflow:hidden;background:#0c2436;border-bottom:1px solid var(--edge);padding:18px 0 18px 24px}
+.model-art {position:relative;display:flex;align-items:center;justify-content:space-between;min-height:208px;overflow:hidden;background:radial-gradient(ellipse at 78% 38%,#346076,#112f47 47%,#0c2436);border-bottom:1px solid var(--edge);padding:0 0 0 24px}
 .model-art:before {content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 24px,#ffffff08 24px 25px);clip-path:polygon(55% 0,100% 0,100% 100%,40% 100%)}
-.model-art>div {position:relative;flex:1;min-width:0;overflow-wrap:anywhere}
+.model-art>div:first-child {position:relative;flex:1;min-width:0;overflow-wrap:anywhere}
 .clubhouse .model-art h3 {margin-top:9px;font-weight:500;color:#c6d5dd;font-size:16px}
 .clubhouse .model-art h2 {margin-bottom:10px;font-size:clamp(19px,1.6vw,25px)}
 .model-art b {color:var(--sea);letter-spacing:.9px;font-size:14px}
-.club-art {position:relative;width:44%;max-width:256px;transform:rotate(-6deg)}
+.club-preview {position:relative;width:55%;min-width:0;padding-bottom:10px}
+.club-preview canvas {display:block;width:100%;height:195px;cursor:grab;touch-action:none;filter:drop-shadow(0 12px 10px #02101e73)}
+.club-preview canvas:active {cursor:grabbing}
+.club-preview>div,.set-inspect>div {display:flex;align-items:center;gap:4px;justify-content:center}
+.clubhouse .outfit .club-preview button,.clubhouse .outfit .set-inspect button {padding:4px 10px;font-size:12px;border-radius:18px;background:#092234a6;border-color:#ffffff38}
+.clubhouse .outfit .club-preview button:hover,.clubhouse .outfit .set-inspect button[aria-pressed=true] {background:var(--sea);color:#092234}
+.set-inspect {margin-bottom:14px}
+.set-inspect>div:first-child {justify-content:space-between;font-size:13px;margin-bottom:8px}
+.clubhouse .outfit .set-inspect button {flex:1;padding:7px 0}
+.set-inspect>small {margin-top:8px}
 .compare {padding:18px 24px}
 .outfit .rating {display:grid;align-items:center;grid-template-columns:94px 1fr 27px 30px;gap:8px;font-size:13px;margin-top:14px}
 .rating>div {height:6px;position:relative;background:#2b455a}
@@ -68,12 +77,12 @@
  .rack {border-right:none}
  .rack-list {max-height:260px}
  .model-art {min-height:138px}
- .club-art {max-width:185px}
+ .club-preview canvas {height:166px}
 }
 @media(max-width:650px){
  .clubhouse .shop-head {padding:12px}
  .clubhouse .shop-head nav button {padding:7px 5px;font-size:13px}
- .clubhouse .slot-nav {padding:4px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+ .clubhouse .slot-nav {padding:4px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
  .clubhouse .slot-nav button {padding:8px 1px;font-size:12px}
  .compare,.rack {padding:12px}
  .model-art {padding-left:12px}

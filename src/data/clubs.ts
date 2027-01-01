@@ -7,6 +7,10 @@ export const slots={
 }
 export type SlotId=keyof typeof slots
 export const positions=['D','3W','5W','4I','5I','6I','7I','8I','9I','PW','50','54','60','P'] as const satisfies readonly SlotId[]
+// Each matching set has one shop SKU and seven independently playable clubs.
+export const ironSlots=['4I','5I','6I','7I','8I','9I','PW'] as const
+export type IronSlot=typeof ironSlots[number]
+export const isIronSlot=(slot:SlotId):slot is IronSlot=>ironSlots.some(k=>k===slot)
 export const attributes=['Forgiveness','Accuracy','Distance','Spin'] as const
 export type Ratings=Record<typeof attributes[number],number>
 export const levels=['Stock','Club','Select','Pro','Elite','Tour']
@@ -92,17 +96,20 @@ const putters:Spec[]=[
   ['fastback','Scotty Cameron','Studio Style Fastback 1.5',5,96,99,97,98]
 ]
 export type Item={
-  id:string; slot:SlotId; brand:string; model:string; level:number; price:number
+  id:string; sku:string; code:string; slot:SlotId; brand:string; model:string; level:number; price:number
   ratings:Ratings; overall:number; hybrid:boolean
 }
 function item(slot:SlotId,[code,brand,model,level,Forgiveness,Accuracy,Distance,Spin]:Spec):Item{
   const hybrid=code.startsWith('hy-')
-  const factor=slot==='D'?1:slot.endsWith('W')&&slot!=='PW'?.66:hybrid?.54:slot==='P'?.6:
-    slot.endsWith('I')||slot==='PW'?.24:.32
+  const set=isIronSlot(slot)&&!hybrid
+  const id=slot+'-'+code
+  const sku=set?'irons-'+code:id
+  // Seven irons cost about five singles at the original per-club rates.
+  const factor=set?1.2:slot==='D'?1:slot==='3W'||slot==='5W'?.66:hybrid?.54:slot==='P'?.6:.32
   const overall=Math.round((Forgiveness+Accuracy+Distance+Spin)/4)
   const base=[0,150,300,510,770,1050][level]
   const premium=code==='qi4d'?150:Math.min(110,Math.max(0,overall-[55,65,73,81,89,94][level])*20)
-  return {id:slot+'-'+code,slot,brand,model,level,hybrid,overall,
+  return {id,sku,code,slot,brand,model,level,hybrid,overall,
     price:level?Math.round((base+premium)*factor/5)*5:0,
     ratings:{Forgiveness,Accuracy,Distance,Spin}}
 }
@@ -113,3 +120,9 @@ export const catalog=positions.flatMap(slot=>{
 })
 export const byId=new Map(catalog.map(c=>[c.id,c]))
 export const stock=(slot:SlotId)=>byId.get(slot+'-stock')!
+export const isIronSet=(item:Item)=>isIronSlot(item.slot)&&!item.hybrid
+export const setClub=(item:Item,slot:IronSlot)=>byId.get(slot+'-'+item.code)!
+export const shopItems=catalog.filter(c=>!isIronSet(c)||c.slot==='7I')
+const products=new Map(shopItems.map(c=>[c.sku,c]))
+// The old locker saved individual iron IDs. Keep the ledger and paid prices intact.
+export const product=(id:string)=>products.get(id)??byId.get(id)
