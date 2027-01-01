@@ -4,12 +4,11 @@ import {createGame} from '../engine/game.ts'
 import {golfer,course} from '../engine/demo/fixture.ts'
 import {advance,buy,commit,contact,enter,ended,graduation,hours,preset,start,toGolfer,withdraw} from './season.ts'
 import {verbal,remaining,rules} from './recruiting.ts'
-import {skills,budgets} from '../data/career.ts'
+import {skills,annualBudget} from '../data/career.ts'
 
 function fresh(overrides={}) {
   return start({first:'Jamie',last:'Cole',town:'Rye',state:'NY',age:14,graduation:2031,
-    hand:'left',height:66,skin:1,shirt:0,family:'Comfortable',handicap:6,strength:'Putting',
-    weakness:'Bunker play',potential:95,...overrides})
+    hand:'left',height:66,skin:1,shirt:0,handicap:18,archetype:'Closer',...overrides})
 }
 test('time, travel, expenses and refunds are bounded',()=>{
   const s=fresh()
@@ -46,7 +45,7 @@ test('a full career stays within bounds, records scores and ends at graduation',
     advance(s)
     assert.ok(skills.every(k=>s.ratings[k]>=1&&s.ratings[k]<=100))
     assert.ok(s.cash>=0 && s.gpa>=0 && s.gpa<=4)
-    if(!(s.week%52))assert.equal(s.cash,budgets.Comfortable)
+    if(!(s.week%52))assert.equal(s.cash,annualBudget)
   }
   assert.ok(s.profile.height>66)
   assert.ok(ended(s))
@@ -118,9 +117,18 @@ import { nextStage,trainToEvent,event } from './season.ts'
 import { progress,upgradeSkill,qualification } from './progression.ts'
 import { startEvent,step,skip,nameOf } from './circuit.ts'
 import { layout } from '../data/fields.ts'
+import { schedule } from '../data/career.ts'
+
+function reachEvent(s){
+  while(!schedule(s.week,s.stage).length){
+    const week=s.week
+    trainToEvent(s)
+    assert.ok(s.week>week)
+  }
+}
 
 test('fixed handicap, training XP and upgrade spending survive saves',()=>{
-  const s=fresh({handicap:-5,family:'Generous'})
+  const s=fresh({handicap:-5,archetype:'Magician'})
   assert.equal(s.handicap,18)
   assert.equal(s.profile.handicap,18)
   for(let i=0;i<5;i++)buy(s,i)
@@ -143,8 +151,7 @@ test('graduation, college cuts, Tour eligibility and four-round competition',()=
   nextStage(s)
   assert.equal(s.stage,'College')
   for(let i=0;i<8;i++){
-    trainToEvent(s)
-    if(s.week%52===0)trainToEvent(s)
+    reachEvent(s)
     enter(s,5)
     startEvent(s,'Every shot')
     const l=s.tour.live
@@ -156,8 +163,7 @@ test('graduation, college cuts, Tour eligibility and four-round competition',()=
   assert.ok(qualification(s).ready)
   nextStage(s)
   assert.equal(s.stage,'PGA Tour')
-  trainToEvent(s)
-  if(s.week%52===0)trainToEvent(s)
+  reachEvent(s)
   enter(s,8)
   const t=event(s)
   assert.equal(layout(t,1).club.name,t.venue.name)

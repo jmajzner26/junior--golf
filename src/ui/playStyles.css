@@ -1,0 +1,36 @@
+.clubhouse .style-choice {margin:0 0 18px;padding:0;border:none;min-width:0}
+.style-choice legend {padding:0;margin-bottom:9px;font-size:16px;font-weight:750}
+.style-choice .styles {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+body .clubhouse .create .styles button {
+  display:flex;align-items:center;gap:9px;text-align:left;
+  border:1px solid #c1dfec40;border-radius:7px;background:#092635da;
+  padding:11px 10px;color:#f1f9f7;line-height:1.25
+}
+body .clubhouse .create .styles button[aria-pressed=true] {
+  border-color:#efcf88;background:#115549;color:#fff;box-shadow:inset 3px 0 #efcf88
+}
+.style-choice svg {flex:none;color:#87e4bf}
+.style-choice [aria-pressed=true] svg,.clubhouse .style-detail strong {color:#ffdc93}
+.clubhouse .create .style-choice small {color:#c4dfe5;font-weight:500}
+.clubhouse .create .styles small {font-size:11px;line-height:1.2;margin-top:3px}
+.style-detail {margin-top:10px;font-size:14px}
+.clubhouse .life-news {
+  padding:15px 19px;margin:0 0 16px;display:flex;align-items:center;justify-content:space-between;
+  gap:14px;flex-wrap:wrap;background:#0a3539e8;border-left:3px solid var(--gold)
+}
+.clubhouse .life-news div {flex:1 1 270px;overflow-wrap:anywhere}
+.clubhouse .life-news small {color:var(--gold);font-size:11px;letter-spacing:1px;text-transform:uppercase}
+.clubhouse .life-news h3 {margin-top:3px}
+.clubhouse .life-news p {margin:4px 0;color:#e4f2ee;font-size:14px}
+.clubhouse .life-news strong {color:var(--gold);font-size:13px}
+@media(max-width:1010px){
+ .style-choice .styles {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:520px){
+ body .clubhouse .create .styles button {padding:10px 8px;gap:6px;font-size:13px}
+ .style-choice svg {width:18px}
+ .clubhouse .create .styles small {font-size:10px}
+}
+@media(max-width:360px){
+ .style-choice svg {display:none}
+}

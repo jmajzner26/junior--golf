@@ -1,3 +1,4 @@
+import { specialty } from '../data/playStyles.ts'
 import { schools, windows, type Program } from '../data/colleges.ts'
 import { activities, firstYear, limit } from '../data/career.ts'
 import { random, type Junior } from '../data/fields.ts'
@@ -149,7 +150,7 @@ export function outreach(s:Season,i:number,action:Action,body=''){
     c.lastResult=last.week
     text=last.title+' · '+last.strokes+' strokes over '+last.holes+' holes · #'+last.place+' of '+last.field+'. '+text
   }
-  if(action==='Camp'){c.camp=s.week;text='Skills clinic and coach evaluation. Your '+s.profile.strength.toLowerCase()+' stood out.'}
+  if(action==='Camp'){c.camp=s.week;text='Skills clinic and coach evaluation. Your '+specialty(s.profile.archetype)+' stood out.'}
   if(action==='Campus visit'){c.visit=s.week;text='Met the staff and explored the practice facility. Projected role · '+opportunity(p,performance(s).avg)}
   if(action==='Coach conversation'){
     c.conversation=s.week
@@ -164,7 +165,7 @@ export function outreach(s:Season,i:number,action:Action,body=''){
   const goal=needs.length?'For our next review, aim for '+needs.slice(0,2).join(' and ')+'.':
     'You meet our current benchmarks. I see you in the '+opportunity(p,performance(s).avg).toLowerCase()+' group.'
   const greeting=action==='Send results'&&last?'I saw your '+last.strokes+' at '+last.title+'.':
-    action==='Introduction'?'Thanks for writing from '+s.profile.town+'. Your '+s.profile.strength.toLowerCase()+' caught my eye.':
+    action==='Introduction'?'Thanks for writing from '+s.profile.town+'. Your '+specialty(s.profile.archetype)+' caught my eye.':
     action==='Camp'?'Nice work at our clinic.':action==='Campus visit'?'I enjoyed showing you around '+p.city+'.':
     'We have '+room(s,i)+' opening(s) for '+s.profile.graduation+'.'
   note(s,i,'Coach reply',greeting+' '+goal,true)

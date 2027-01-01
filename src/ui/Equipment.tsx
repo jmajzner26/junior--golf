@@ -163,14 +163,14 @@ export function Equipment({s,edit}:Props){
           <button onClick={()=>{filter(false);setSlot(k);select(c.id)}}>Compare</button></div>
       })}</section>}
     {tab==='Fitting'&&<section><h3>Fitting & training · {money(s.cash)}</h3>
-      <p>One-time services use your family budget and unlock by level and starts. The range challenge unlocks the driver fitting early. Their bonuses stay with you when you switch models.</p>
+      <p>One-time services use your golf budget and unlock by level and starts. The range challenge unlocks the driver fitting early. Their bonuses stay with you when you switch models.</p>
       {equipment.map((item,i)=><div className="line" key={item.name}><div><b>{item.name}</b><small>+{item.boost} {item.effect}</small></div>
         <button disabled={locked||!!gearLock(s,i)||s.gear.includes(i)||s.cash<cost(s.plan)+item.cost} onClick={()=>edit(d=>buy(d,i))}>
           {s.gear.includes(i)?'Applied':gearLock(s,i)||'Buy '+money(item.cost)}</button></div>)}
     </section>}
     {tab==='Activity'&&<section>
       <h3>Lifetime · {coins(earned)} earned · {coins(spent)} spent</h3>
-      <p>Coins carry over each season. Ranking points and family funds are tracked separately.</p>
+      <p>Coins carry over each season. Ranking points and golf funds are tracked separately.</p>
       {s.locker.purchases.map(p=>{
         const item=catalog.find(c=>c.id===p.id)!
         return <div className="line" key={p.id}><div>{item.brand} {item.model} · {item.slot}<small>{date(p.week)}</small></div><b>−{coins(p.price)}</b></div>

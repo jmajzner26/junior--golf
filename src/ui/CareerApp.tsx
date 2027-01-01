@@ -143,7 +143,7 @@ export function CareerApp(){
     {screen==='featured' && <CoursePicker prefs={prefs} close={back} play={game=>{setScreen('menu');setMatch({game,mode:'Quick play'})}}/>}
     {screen==='courses' && <CourseBook back={back} play={(club,index)=>play('Quick play',club,index)}/>}
     {screen==='new' && <NewGolfer left={prefs.left} available={free} back={back} create={(profile,n)=>{
-      persist(n,start(profile));open(n)
+      persist(n,start(profile,crypto.getRandomValues(new Uint32Array(1))[0]));open(n)
     }}/>}
     {screen==='career' && active && <Dashboard s={active.season} edit={edit} confirmWeek={prefs.confirmWeek}
       range={()=>play('Range')} status={failure?'Unsaved':status} menu={back} play={t=>play(t?'Tournament':'Training')}/>}

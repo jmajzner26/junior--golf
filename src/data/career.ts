@@ -15,7 +15,7 @@ export const focus: Record<Activity,Skill[]> = {
   'Practice rounds':['Course management','Mental toughness','Consistency'],
   Schoolwork:[], Rest:[], 'Tournament travel':[]
 }
-export const budgets = { Limited:1800, Comfortable:4500, Generous:9000 }
+export const annualBudget=4500
 export const equipment = [
   {name:'Driver fitting', effect:'Driving distance', boost:4, cost:300},
   {name:'Long iron fitting', effect:'Long irons', boost:5, cost:550},

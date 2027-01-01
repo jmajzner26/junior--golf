@@ -1,9 +1,11 @@
+import { bonus,type Archetype } from '../data/playStyles.ts'
+import { newLife,normalizeProfile,updateLife,type Life } from './life.ts'
 import { fitted,newLocker,tune,type Locker,type Reward } from './equipment.ts'
 import type { SlotId } from '../data/clubs.ts'
 import { changeField, progress, qualification, reward, type Progress } from './progression.ts'
 import type { Stage } from '../data/career.ts'
 import { schools } from '../data/colleges.ts'
-import { activities,budgets,focus,skills,firstYear,equipment,schedule,limit,
+import { activities,annualBudget,focus,skills,firstYear,equipment,schedule,limit,
   type Skill,type Plan } from '../data/career.ts'
 import { clamp, YARD } from '../shared/units.ts'
 import type { Golfer, ShotResult } from '../shared/index.ts'
@@ -14,8 +16,8 @@ import { advancedBag } from '../gameplay/bag.ts'
 
 export interface Profile {
   first:string; last:string; age:number; town:string; state:string; graduation:number
-  hand:'left'|'right'; height:number; skin:number; shirt:number; family:keyof typeof budgets
-  handicap:number; strength:Skill; weakness:Skill; potential:number
+  hand:'left'|'right'; height:number; skin:number; shirt:number
+  handicap:number; archetype:Archetype
 }
 export interface Finish extends Entry {
   reward?:Reward
@@ -26,6 +28,7 @@ export interface Season {
   stage?:Stage
   stageStart?:number
   progress?:Progress
+  life:Life
   locker:Locker
   tour:Circuit
   profile:Profile; week:number; plan:Plan; ratings:Record<Skill,number>; handicap:number
@@ -107,8 +110,8 @@ export function preset(kind:'Balanced'|'Intensive'|'Recovery'|'Clear',travel=0):
   return plan
 }
 function initialRatings(profile:Profile) {
-  const base=74-18*1.65
-  const ratings=Object.fromEntries(skills.map(k=>[k,clamp(base+(profile.strength===k?10:profile.weakness===k?-10:0),1,100)])) as Record<Skill,number>
+  const base=74-18*1.65,style=normalizeProfile(profile).archetype
+  const ratings=Object.fromEntries(skills.map(k=>[k,clamp(base+bonus(style,k),1,100)])) as Record<Skill,number>
   return ratings
 }
 
@@ -119,11 +122,11 @@ export function previewGolfer(p:Profile) {
     speed:swingSpeed(ratings['Driving distance'],ratings.Fitness,p.age,p.height)}
 }
 
-export function start(profile:Profile):Season {
-  profile={...profile,handicap:18}
+export function start(profile:Profile,seed=1):Season {
+  profile=normalizeProfile({...profile,handicap:18})
   const ratings=initialRatings(profile)
-  const cash=budgets[profile.family]
-  const s:Season={locker:newLocker(),tour:createCircuit(),profile:{...profile},week:0,plan:preset('Balanced'),ratings,handicap:profile.handicap,
+  const cash=annualBudget
+  const s:Season={life:newLife(seed),locker:newLocker(),tour:createCircuit(),profile:{...profile},week:0,plan:preset('Balanced'),ratings,handicap:profile.handicap,
     confidence:65,fatigue:10,motivation:85,form:0,gpa:3.3,injury:0,cash,gear:[],results:[],entered:null,
     schools:schools.map(relationship),recruiting:initialRecruiting(),history:[],inbox:[],
     ledger:[{week:0,detail:'Annual budget',amount:cash}]}
@@ -270,7 +273,7 @@ export function trainToEvent(s:Season) {
   while(!weekError(s) && !schedule(s.week,s.stage).length && (s.stage||graduation(s)-s.week>1)){
     const injury=s.injury
     advance(s)
-    if(s.injury>injury || s.schools.filter(c=>c.award).length!==offers || s.week%52===0)break
+    if(s.life.last?.week===s.week || s.injury>injury || s.schools.filter(c=>c.award).length!==offers || s.week%52===0)break
   }
 }
 export function advance(s:Season,finish?:number) {
@@ -286,7 +289,8 @@ export function advance(s:Season,finish?:number) {
   const readiness=(1-s.fatigue*.006)*(.6+s.motivation*.005)*(s.injury ? .15 : 1)
   const weakest=skills.slice().sort((a,b)=>s.ratings[a]-s.ratings[b])[0]
   const train=(k:Skill,amount:number)=>{
-    const room=Math.max(0,s.profile.potential-s.ratings[k])
+    const room=Math.max(0,100-s.ratings[k])
+    if(bonus(s.profile.archetype,k))amount*=1.15
     s.ratings[k]=clamp(s.ratings[k]+amount*readiness*Math.pow(room/40,.85),1,100)
   }
   for(const k of activities) for(const attr of focus[k]){
@@ -327,13 +331,14 @@ export function advance(s:Season,finish?:number) {
   delete s.rangeClubs
   p['Tournament travel']=0
   if(s.week%52===0) {
-    s.cash=budgets[s.profile.family]
+    s.cash=annualBudget
     s.ledger.unshift({week:s.week,detail:'New annual budget',amount:s.cash})
     message(s,'New season','Your golf budget has reset to '+money(s.cash)+'. Tour points count for 52 weeks.')
   }
   const update=!s.stage&&evolve(s)
   if(update)message(s,'Class update',update)
   checkIn(s)
+  if(!ended(s))updateLife(s,cost(s.plan))
   if(!s.stage&&s.week===graduation(s)) message(s,'Graduation day','Your junior career is complete. Review your results and trophies.')
 }
 

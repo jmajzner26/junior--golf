@@ -1,3 +1,4 @@
+import { styleOf } from '../data/playStyles.ts'
 import { formatHandicap as handicap } from '../shared/handicap.ts'
 import { Equipment,ResultDialog } from './Equipment.tsx'
 import { wallet } from '../career/equipment.ts'
@@ -8,7 +9,7 @@ import { Recruiting } from './Recruiting.tsx'
 import { Tour,Rankings,TourStats } from './Tour.tsx'
 import { activeEvent } from '../career/circuit.ts'
 import { useState } from 'react'
-import { activities,budgets,focus,limit,schedule,skills } from '../data/career.ts'
+import { activities,annualBudget,focus,limit,schedule,skills } from '../data/career.ts'
 import { advance,age,average,cost,date,ended,event,
   graduation,hours,money,overall,points,preset,rankTable,round,skill,speed,trainToEvent,weekError,year,
   type Season } from '../career/season.ts'
@@ -24,14 +25,14 @@ function Bar({label,value}:{label:string;value:number}){
   return <div className="bar"><div>{label}<b>{Math.round(value)}</b></div><meter min="0" max="100" value={value}/></div>
 }
 function Skills({s,edit}:{s:Season;edit:Edit}){
-  const p=progress(s)
+  const p=progress(s),style=styleOf(s.profile.archetype)
   return <section>
     <div className="line"><h3>Level {p.level}</h3><b>{p.available} upgrade points</b></div>
     <progress value={p.xp} max={target(p.level)}/>
     <p>{p.xp} / {target(p.level)} XP · Each level gives 3 points. Spend one to add 1 to any attribute.</p>
     <small>Training earns up to 15 XP per week. Practice hole +15 XP. Range challenge +25 XP. Play tournament holes for more XP than simulation.</small>
     {skills.map(k=><div className="line" key={k}>
-      <div style={{flex:1}}><Bar label={k} value={skill(s,k)}/></div>
+      <div style={{flex:1}}><Bar label={k} value={skill(s,k)}/>{(k===style.primary||k===style.secondary)&&<small>{style.name} · 15% faster training</small>}</div>
       <button aria-label={'Upgrade '+k} disabled={!p.available||!!activeEvent(s)||s.ratings[k]>=100}
         onClick={()=>edit(d=>upgradeSkill(d,k))}>{s.ratings[k]>=100?'Max':'+1'}</button>
     </div>)}
@@ -83,6 +84,7 @@ export function Dashboard({s,edit,play,range,menu,confirmWeek,status}:Props) {
   const rankings=rankTable(s), wins=s.results.filter(r=>r.place===1)
   const weeks=s.stage?52:graduation(s)-s.week
   const xp=progress(s), q=qualification(s)
+  const style=styleOf(p.archetype),news=s.life.last
   const stageLabel=s.stage==='College'?(s.signed===undefined?'College · Walk-on':schools[s.signed].name):s.stage??'Junior'
   function moveUp(){edit(nextStage);switchTab('Home')}
   const switchTab=(key:Tab)=>{setFocused(undefined);setTab(key);setOffset(0);window.scrollTo(0,0)}
@@ -118,7 +120,7 @@ export function Dashboard({s,edit,play,range,menu,confirmWeek,status}:Props) {
     <aside className="sidebar">
       <button className="brand" onClick={menu}>ROAD TO <i>D1</i></button>
       <div className="identity"><Avatar profile={p}/><div><b>{p.first} {p.last}</b>
-        <small>Age {age(s)} · Class of {p.graduation}</small></div></div>
+        <small>Age {age(s)} · {style.name}</small></div></div>
       <nav>{tabs.filter(k=>!s.stage||k!=='Recruiting').map((k,i)=><button key={k} aria-current={tab===k?'page':undefined} onClick={()=>switchTab(k)}>
         <span>{String(i+1).padStart(2,'0')}</span>{k}
         {k==='Inbox' && s.inbox.some(m=>!m.read) && <i aria-label="Unread messages"/>}
@@ -136,6 +138,12 @@ export function Dashboard({s,edit,play,range,menu,confirmWeek,status}:Props) {
           }}>Train to next event</button>}
           {!done && !activeEvent(s) && <button className="cta" onClick={advanceWeek} disabled={!!weekError(s)}>{t?'Simulate event & advance':'Advance week'} →</button>}</div>
       </header>
+      {news?.week===s.week&&<div role="status" className="life-news">
+        <div><small>Life off the course · {date(news.week)}</small>
+          <h3>{news.title}</h3><p>{news.story}</p><strong>{news.impact}</strong>
+        </div>
+        {tab!=='Inbox'&&<button onClick={()=>switchTab('Inbox')}>Inbox →</button>}
+      </div>}
       {activeEvent(s) && tab!=='Tournaments' && <button className="banner" onClick={()=>switchTab('Tournaments')}>Return to tournament →</button>}
       {done && <button className="cta" onClick={moveUp}>Start college · {s.signed===undefined?'Walk on':schools[s.signed].name}</button>}
       {s.stage==='College' && <section className="line"><div><b>{stageLabel} · Earn your PGA Tour card</b>
@@ -193,14 +201,15 @@ export function Dashboard({s,edit,play,range,menu,confirmWeek,status}:Props) {
       {tab==='Recruiting' && <Recruiting s={s} edit={edit} rank={rankings.findIndex(x=>x.me)+1} initial={focused}/>}
       {tab==='Equipment' && <Equipment s={s} edit={edit}/>}
       {tab==='Statistics' && <div className="columns"><div><Skills s={s} edit={edit}/><TourStats s={s}/>{history}</div><div><section><h3>{p.first} {p.last}</h3>
-        <p>{p.town}, {p.state} · {p.hand}-handed · {p.height} in · Potential {p.potential}</p>
+        <p>{p.town}, {p.state} · {p.hand}-handed · {p.height} in · {style.name}</p>
+        <p>{style.play} Your {style.primary.toLowerCase()} and {style.secondary.toLowerCase()} train 15% faster.</p>
         <p>Started at {handicap(p.handicap)} handicap · Now {handicap(s.handicap)}</p>
         <p>{s.results.length} events · {wins.length} wins · {average(s)??'—'} average over up to eight recent rounds</p>
         <b>{sum(s.history.map(h=>hours(h.plan)))} scheduled hours completed</b></section><Log s={s}/></div></div>}
       {tab==='Finances' && <div className="columns"><section><h3>Annual golf budget</h3>
         <button className="news" onClick={()=>switchTab('Equipment')}>{balance} tournament coins · Pro shop →</button>
-        <h2>{money(s.cash)} left</h2><p>{money(budgets[p.family])} allocated each January. Unspent funds reset each season.</p>
-        <progress max={budgets[p.family]} value={s.cash}/>
+        <h2>{money(s.cash)} left</h2><p>{money(annualBudget)} allocated each January. Life events can change the balance. Unspent funds reset each season.</p>
+        <progress max={Math.max(annualBudget,s.cash)} value={s.cash}/>
         <p>After planned sessions · {money(s.cash-cost(s.plan))}</p>
         <button onClick={()=>switchTab('Practice')}>Adjust training costs →</button></section>
         <section><h3>Account activity</h3>{s.ledger.map((e,i)=><div key={i} className="line"><div>{e.detail}<small>{date(e.week)}</small></div><b>{money(e.amount)}</b></div>)}</section></div>}

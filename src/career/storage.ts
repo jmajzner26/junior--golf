@@ -1,3 +1,4 @@
+import { migrateLife } from './life.ts'
 import { newLocker,validLocker } from './equipment.ts'
 import type { Season } from './season.ts'
 import { createCircuit } from './circuit.ts'
@@ -75,6 +76,7 @@ export function upgrade(slot:Omit<Slot,'version'> & {version:number}):Slot {
   // A versioned, additive extension keeps existing career slots readable.
   if(!('locker' in slot.season))Object.assign(slot.season,{locker:newLocker()})
   if(!slot.season.locker||!validLocker(slot.season.locker))throw new Error('Unsupported equipment save')
+  migrateLife(slot.season,slot.updated)
   slot.season.tour.archive??=slot.season.tour.last?[slot.season.tour.last]:[]
   return {...slot,version:3}
 }

@@ -128,7 +128,7 @@ function Resume({s,edit}:Props){
     <div className="actions"><button className="cta" disabled={unavailable(s)||!goal.trim()||(goal.trim()===r?.goal&&bio.trim()===r?.bio)}
       onClick={()=>edit(d=>saveResume(d,bio,goal))}>Save résumé</button>{r&&<small>Saved {date(r.week)}</small>}</div>
   </section><section><small>{p.town}, {p.state} · Class of {p.graduation}</small><h3>{p.first} {p.last}</h3>
-    <p>{p.hand}-handed · {p.strength} specialist · {formatHandicap(s.handicap)} handicap</p>
+    <p>{p.hand}-handed · {p.archetype} · {formatHandicap(s.handicap)} handicap</p>
     <b>{goal}</b><p>{bio}</p>
     <h3>Recent finishes</h3>
     {!s.results.length&&<p>No tournament finishes yet.</p>}
