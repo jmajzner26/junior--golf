@@ -1,7 +1,11 @@
 /* Presentation only. Registration state and scoring stay with the career controller. */
 body .clubhouse {
-  --ink:#0c292b;--muted:#526c68;--rule:#dae6de;--pine:#08644e;--gold:#f8d88f;
-  background:#f4f6f1; font-family:"Segoe UI",system-ui,sans-serif
+  background:
+    radial-gradient(ellipse at 100% 0,#096451 0,transparent 56%),
+    radial-gradient(ellipse at 5% 6%,#174e80 0,transparent 63%),
+    linear-gradient(128deg,#0b2b4c,#081e35 57%,#083c3d);
+  background-attachment:fixed;
+  font-family:"Segoe UI",system-ui,sans-serif
 }
 body .clubhouse .opening {background:#08262a}
 body .clubhouse .opening::after {
@@ -39,22 +43,31 @@ body .clubhouse .menu-panel nav button::before,body .career .sidebar nav button:
 }
 body .career .sidebar nav button[aria-current]::before {background:#ffda91;opacity:1}
 body .clubhouse .desk header h1 {font:normal clamp(32px,3vw,45px)/1.1 Georgia,serif;letter-spacing:-1.5px}
-body .clubhouse .desk header>div:first-child>small {font-size:10px;letter-spacing:1.3px;color:var(--pine)}
+body .clubhouse .desk header>div:first-child>small {font-size:10px;letter-spacing:1.3px;color:var(--mint)}
 body .clubhouse .desk :is(.actions,.feature,.recap,.event-strip) button,
 body .clubhouse .desk>header button,body .clubhouse .desk .cta {border-radius:32px}
 body .clubhouse .desk .columns>section:not(.event-strip),body .clubhouse .desk .columns>div>section:not(.event-strip) {border:none;background:transparent;border-radius:0}
-body .clubhouse .desk .feature {border-radius:24px;background:#0c352f}
-body .clubhouse .desk .feature::after {background:linear-gradient(90deg,#092d2c 26%,#092d2c99 49%,transparent 73%)}
+body .clubhouse .desk .feature {border-radius:22px 22px 0 0;background:#084638}
+body .clubhouse .desk .feature::after {background:linear-gradient(90deg,#084638 30%,#09463799 50%,transparent 77%)}
 body .clubhouse .feature h2 {font:normal clamp(28px,3vw,42px)/1.07 Georgia,serif;letter-spacing:-1px}
-body .clubhouse .desk .strip {border:none;border-bottom:1px solid var(--rule);background:none;padding:22px 0 23px;border-radius:0}
+body .clubhouse .desk .strip {
+  background:linear-gradient(100deg,#102e52,#123f64 45%,#0b504a);
+  padding:18px 0;border:1px solid var(--rule);border-top:0;
+  border-radius:0 0 22px 22px;box-shadow:0 12px 24px #04162533
+}
 body .clubhouse .desk .strip div {border:0}
+body .clubhouse .desk .strip div+div {border-left:1px solid var(--rule)}
+body .clubhouse .desk .strip small {color:#c9e0eb;letter-spacing:.025em}
+body .clubhouse .desk .strip div:first-child strong {color:var(--mint)}
+body .clubhouse .desk .strip div:nth-child(3) strong {color:var(--gold)}
+body .clubhouse .desk .strip div:nth-child(4) strong {color:var(--sky)}
 body .clubhouse .strip strong {font-weight:600;letter-spacing:-.7px}
-body .clubhouse .desk section.recap {background:#deeee4;border-radius:20px;padding:15px 21px}
+body .clubhouse .desk section.recap {background:var(--selected);border-radius:20px;padding:15px 21px}
 body .clubhouse .desk .line {border:0;padding-block:10px}
 body .clubhouse .desk .columns {gap:28px}
 body .clubhouse .desk .columns>section:not(.event-strip),body .clubhouse .desk .columns>div>section:not(.event-strip) {padding:11px 0}
 body .clubhouse .desk .columns h3 {font-size:20px;letter-spacing:-.55px}
-body .clubhouse .desk .columns .line+.line {border-top:1px solid #132e250d}
+body .clubhouse .desk .columns .line+.line {border-top:1px solid var(--rule)}
 body .clubhouse .desk .columns:has(.tour-registration) {
   grid-template-columns:minmax(0,2.25fr) minmax(258px,1fr);gap:clamp(20px,3vw,50px)
 }
@@ -66,10 +79,10 @@ body .clubhouse .desk .columns:has(.tour-registration)>div+div .line {font-size:
 body .clubhouse .desk .columns:has(.tour-registration)>div+div .line>div+div {text-align:right}
 body .clubhouse .desk .tour-registration {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:0}
 body .clubhouse .tour-registration>h3 {grid-column:1/-1}
-body .clubhouse .tour-registration>p {grid-column:1/-1;color:#48645d;font-size:14px;margin:5px 0 12px}
-body .clubhouse .tour-registration>details {grid-column:2;grid-row:3;border:0;color:#0c5947;font-size:13px}
+body .clubhouse .tour-registration>p {grid-column:1/-1;color:var(--muted);font-size:14px;margin:5px 0 12px}
+body .clubhouse .tour-registration>details {grid-column:2;grid-row:3;border:0;color:var(--sky);font-size:13px}
 body .clubhouse .tour-registration>details[open] {grid-column:1/-1;grid-row:4;padding:0 0 14px}
-body .clubhouse .desk .columns .tour-registration>select {grid-column:1;grid-row:3;justify-self:start;border-radius:24px;padding:9px 13px;background:white;font-size:13px;font-weight:600}
+body .clubhouse .desk .columns .tour-registration>select {grid-column:1;grid-row:3;justify-self:start;border-radius:24px;padding:9px 13px;background:var(--field);font-size:13px;font-weight:600}
 body .clubhouse .tour-registration>.actions {grid-column:1/-1;justify-content:space-between;font-size:13px}
 body .clubhouse .desk .tour-registration .listing {
   grid-column:1/-1;display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;
@@ -82,30 +95,30 @@ body .clubhouse .desk .tour-registration .listing::before {
   content:"";grid-column:1;grid-row:1/5;align-self:start;width:48px;height:54px;margin-top:5px;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 54'%3E%3Cpath fill='%230e5848' d='M24 0Q34 6 47 6V28Q45 44 24 54Q3 44 1 28V6Q14 6 24 0'/%3E%3Cpath fill='none' stroke='%23d6c590' d='M24 4Q33 9 43 9V28Q41 41 24 50Q7 41 5 28V9Q15 9 24 4Z'/%3E%3Cellipse cx='22' cy='35' rx='11' ry='3.3' fill='%2394ceaa'/%3E%3Cpath d='M21 35V14' stroke='white' stroke-width='1.8'/%3E%3Cpath fill='%23ffd784' d='M22 14L36 19 22 24Z'/%3E%3C/svg%3E") center/contain no-repeat
 }
-body .clubhouse .desk .tour-registration .listing:has(>button:disabled)::before {filter:grayscale(1);opacity:.52}
+body .clubhouse .desk .tour-registration .listing:has(>button:disabled)::before {filter:grayscale(.75);opacity:.72}
 body .clubhouse .desk .tour-registration .listing>:is(small,h4,span) {grid-column:2}
-body .clubhouse .tour-registration .listing small:first-child {color:#17654d;font-size:11px;letter-spacing:.45px;text-transform:uppercase;font-weight:700}
+body .clubhouse .tour-registration .listing small:first-child {color:var(--mint);font-size:11px;letter-spacing:.45px;text-transform:uppercase;font-weight:700}
 body .clubhouse .tour-registration .listing h4 {font:normal clamp(21px,1.7vw,26px)/1.18 Georgia,serif;letter-spacing:-.55px;margin-block:2px 3px}
-body .clubhouse .tour-registration .listing span:first-of-type {font-weight:650;color:#32594f;text-transform:capitalize}
-body .clubhouse .tour-registration .listing span+span {color:#3e5954}
-body .clubhouse .tour-registration .listing small:last-of-type {font-weight:400;color:#526660}
+body .clubhouse .tour-registration .listing span:first-of-type {font-weight:650;color:var(--sky);text-transform:capitalize}
+body .clubhouse .tour-registration .listing span+span {color:#d4e6ed}
+body .clubhouse .tour-registration .listing small:last-of-type {font-weight:400;color:var(--muted)}
 body .clubhouse .desk .tour-registration .listing>:is(button,.actions) {grid-column:3;grid-row:1/6;border-radius:30px;margin:0}
-body .clubhouse .desk .tour-registration .listing>.actions {display:flex;flex-direction:column;font-size:13px;color:#0b6049}
+body .clubhouse .desk .tour-registration .listing>.actions {display:flex;flex-direction:column;font-size:13px;color:var(--mint)}
 body .clubhouse .tour-registration .listing>.actions button {padding:7px 11px;font-size:12px}
-body .clubhouse .tour-registration .listing>button:enabled {background:#0b5949;color:#fff;border:0;padding:11px 18px}
-body .clubhouse .tour-registration .listing>button:enabled:hover {background:#073f34}
+body .clubhouse .tour-registration .listing>button:enabled {background:var(--mint);color:var(--ink);border:0;padding:11px 18px}
+body .clubhouse .tour-registration .listing>button:enabled:hover {background:#abffda}
 body .clubhouse .desk .tour-registration .listing>button:disabled {
-  opacity:1;color:#74522c;border:0;background:none;display:flex;flex-direction:column;
+  opacity:1;color:var(--gold);border:0;background:none;display:flex;flex-direction:column;
   align-items:flex-end;gap:5px;font-size:13px;text-align:right;max-width:137px;padding:0;line-height:1.35
 }
 body .clubhouse .desk .tour-registration .listing>button:disabled::before {
   content:"";width:15px;height:17px;background:currentColor;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 20'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' d='M5 9V6a4 4 0 0 1 8 0v3M2 9h14v9H2zM9 12v3'/%3E%3C/svg%3E") center/contain no-repeat
 }
-body .clubhouse .desk .event-strip {border-radius:22px;background:linear-gradient(120deg,#0a302f,#105846);border:0;padding:24px}
+body .clubhouse .desk .event-strip {border-radius:22px;background:linear-gradient(120deg,#0b393f,#08624e);border:0;padding:24px}
 body .clubhouse .desk .event-strip h2 {font:normal clamp(25px,2.5vw,36px)/1.15 Georgia,serif;letter-spacing:-.7px}
 body .clubhouse .desk .event-strip label {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-body .clubhouse .desk .event-strip label select {border-radius:22px;background:#eff6f1;border:0;padding:10px 14px;font-weight:600}
+body .clubhouse .desk .event-strip label select {border-radius:22px;background:var(--field);color:var(--text);border:1px solid var(--edge);padding:10px 14px;font-weight:600}
 body .clubhouse .desk .event-strip .picks {
   display:grid;grid-template-columns:repeat(9,minmax(0,1fr));justify-items:center;max-width:478px;gap:4px 0
 }
@@ -121,7 +134,7 @@ body .clubhouse .book .host-list {background:none}
 body .clubhouse .book .host-list button {border-radius:18px}
 body .clubhouse .book .host-list button span {height:11px;border-radius:50%;flex:none}
 body .clubhouse .book .host-list input {border-radius:40px;padding-inline:16px}
-body .clubhouse .book .book-card {border-radius:24px;margin-top:0;background:linear-gradient(120deg,#07242a,#1a4841)}
+body .clubhouse .book .book-card {border-radius:24px;margin-top:0;background:linear-gradient(120deg,#09223a,#10534c)}
 body .clubhouse .book .hole-index {grid-template-columns:repeat(9,1fr);gap:7px 2px}
 body .clubhouse .book .hole-index button {border-radius:50%;aspect-ratio:1;display:grid;place-items:center;padding:0;background:transparent;font-size:14px;color:#e0f1e6}
 body .clubhouse .book .hole-index button[aria-pressed=true] {background:#ffdc94;color:#0e2e29}
@@ -132,6 +145,7 @@ body .clubhouse .book .cta,body .clubhouse .book header button {border-radius:30
   body .clubhouse .desk .columns:has(.tour-registration)>div+div {border:none;padding:0}
 }
 @media(max-width:760px){
+  body .clubhouse .desk .feature::after {background:linear-gradient(90deg,#074536 30%,#063b37ce 60%,#063b3700 96%)}
   body .clubhouse .opening .land {width:100%;height:42%;left:0}
   body .clubhouse .opening::after {background:linear-gradient(0deg,#072427 58%,#072427ed 65%,#07242700 85%)}
   body .clubhouse .menu-panel {margin:22vh auto 18px;width:94%}
