@@ -1,0 +1,95 @@
+.clubhouse .outfit {--text:#ecf4f6;--sub:#adbfcc;--edge:#294259;--gold:#f2ce83;--sea:#80e4bb;background:#0a2032;color:var(--text);border-radius:18px;overflow:hidden;font-variant-numeric:tabular-nums}
+.clubhouse .outfit small,.clubhouse .outfit p {color:var(--sub)}
+.clubhouse .outfit>p {padding:14px 22px;margin:0;border-top:1px solid var(--edge);font-size:13px}
+.clubhouse .outfit :is(button,select) {color:var(--text);background:#17374c;border:1px solid var(--edge);border-radius:3px}
+.clubhouse .outfit :is(button,select):enabled:hover {background:#24556a;color:white}
+.clubhouse .outfit .cta,.clubhouse .outfit .cta:enabled:hover {color:#102536;background:var(--gold);border-color:transparent}
+.clubhouse .outfit .cta:disabled {opacity:1;color:#b7cad3;background:#284453}
+.clubhouse .outfit section {border:none;border-radius:0;background:#102b3e;color:var(--text)}
+.clubhouse .outfit :is(.line,details) {border-color:var(--edge)}
+.clubhouse .shop-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:16px 22px}
+.clubhouse .shop-head small,.clubhouse .outfit .model-art small {color:var(--gold);font-size:11px;text-transform:uppercase;letter-spacing:1.45px}
+.shop-head strong {font-size:21px}
+.shop-head nav {display:flex;flex-wrap:wrap;gap:5px}
+.clubhouse .shop-head nav button {border:none;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--sub)}
+.clubhouse .shop-head nav [aria-pressed=true] {border-color:var(--gold);color:white}
+.slot-nav {display:flex;flex-wrap:wrap;background:#102c41;border-block:1px solid var(--edge);padding:5px 12px;gap:3px}
+.clubhouse .slot-nav button {flex:1;background:none;border:none;font-size:13px;padding:8px 9px}
+.clubhouse .slot-nav [aria-pressed=true] {background:var(--gold);color:#102536}
+.showroom {display:grid;grid-template-columns:minmax(300px,.94fr) minmax(0,1.15fr)}
+.rack {border-right:1px solid var(--edge);padding:0 16px 14px}
+.clubhouse .rack .line {border:none;padding-bottom:6px}
+.clubhouse .rack select {padding:6px;font-size:13px}
+.rack label {font-size:13px;display:flex;align-items:center;gap:5px;padding:3px 0 12px;color:var(--sub)}
+.rack input {accent-color:var(--sea)}
+.rack-list {max-height:440px;overflow:auto;scrollbar-color:#47647b #10283d}
+.clubhouse .rack .model {display:grid;grid-template-columns:37px 1fr auto;gap:9px;align-items:center;width:100%;text-align:left;background:none;border:none;border-top:1px solid var(--edge);padding:10px 8px;border-radius:0;font-size:14px}
+.clubhouse .rack .model[aria-pressed=true] {background:#12453f;box-shadow:inset 3px 0 var(--sea)}
+.rack .model b {border-left:2px solid var(--gold);color:var(--gold);text-align:center;font-size:17px}
+.rack .model span:last-child {font-size:12px;white-space:nowrap}
+.clubhouse .model small {font-size:11px;letter-spacing:.25px}
+.outfit .showcase {min-width:0;background:#102a3d;scroll-margin-top:12px}
+.model-art {position:relative;display:flex;align-items:center;justify-content:space-between;min-height:188px;overflow:hidden;background:#0c2436;border-bottom:1px solid var(--edge);padding:18px 0 18px 24px}
+.model-art:before {content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 24px,#ffffff08 24px 25px);clip-path:polygon(55% 0,100% 0,100% 100%,40% 100%)}
+.model-art>div {position:relative;flex:1;min-width:0;overflow-wrap:anywhere}
+.clubhouse .model-art h3 {margin-top:9px;font-weight:500;color:#c6d5dd;font-size:16px}
+.clubhouse .model-art h2 {margin-bottom:10px;font-size:clamp(19px,1.6vw,25px)}
+.model-art b {color:var(--sea);letter-spacing:.9px;font-size:14px}
+.club-art {position:relative;width:44%;max-width:256px;transform:rotate(-6deg)}
+.compare {padding:18px 24px}
+.outfit .rating {display:grid;align-items:center;grid-template-columns:94px 1fr 27px 30px;gap:8px;font-size:13px;margin-top:14px}
+.rating>div {height:6px;position:relative;background:#2b455a}
+.rating i {display:block;height:100%;background:#65cca3;transition:width .25s}
+.rating em {position:absolute;top:-3px;height:12px;border-left:2px solid white}
+.rating b,.rating strong {text-align:right}
+.rating strong,.compare [role=status] {color:var(--sea)}
+.rating .loss {color:#ffa58c}
+.compare .actions,.compare .saving,.clubhouse .compare .line+small {margin-top:12px}
+.clubhouse .compare .line {font-size:14px}
+.compare .saving progress {accent-color:var(--gold)}
+.clubhouse .prizes {margin:14px 0;font-size:14px}
+.prizes>div {display:flex;gap:4px;margin:8px 0}
+.prizes span {flex:1;text-align:center;background:#789e9f24;padding:5px}
+.clubhouse .prizes p {font-size:13px}
+.prize-dialog {border:1px solid #375768;border-radius:14px;max-width:min(94vw,460px);width:100%;padding:0;color:#ecf7fa;background:#102f44;box-shadow:0 24px 80px #00132370;animation:arrive .22s ease-out}
+.prize-dialog::backdrop {background:#031625b5;backdrop-filter:blur(4px)}
+.finish-head {background:#08293b;color:white;border-top:4px solid #e7c077;padding:22px}
+.clubhouse .finish-head small {color:#efc978;text-transform:uppercase;letter-spacing:1.3px}
+.clubhouse .finish-head h2 {font-size:23px;margin:8px 0}
+.finish-head span {font-size:13px;color:#bad5dd}
+.finish-body {padding:18px 22px}
+.clubhouse .finish-body :is(p,small) {color:#b4cfdc}
+.receipt {font-size:14px;margin:8px 0 16px}
+.receipt>div {display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #89a99c44}
+.receipt>div:last-of-type {padding:10px;background:#0b5946;color:#fff;border:none;margin:8px 0}
+.receipt strong {color:#ffdd93;font-size:18px}
+@media(max-width:1059px){
+ .showroom {grid-template-columns:minmax(0,1fr)}
+ .rack {border-right:none}
+ .rack-list {max-height:260px}
+ .model-art {min-height:138px}
+ .club-art {max-width:185px}
+}
+@media(max-width:650px){
+ .clubhouse .shop-head {padding:12px}
+ .clubhouse .shop-head nav button {padding:7px 5px;font-size:13px}
+ .clubhouse .slot-nav {padding:4px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+ .clubhouse .slot-nav button {padding:8px 1px;font-size:12px}
+ .compare,.rack {padding:12px}
+ .model-art {padding-left:12px}
+ .clubhouse .rack .model {grid-template-columns:26px 1fr auto;padding:8px;font-size:13px}
+ .outfit .rating {grid-template-columns:83px 1fr 24px 28px;gap:6px}
+ .clubhouse .prize-dialog .finish-head,.finish-body {padding:16px}
+}
+
+/* Keep the disclosure with the tournament description, clear of its emblem. */
+body .clubhouse .desk .tour-registration .listing>details {grid-column:2;min-width:0;padding:4px 0;border:0;font-size:13px}
+body .clubhouse .desk .tour-registration .listing>details[open] {grid-column:2/-1;grid-row:6}
+body .clubhouse .desk .tour-registration .listing>details summary {color:var(--mint)}
+body .clubhouse .desk .tour-registration .prizes span {padding:4px 0;color:var(--text)}
+body .clubhouse .desk .tour-registration .prizes small {letter-spacing:0}
+body .clubhouse .desk .outfit section {background:#102b3e;color:#ecf4f6}
+body .clubhouse .desk .outfit section .line {border-bottom:1px solid #294259}
+body .clubhouse .desk .outfit .compare [role=status] {color:#80e4bb}
+.d1 .controls .club>div {min-width:0}
+.d1 .controls .club strong {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

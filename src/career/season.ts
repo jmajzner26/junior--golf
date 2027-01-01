@@ -1,3 +1,5 @@
+import { fitted,newLocker,tune,type Locker,type Reward } from './equipment.ts'
+import type { SlotId } from '../data/clubs.ts'
 import { changeField, progress, qualification, reward, type Progress } from './progression.ts'
 import type { Stage } from '../data/career.ts'
 import { schools } from '../data/colleges.ts'
@@ -16,12 +18,15 @@ export interface Profile {
   handicap:number; strength:Skill; weakness:Skill; potential:number
 }
 export interface Finish extends Entry {
+  reward?:Reward
+  xp?:number
   week:number; title:string; score:number; place:number; points:number; field:number; played:boolean; tier:number
 }
 export interface Season {
   stage?:Stage
   stageStart?:number
   progress?:Progress
+  locker:Locker
   tour:Circuit
   profile:Profile; week:number; plan:Plan; ratings:Record<Skill,number>; handicap:number
   confidence:number; fatigue:number; motivation:number; form:number; gpa:number; injury:number
@@ -68,10 +73,13 @@ const swingSpeed=(drive:number,fitness:number,years:number,height:number)=>
 export const speed = (s:Season) => swingSpeed(skill(s,'Driving distance'),skill(s,'Fitness'),age(s),s.profile.height)
 export const money = (n:number) => n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0})
 
+const careerPower=(s:Season)=>clamp(75+(speed(s)-110)*2.5,1,100)
+export const careerBag=(s:Season)=>advancedBag(careerPower(s))
+
 export function toGolfer(s:Season,base:Golfer):Golfer {
   const p=s.profile
   const rating=(...keys:Skill[])=>clamp(keys.reduce((a,k)=>a+skill(s,k),0)/keys.length+s.form+(s.confidence-60)*.07-s.injury*4,1,100)
-  const power=clamp(75+(speed(s)-110)*2.5,1,100)
+  const power=careerPower(s)
   return {...base,id:'junior-'+p.first+'-'+p.last,name:p.first+' '+p.last,handedness:p.hand,
     appearance:{heightCm:Math.round(p.height*2.54),skin:p.skin,shirt:p.shirt},
     attributes:{
@@ -80,7 +88,7 @@ export function toGolfer(s:Season,base:Golfer):Golfer {
       shortGame:rating('Chipping','Bunker play','Wedges'),putting:rating('Putting'),
       composure:rating('Mental toughness','Course management')
     },
-    clubs:advancedBag(power)
+    clubs:advancedBag(power).map(c=>tune(c,fitted(s,c.id as SlotId)))
   }
 }
 
@@ -115,7 +123,7 @@ export function start(profile:Profile):Season {
   profile={...profile,handicap:18}
   const ratings=initialRatings(profile)
   const cash=budgets[profile.family]
-  const s:Season={tour:createCircuit(),profile:{...profile},week:0,plan:preset('Balanced'),ratings,handicap:profile.handicap,
+  const s:Season={locker:newLocker(),tour:createCircuit(),profile:{...profile},week:0,plan:preset('Balanced'),ratings,handicap:profile.handicap,
     confidence:65,fatigue:10,motivation:85,form:0,gpa:3.3,injury:0,cash,gear:[],results:[],entered:null,
     schools:schools.map(relationship),recruiting:initialRecruiting(),history:[],inbox:[],
     ledger:[{week:0,detail:'Annual budget',amount:cash}]}
@@ -222,6 +230,7 @@ function compete(s:Season) {
   const {score,place,field,title,points:earned,stars}=r
   const fraction=Math.min(1,(s.tour.last?.played.length??0)/r.holes)
   const xp=Math.round((30+10*r.holes/18+(place===1?60:place<=5?30:r.cut?0:10))*(.2+.8*fraction))
+  r.xp=xp
   reward(s,xp)
   message(s,'Tournament development',title+' earned '+xp+' XP. Play more holes yourself for full credit.')
   if(!s.stage){
@@ -243,7 +252,7 @@ function compete(s:Season) {
   const measured=round(clamp((index*best.length+s.profile.handicap*Math.max(0,4-recent.length))/(best.length+Math.max(0,4-recent.length)),-10,36))
   s.handicap=round(clamp(measured,s.handicap-1.5,s.handicap+1.5))
   s.confidence=pct(s.confidence+clamp((expected-score)*2+(place<=3?6:0),-10,12))
-  message(s,title+' · '+r.strokes+' strokes',(r.cut?'Missed cut. ':'')+'Finished '+place+' of '+field+'. Earned '+earned+' points and '+stars+' stars.'+(place===1?' A new trophy is in your cabinet.':''))
+  message(s,title+' · '+r.strokes+' strokes',(r.cut?'Missed cut. ':'')+'Finished '+place+' of '+field+'. Earned '+earned+' points and '+stars+' stars. Prize payout · '+(r.reward?.total??0)+' coins.'+(place===1?' A new trophy is in your cabinet.':''))
 }
 
 export function weekError(s:Season) {

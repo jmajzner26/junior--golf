@@ -1,3 +1,4 @@
+import { bagBonus,purse } from './equipment.ts'
 import { firstYear, schedule, skills, tours, equipment, type Stage, type EventSpec } from '../data/career.ts'
 import { schools } from '../data/colleges.ts'
 import { junior as generateJunior, layout, random, region, weather, type Junior, type Entry } from '../data/fields.ts'
@@ -211,7 +212,7 @@ function cutHole(t:EventSpec){return t.holes>=54?36:18}
 function simulate(s:Season,l:Live,id:number,h:ReturnType<typeof layout>,w:ReturnType<typeof weather>,stress:number) {
   const ai=id?s.tour.players[id-1]:undefined
   const stats=ai?.ratings??s.ratings
-  const ability=(k:typeof skills[number])=>ai?stats[k]:Math.min(100,stats[k]+s.gear.reduce((n,i)=>n+(equipment[i].effect===k?equipment[i].boost:0),0))
+  const ability=(k:typeof skills[number])=>ai?stats[k]:Math.min(100,stats[k]+bagBonus(s,k)+s.gear.reduce((n,i)=>n+(equipment[i].effect===k?equipment[i].boost:0),0))
   const drive=h.par===3?ability('Long irons'):(ability('Driving distance')+ability('Driving accuracy'))/2
   const approach=ability(h.long?'Long irons':h.par===5?'Wedges':'Short irons')
   const recovery=ability(h.water?'Course management':h.number%2?'Bunker play':'Chipping')
@@ -293,7 +294,8 @@ function publish(s:Season,l:Live,primary=true) {
   }
   if(me){
     const r=prize(l,me)
-    s.results.push({...r,score:Math.round(r.strokes*18/r.holes*10)/10,title:t.title,field:l.field.length,played:!!l.played.length})
+    const reward=purse(t.id,t.holes,r.place,l.played.filter(i=>i<t.holes).length,r.cut)
+    s.results.push({...r,reward,score:Math.round(r.strokes*18/r.holes*10)/10,title:t.title,field:l.field.length,played:!!l.played.length})
     s.tour.archive.push(l)
     s.tour.last=l
   }

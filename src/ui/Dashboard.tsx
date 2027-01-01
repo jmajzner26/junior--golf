@@ -1,17 +1,17 @@
+import { formatHandicap as handicap } from '../shared/handicap.ts'
+import { Equipment,ResultDialog } from './Equipment.tsx'
+import { wallet } from '../career/equipment.ts'
 import { progress,target,upgradeSkill,qualification } from '../career/progression.ts'
-import { gearLock,nextStage } from '../career/season.ts'
+import { nextStage } from '../career/season.ts'
 import { schools } from '../data/colleges.ts'
 import { Recruiting } from './Recruiting.tsx'
 import { Tour,Rankings,TourStats } from './Tour.tsx'
 import { activeEvent } from '../career/circuit.ts'
 import { useState } from 'react'
-import { activities,budgets,equipment,focus,limit,schedule,skills } from '../data/career.ts'
-import { advance,age,average,buy,cost,date,ended,event,
-  graduation,hours,money,overall,points,preset,rankTable,round,skill,speed,toGolfer,trainToEvent,weekError,year,
+import { activities,budgets,focus,limit,schedule,skills } from '../data/career.ts'
+import { advance,age,average,cost,date,ended,event,
+  graduation,hours,money,overall,points,preset,rankTable,round,skill,speed,trainToEvent,weekError,year,
   type Season } from '../career/season.ts'
-import { formatHandicap as handicap } from '../shared/handicap.ts'
-import { display } from '../shared/units.ts'
-import { golfer } from '../engine/demo/fixture.ts'
 import { Avatar, Landscape } from './ClubArt.tsx'
 
 const tabs=['Home','Calendar','Practice','Tournaments','Rankings','Recruiting','Equipment','Statistics','Finances','Inbox','Trophy cabinet'] as const
@@ -77,6 +77,8 @@ export function Dashboard({s,edit,play,range,menu,confirmWeek,status}:Props) {
   const [tab,setTab]=useState<Tab>(activeEvent(s)?'Tournaments':ended(s)&&s.signed!==undefined?'Recruiting':'Home')
   const [focused,setFocused]=useState<number>()
   const [offset,setOffset]=useState(0)
+  const [seen,setSeen]=useState(s.results.length)
+  const balance=wallet(s).balance
   const p=s.profile, t=event(s), done=ended(s), latest=s.results.at(-1)
   const rankings=rankTable(s), wins=s.results.filter(r=>r.place===1)
   const weeks=s.stage?52:graduation(s)-s.week
@@ -94,13 +96,14 @@ export function Dashboard({s,edit,play,range,menu,confirmWeek,status}:Props) {
     <div className="line"><span>Health</span><b>{s.injury?'Injured · '+s.injury+' weeks':'Healthy'}</b></div>
     <div className="line"><span>Swing speed</span><b>{speed(s)} mph</b></div>
     <div className="line"><span>Academic GPA</span><b>{s.gpa.toFixed(2)}</b></div>
+    <div className="line"><span>Tournament coins</span><b>{balance}</b></div>
     <div className="line"><span>Budget left</span><b>{money(s.cash)}</b></div>
   </section>
   const history=<section><h3>Tour results</h3>
     {!latest && <p>Enter a junior event to post your first score.</p>}
     {[...s.results].reverse().map(r=><div className="line" key={r.week}>
       <div><b>{r.title}</b><small>{date(r.week)} · {r.holes}H · {r.cut?'MC':r.played?'Played finish':'Simulated'}</small></div>
-      <div>{r.strokes} strokes<small>#{r.place} of {r.field} · +{r.points} pts</small></div></div>)}</section>
+      <div>{r.strokes} strokes<small>#{r.place} of {r.field} · +{r.points} pts{r.reward?' · +'+r.reward.total+' coins':''}</small></div></div>)}</section>
   const advanceWeek=()=>{
     if(confirmWeek && !window.confirm(t?'Simulate the tournament and finish the week?':'Finish this week?')) return
     edit(d=>advance(d))
@@ -110,6 +113,8 @@ export function Dashboard({s,edit,play,range,menu,confirmWeek,status}:Props) {
   const offers=s.schools.filter(c=>c.award).length
   const upcoming=Array.from({length:12},(_,i)=>s.week+offset+i).filter(w=>s.stage||w<graduation(s))
   return <div className="career">
+    {s.results.length>seen && latest?.reward && <ResultDialog s={s} result={latest} close={()=>setSeen(s.results.length)}
+      shop={()=>{setSeen(s.results.length);switchTab('Equipment')}}/>}
     <aside className="sidebar">
       <button className="brand" onClick={menu}>ROAD TO <i>D1</i></button>
       <div className="identity"><Avatar profile={p}/><div><b>{p.first} {p.last}</b>
@@ -153,7 +158,7 @@ export function Dashboard({s,edit,play,range,menu,confirmWeek,status}:Props) {
           <div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>
         {latest && latest.week===s.week-1 && <section className="recap">
           <div><small>Final result · {latest.title}</small><h3>#{latest.place} of {latest.field} · {latest.strokes} strokes</h3></div>
-          <b>+{latest.points} points</b><button onClick={()=>switchTab('Rankings')}>Standings →</button>
+          <b>+{latest.points} points{latest.reward?' · +'+latest.reward.total+' coins':''}</b><button onClick={()=>switchTab('Rankings')}>Standings →</button>
         </section>}
         <div className="columns"><div>
           {s.stage?<section><h3>{stageLabel}</h3><p>{s.stage==='College'?'Play 54-hole college events. Finish in the top half or tied after 36 holes to make the cut.':'Play four rounds against PGA Tour golfers. Event fields and course layouts are simulated.'}</p>
@@ -186,18 +191,14 @@ export function Dashboard({s,edit,play,range,menu,confirmWeek,status}:Props) {
       {tab==='Tournaments' && (activeEvent(s)?field:<div className="columns"><div>{field}</div><div><TourStats s={s}/>{history}</div></div>)}
       {tab==='Rankings' && <Rankings s={s}/>}
       {tab==='Recruiting' && <Recruiting s={s} edit={edit} rank={rankings.findIndex(x=>x.me)+1} initial={focused}/>}
-      {tab==='Equipment' && <div className="columns"><section><h3>Pro shop · {money(s.cash)}</h3>
-        {equipment.map((item,i)=><div className="line" key={item.name}><div><b>{item.name}</b><small>+{item.boost} {item.effect}</small></div>
-          <button disabled={!!gearLock(s,i)||done||!!activeEvent(s)||s.gear.includes(i)||s.cash<cost(s.plan)+item.cost} onClick={()=>edit(d=>buy(d,i))}>
-            {s.gear.includes(i)?'Equipped':gearLock(s,i)||'Buy '+money(item.cost)}</button></div>)}
-          <p>Unlock gear by leveling up and completing tournament starts. Completing the weekly range challenge unlocks the driver fitting early. Your weekly training costs are reserved.</p></section>
-        <section><h3>Fitted bag</h3>{toGolfer(s,golfer).clubs.map(c=><div className="line" key={c.id}><b>{c.name}</b><span>{display(c.range,c.kind==='putter')} {c.kind==='putter'?'roll':'carry'}</span></div>)}</section></div>}
+      {tab==='Equipment' && <Equipment s={s} edit={edit}/>}
       {tab==='Statistics' && <div className="columns"><div><Skills s={s} edit={edit}/><TourStats s={s}/>{history}</div><div><section><h3>{p.first} {p.last}</h3>
         <p>{p.town}, {p.state} · {p.hand}-handed · {p.height} in · Potential {p.potential}</p>
         <p>Started at {handicap(p.handicap)} handicap · Now {handicap(s.handicap)}</p>
         <p>{s.results.length} events · {wins.length} wins · {average(s)??'—'} average over up to eight recent rounds</p>
         <b>{sum(s.history.map(h=>hours(h.plan)))} scheduled hours completed</b></section><Log s={s}/></div></div>}
       {tab==='Finances' && <div className="columns"><section><h3>Annual golf budget</h3>
+        <button className="news" onClick={()=>switchTab('Equipment')}>{balance} tournament coins · Pro shop →</button>
         <h2>{money(s.cash)} left</h2><p>{money(budgets[p.family])} allocated each January. Unspent funds reset each season.</p>
         <progress max={budgets[p.family]} value={s.cash}/>
         <p>After planned sessions · {money(s.cash-cost(s.plan))}</p>

@@ -1,4 +1,6 @@
 import { formatHandicap } from '../shared/handicap.ts'
+import { PrizeTable,Receipt } from './Equipment.tsx'
+import { purse } from '../career/equipment.ts'
 import { useState } from 'react'
 import { schedule, skills, tours, type EventSpec } from '../data/career.ts'
 import { layout, weather, type Junior } from '../data/fields.ts'
@@ -65,6 +67,7 @@ function Competition({s,edit,play,l}:{l:Live}&Props){
         {l.playoff.length>0 && <span>Playoff · {l.playoff.map(id=>nameOf(s,id)).join(', ')}</span>}
       </div>
       {done?<><p>{rehearsal?'Course preparation complete. A familiarity bonus applies to this event.':'Winner · '+nameOf(s,l.winner!)}</p>
+        {!rehearsal&&<Receipt r={purse(t.id,t.holes,position(l,me),l.played.filter(n=>n<t.holes).length,me.cut)}/>}
         <button className="cta" onClick={()=>edit(d=>{
           if(d.tour.practice){d.tour.rehearsed=d.week;delete d.tour.practice}
           else advance(d)
@@ -92,6 +95,7 @@ function Options({s,edit,t}:Pick<Props,'s'|'edit'>&{t:EventSpec}){
     <small>Confirmed · {t.org} · {t.holes} holes</small><h2>{t.title}</h2>
     <p>{host(t).name} · {host(t).city} · {host(t).region}</p>
     <p>{t.holes>=36?'Top half and ties after '+(t.holes>=54?36:18)+' holes. ':''}Sudden death for first place.</p>
+    <PrizeTable tier={t.id} holes={t.holes}/>
     <label>Play format <select aria-label="Play format" value={mode} onChange={e=>setMode(e.target.value as Mode)}>
       {modes.map(m=><option key={m}>{m}</option>)}</select></label>
     {mode==='Selected holes' && Array.from({length:Math.ceil(t.holes/18)},(_,r)=>
@@ -128,7 +132,7 @@ export function Tour(props:Props){
       <p>{c.points} pts · {c.stars} entry stars {c.qualified?' · Qualified for Open & Amateur':''}
         {c.exempt>=0?' · Exempt through '+tours[c.exempt].name:''}</p>
       <details><summary>Entry rules</summary><p>Stars last 52 weeks. Top half earns one, top quarter two, podium three and winners four plus the event tier bonus. Wins exempt you through the next tier. Top five in a qualifier earns an Open and Amateur berth. Invitationals select by stars. National opens and above require age 13.</p>
-        <p>Fees are held on registration. Waitlists clear during event week, with automatic refunds for missed spots. Only one entry per week.</p></details>
+        <p>Ranking points depend on field position, with a one-point minimum for finishers who make the cut. Coins are a separate top-five prize. Fees are held on registration. Waitlists clear during event week, with automatic refunds for missed spots. Only one entry per week.</p></details>
       <select aria-label="Tour level" value={level} onChange={e=>{setOffset(0);setLevel(+e.target.value)}}>
         <option value={-1}>All levels</option>{tours.map((v,i)=><option key={i} value={i}>{i+1} · {v.name}</option>)}</select></>}
       {dates.slice(offset,offset+6).map(e=>{
@@ -140,6 +144,8 @@ export function Tour(props:Props){
           <h4>{e.title}</h4>
           <span>{host(e).name} · {host(e).region}</span>
           <span>{e.holes} holes · {e.size} spots · {e.points} pts · {money(e.fee)} · {e.travel} h travel</span>
+          <details><summary>Win up to {purse(e.id,e.holes,1,e.holes).total} coins · View payouts</summary>
+            <PrizeTable tier={e.id} holes={e.holes}/></details>
           <small>Register by {date(e.deadline)} {route?' · '+route:''}</small>
           {b?<div className="actions"><b>{b.wait?'Waitlist #'+b.wait:'Registered'}</b>
             <button onClick={()=>edit(d=>cancelBooking(d,b.week))}>Cancel entry</button></div>:

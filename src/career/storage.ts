@@ -1,3 +1,4 @@
+import { newLocker,validLocker } from './equipment.ts'
 import type { Season } from './season.ts'
 import { createCircuit } from './circuit.ts'
 import { initialRecruiting, packageFor, relationship } from './recruiting.ts'
@@ -71,6 +72,9 @@ export function upgrade(slot:Omit<Slot,'version'> & {version:number}):Slot {
         golfer:{...s.profile},ratings:{...s.ratings},gpa:s.gpa,handicap:s.handicap}
     }
   }
+  // A versioned, additive extension keeps existing career slots readable.
+  if(!('locker' in slot.season))Object.assign(slot.season,{locker:newLocker()})
+  if(!slot.season.locker||!validLocker(slot.season.locker))throw new Error('Unsupported equipment save')
   slot.season.tour.archive??=slot.season.tour.last?[slot.season.tour.last]:[]
   return {...slot,version:3}
 }

@@ -18,9 +18,9 @@ export const focus: Record<Activity,Skill[]> = {
 export const budgets = { Limited:1800, Comfortable:4500, Generous:9000 }
 export const equipment = [
   {name:'Driver fitting', effect:'Driving distance', boost:4, cost:300},
-  {name:'Forgiving irons', effect:'Long irons', boost:5, cost:550},
-  {name:'Scoring wedges', effect:'Wedges', boost:4, cost:210},
-  {name:'Balanced putter', effect:'Putting', boost:4, cost:175},
+  {name:'Long iron fitting', effect:'Long irons', boost:5, cost:550},
+  {name:'Wedge fitting', effect:'Wedges', boost:4, cost:210},
+  {name:'Putter fitting', effect:'Putting', boost:4, cost:175},
   {name:'Practice net', effect:'Consistency', boost:3, cost:110}
 ] as const
 export const schools = [
